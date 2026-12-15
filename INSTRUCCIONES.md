@@ -1,13 +1,13 @@
 # Cómo correr Meet Sintonía
 
-Meet Sintonía es un panel local que escucha una reunión, detecta las preguntas y las responde con Claude Code o Codex usando una carpeta de tu equipo como contexto. Todo corre en tu Mac: el audio se transcribe con Whisper local y solo las preguntas detectadas se envían al agente.
+Meet Sintonía es un panel local que escucha una reunión, detecta las preguntas y las responde con Claude Code, Codex, Antigravity, Copilot u OpenCode usando una carpeta de tu equipo como contexto. Todo corre en tu Mac: el audio se transcribe con Whisper local y solo las preguntas detectadas se envían al agente.
 
 ## Requisitos
 
 - macOS con Google Chrome.
 - Python 3.9 o superior. Viene con las herramientas de línea de comandos de Xcode (`xcode-select --install`). El proyecto no usa paquetes de pip.
 - [Homebrew](https://brew.sh), para instalar Whisper.
-- Claude Code o Codex instalado y con sesión iniciada. Se probó con Claude Code 2.1.347 y Codex 0.177.4; una versión más antigua puede no aceptar las opciones que usa el panel.
+- Al menos un agente instalado y con sesión iniciada: Claude Code, Codex, Antigravity CLI, GitHub Copilot CLI u OpenCode. Se probó con Claude Code 2.1.347, Codex 0.177.4, Antigravity CLI 1.5.31, Copilot CLI 1.0.126 y OpenCode 2.5.1; una versión más antigua puede no aceptar las opciones que usa el panel.
 
 ## Instalación
 
@@ -26,7 +26,7 @@ Meet Sintonía es un panel local que escucha una reunión, detecta las preguntas
    curl -L -O https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v5.1.2.bin
    ```
 
-3. Comprueba que el agente responde en Terminal. Si no tiene sesión iniciada, ejecuta `claude auth login` o `codex login`.
+3. Comprueba que el agente responde en Terminal. Si no tiene sesión iniciada, ejecuta `claude auth login`, `codex login`, `agy login`, `copilot login` u `opencode auth login`.
 
 ## Abrir el panel
 
@@ -45,7 +45,7 @@ También puedes hacer doble clic en `Abrir Meet Sintonía.command`. Si macOS lo 
 
 1. En **Sesiones**, pulsa **Nueva** y ponle nombre, por ejemplo el de la reunión o el proyecto.
 2. Pulsa **Elegir carpeta** y selecciona el repositorio sobre el que te van a preguntar. Una carpeta de un solo repositorio da respuestas más rápidas y precisas que una carpeta con muchos proyectos.
-3. Elige **Claude Code** o **Codex**. En **Vocabulario** escribe los nombres propios del proyecto (productos, módulos, siglas), separados por comas. Guarda el contexto.
+3. Elige el agente que responde entre los que tengas instalados. En **Vocabulario** escribe los nombres propios del proyecto (productos, módulos, siglas), separados por comas. Elige el **Idioma de la reunión** (español, inglés o automático). Guarda el contexto.
 4. Pulsa **Escuchar micrófono**, acepta el permiso de Chrome y haz una pregunta en voz alta para probar. La pregunta aparece como tarjeta y la respuesta llega cuando el agente termina.
 5. En una llamada, pulsa **Escuchar reunión**, elige la pestaña de Meet, Zoom o Teams y deja activado «Compartir también el audio de la pestaña». Usa auriculares para que tu micrófono no repita la voz de los demás.
 

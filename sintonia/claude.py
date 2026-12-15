@@ -2,11 +2,20 @@ import json
 import os
 import subprocess
 
-from .answer import INSTRUCTIONS, SCHEMA, TIMEOUT, AgentError, Reply, count, read_answer, request_for, spent
+from .answer import SCHEMA, SECRET_FILES, TIMEOUT, AgentError, Reply, count, instructions_for, read_answer, request_for, spent
+
+
+# Herramientas según las fuentes de la sesión. La web es solo el buscador: sin WebFetch el agente no puede
+# abrir una dirección armada con contenido de la carpeta.
+TOOLS = {'folder': 'Read,Glob,Grep', 'both': 'Read,Glob,Grep,WebSearch', 'web': 'WebSearch'}
+
+# Niega leer y buscar dentro de archivos de secretos, aunque estén en la carpeta de contexto.
+NO_SECRET_FILES = json.dumps({'permissions': {'deny': [f'Read({pattern})' for pattern in SECRET_FILES]}})
 
 
 class Claude:
     name = 'Claude Code'
+    web = True
 
     def __init__(self, executable, model=None):
         self.executable = executable
@@ -24,9 +33,14 @@ class Claude:
     def ask(self, context, question):
         command = [self.executable, '-p', '--no-session-persistence', '--restricted',
                    '--strict-mcp-config', '--permission-mode', 'dontAsk', '--permission-prompts', 'none',
-                   '--tools', 'Read,Glob,Grep', '--no-chrome', '--effort', 'low', '--max-turns', '20',
-                   '--output-format', 'json',
-                   '--json-schema', json.dumps(SCHEMA), '--append-system-prompt', INSTRUCTIONS]
+                   '--tools', TOOLS.get(context.sources, TOOLS['folder']), '--no-chrome', '--effort', 'low',
+                   '--max-turns', '20', '--output-format', 'json',
+                   '--json-schema', json.dumps(SCHEMA), '--append-system-prompt', instructions_for(context)]
+        if 'secrets' not in context.allow:
+            command.extend(['--settings', NO_SECRET_FILES])
+        if context.sources != 'folder':
+            # En modo dontAsk la búsqueda se niega salvo que se permita de forma explícita.
+            command.append('--allowedTools=WebSearch')
         if context.session:
             command.extend(['--resume', context.session, '--fork-session'])
         if self.model:

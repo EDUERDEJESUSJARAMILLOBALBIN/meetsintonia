@@ -15,14 +15,23 @@ ROOT = Path(__file__).resolve().parent.parent
 ASSETS = {'/': ('index.html', 'text/html'), '/panel.css': ('panel.css', 'text/css'),
           '/panel.js': ('panel.js', 'text/javascript'), '/history.js': ('history.js', 'text/javascript'),
           '/microphone.js': ('microphone.js', 'text/javascript'),
-          '/microphone-worklet.js': ('microphone-worklet.js', 'text/javascript')}
+          '/microphone-worklet.js': ('microphone-worklet.js', 'text/javascript'),
+          # Marca y tipografía se sirven desde el propio panel: la política CSP no admite recursos de terceros.
+          '/brand/logo-sobre-oscuro.svg': ('brand/logo-sobre-oscuro.svg', 'image/svg+xml'),
+          '/brand/icono.svg': ('brand/icono.svg', 'image/svg+xml'),
+          '/fonts/RedHatDisplay.ttf': ('fonts/RedHatDisplay.ttf', 'font/ttf'),
+          '/fonts/RedHatText.ttf': ('fonts/RedHatText.ttf', 'font/ttf'),
+          '/fonts/RedHatMono.ttf': ('fonts/RedHatMono.ttf', 'font/ttf')}
 
 
 BOOT = time.time_ns()
 # El panel solo carga sus propios archivos y ninguna otra página puede incrustarlo ni leer sus respuestas.
 SECURITY_HEADERS = {
-    'Content-Security-Policy': "default-src 'self'; img-src 'self' data:; base-uri 'none'; "
+    'Content-Security-Policy': "default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; "
                                "form-action 'self'; frame-ancestors 'none'",
+    # El panel solo necesita el micrófono y la captura de pestaña; el resto de permisos del navegador queda cerrado.
+    'Permissions-Policy': 'microphone=(self), display-capture=(self), camera=(), geolocation=(), payment=(), usb=()',
+    'Cross-Origin-Opener-Policy': 'same-origin',
     'X-Content-Type-Options': 'nosniff',
     'X-Frame-Options': 'DENY',
     'Referrer-Policy': 'no-referrer',
@@ -36,6 +45,13 @@ def build():
     El panel lo compara con el que cargó y se recarga solo, para no quedarse con una versión anterior.
     """
     return f'{BOOT}-{max((ROOT / name).stat().st_mtime_ns for name, _kind in ASSETS.values())}'
+
+
+def number(value):
+    try:
+        return int(value)
+    except ValueError:
+        raise ValueError('Solicitud inválida.') from None
 
 
 def serve(meeting, port, whisper, log_phrases=False):
@@ -70,13 +86,16 @@ def handler_for(meeting, whisper, log_phrases=False):
             return self.headers.get('Host') == f'127.0.0.1:{self.server.server_port}'
 
         def do_GET(self):
-            if not self.valid_host():
+            # Otra página no puede pedir datos del panel ni forzar una descarga: el navegador declara el origen.
+            foreign = self.headers.get('Sec-Fetch-Site') not in (None, 'same-origin', 'none')
+            if not self.valid_host() or (foreign and self.path.startswith('/api/')):
                 self.send_error(403)
             elif self.path in ASSETS:
                 name, kind = ASSETS[self.path]
                 self.reply((ROOT / name).read_bytes(), kind)
             elif self.path == '/api/status':
-                self.json_reply({**meeting.snapshot(), 'microphoneReady': whisper.ready, 'build': build()})
+                self.json_reply({**meeting.snapshot(), 'microphoneReady': whisper.ready, 'transcription': whisper.status(),
+                                 'build': build()})
             elif self.path.startswith('/api/export?'):
                 self.export_session()
             else:
@@ -97,7 +116,7 @@ def handler_for(meeting, whisper, log_phrases=False):
                 self.send_error(403)
                 return
             try:
-                count = int(self.headers.get('Content-Length', '0'))
+                count = number(self.headers.get('Content-Length', '0'))
                 if self.path == '/api/audio':
                     return self.transcribe_audio(count)
                 if not 0 < count <= 10000 or self.headers.get_content_type() != 'application/json':
@@ -117,6 +136,16 @@ def handler_for(meeting, whisper, log_phrases=False):
                         self.json_reply({'opened': agent.name})
                     else:
                         self.json_reply(meeting.delete_question(values['id']))
+                elif self.path == '/api/transcription':
+                    if not hasattr(whisper, 'select') or not isinstance(values.get('engine'), str):
+                        raise ValueError('Solicitud inválida.')
+                    if meeting.state != 'idle':
+                        raise ValueError('Detén la escucha para cambiar la transcripción.')
+                    self.json_reply(whisper.select(values['engine']))
+                elif self.path == '/api/agents':
+                    if values.get('action') != 'detect':
+                        raise ValueError('Solicitud inválida.')
+                    self.json_reply(meeting.detect_agents())
                 elif self.path == '/api/folder':
                     self.json_reply({'workspace': choose_folder()})
                 elif self.path == '/api/listen':
@@ -127,7 +156,9 @@ def handler_for(meeting, whisper, log_phrases=False):
                     self.json_reply(meeting.command(action, source))
                 else:
                     self.send_error(404)
-            except (ValueError, TypeError) as error:
+            except TypeError:
+                self.json_reply({'error': 'Solicitud inválida.'}, 400)
+            except ValueError as error:
                 self.json_reply({'error': str(error)}, 400)
             except (OSError, subprocess.SubprocessError):
                 self.json_reply({'error': 'No se pudo completar la acción local. Puedes escribir la ruta de la carpeta.'}, 503)
@@ -147,17 +178,18 @@ def handler_for(meeting, whisper, log_phrases=False):
                 return meeting.rename_session(values.get('id'), values.get('name'))
             if action == 'context':
                 return meeting.save_context(values.get('workspace'), values.get('agent'), values.get('session'),
-                                            values.get('vocabulary'))
+                                            values.get('vocabulary'), values.get('language'),
+                                            values.get('sources'), values.get('allow'))
             raise ValueError('Solicitud inválida.')
 
         def transcribe_audio(self, count):
             if not 0 < count <= MAX_WAV_BYTES or self.headers.get_content_type() != 'audio/wav':
                 raise ValueError('Fragmento de audio inválido.')
-            generation = int(self.headers.get('X-Sintonia-Generation', '0'))
+            generation = number(self.headers.get('X-Sintonia-Generation', '0'))
             meeting.check_microphone(generation)
             audio = self.rfile.read(count)
             context = meeting.context
-            text = whisper.transcribe(audio, context.vocabulary if context else '')
+            text = whisper.transcribe(audio, context.vocabulary if context else '', meeting.language)
             result = meeting.accept_mic_text(generation, text)
             if log_phrases:
                 outcome = result['text'] or ('espera continuación' if result['continuation'] else 'sin pregunta')

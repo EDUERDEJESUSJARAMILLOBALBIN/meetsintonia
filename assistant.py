@@ -3,29 +3,40 @@ import shutil
 import subprocess
 from pathlib import Path
 
+from sintonia.antigravity import Antigravity
 from sintonia.claude import Claude
 from sintonia.codex import Codex
 from sintonia.context import AGENTS, Context
+from sintonia.copilot import Copilot
 from sintonia.meeting import Meeting
+from sintonia.opencode import OpenCode
 from sintonia.sessions import Session, SessionStore
 from sintonia.server import serve
-from sintonia.whisper import MODEL, Whisper
+from sintonia.transcriber import Transcriber
+
+
+# Carpetas donde los instaladores dejan los agentes y que pueden faltar en el PATH del panel.
+INSTALL_FOLDERS = (Path.home() / '.local/bin', Path('/opt/homebrew/bin'), Path('/usr/local/bin'))
 
 
 def find_cli(name):
-    local = Path.home() / '.local/bin' / name
-    return shutil.which(name) or (str(local) if local.is_file() else None)
+    found = shutil.which(name)
+    return found or next((str(folder / name) for folder in INSTALL_FOLDERS if (folder / name).is_file()), None)
 
 
 def main():
     parser = argparse.ArgumentParser(description='Panel local Meet Sintonía')
     parser.add_argument('--workspace', type=Path, help='Carpeta de contexto')
-    parser.add_argument('--agent', choices=AGENTS, help='Agente que responde: Claude Code o Codex')
+    parser.add_argument('--agent', choices=AGENTS, help='Agente que responde')
     parser.add_argument('--session', help='Nombre o ID de una sesión del agente')
     parser.add_argument('--project', help='Nombre visible de la sesión')
     parser.add_argument('--model', help='Modelo de Claude Code')
     parser.add_argument('--codex-model', help='Modelo de Codex')
-    parser.add_argument('--whisper-model', type=Path, default=MODEL, help='Modelo multilingüe local de Whisper')
+    parser.add_argument('--antigravity-model', help='Modelo de Antigravity')
+    parser.add_argument('--copilot-model', help='Modelo de Copilot')
+    parser.add_argument('--opencode-model', help='Modelo de OpenCode, como proveedor/modelo')
+    parser.add_argument('--whisper-model', type=Path,
+                        help='Modelo de Whisper propio; sin esta opción el panel ofrece los suyos')
     parser.add_argument('--transcript', type=Path, help='Archivo _live.jsonl de una llamada ya iniciada')
     parser.add_argument('--auto-capture', action='store_true', help='Usar la API local de Meeting Transcriber')
     parser.add_argument('--port', type=int, default=8767)
@@ -44,7 +55,9 @@ def main():
             sessions, active = store.read()
         if options.workspace:
             context = Context.from_values(options.workspace, options.session, agent=options.agent)
-            session = next((item for item in sessions if item.context == context), None)
+            # Misma carpeta, conversación y agente: el vocabulario, el idioma o los permisos guardados no la hacen otra.
+            same = lambda saved: saved and (saved.workspace, saved.session, saved.agent) == (context.workspace, context.session, context.agent)
+            session = next((item for item in sessions if same(item.context)), None)
             if not session:
                 session = Session.new(options.project or context.name, context)
                 sessions.append(session)
@@ -57,16 +70,25 @@ def main():
     except (ValueError, OSError) as error:
         initial_message = str(error)
 
-    agents = {}
-    for key, adapter, model in (('claude', Claude, options.model), ('codex', Codex, options.codex_model)):
-        executable = find_cli(key)
-        if executable:
-            agents[key] = adapter(executable, model)
+    def detect():
+        agents = {}
+        for key, program, adapter, model in (('claude', 'claude', Claude, options.model),
+                                             ('codex', 'codex', Codex, options.codex_model),
+                                             ('antigravity', 'agy', Antigravity, options.antigravity_model),
+                                             ('copilot', 'copilot', Copilot, options.copilot_model),
+                                             ('opencode', 'opencode', OpenCode, options.opencode_model)):
+            executable = find_cli(program)
+            if executable:
+                agents[key] = adapter(executable, model)
+        return agents
+
     transcript = options.transcript.expanduser().resolve() if options.transcript else None
-    meeting = Meeting(agents, sessions, active, store.save if store else None, transcript, options.auto_capture)
+    meeting = Meeting(detect(), sessions, active, store.save if store else None, transcript, options.auto_capture,
+                      detect)
     meeting.message = initial_message
     try:
-        with serve(meeting, options.port, Whisper(options.whisper_model.expanduser()), options.log_phrases) as server:
+        custom = options.whisper_model.expanduser() if options.whisper_model else None
+        with serve(meeting, options.port, Transcriber.local(custom), options.log_phrases) as server:
             url = f'http://127.0.0.1:{server.server_port}'
             print(f'Meet Sintonía disponible en {url}. Pulsa Ctrl+C para cerrar.', flush=True)
             if options.open:

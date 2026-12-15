@@ -4,7 +4,8 @@ import time
 import unicodedata
 
 
-AGENTS = {'claude': 'Claude Code', 'codex': 'Codex'}
+AGENTS = {'claude': 'Claude Code', 'codex': 'Codex', 'antigravity': 'Antigravity', 'copilot': 'Copilot',
+          'opencode': 'OpenCode'}
 UNANSWERED = {
     'no_answer': '{agent} no encontró evidencia suficiente para responder.',
     'timeout': '{agent} tardó demasiado en esta consulta.',

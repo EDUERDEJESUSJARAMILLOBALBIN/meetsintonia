@@ -1,12 +1,16 @@
+<p align="center"><img src="brand/meet-sintonia.svg" alt="Meet Sintonía" width="520"></p>
+
 # Meet Sintonía
 
-Panel local que escucha una reunión, detecta las preguntas sobre tus proyectos y las responde con Claude Code o Codex usando una carpeta de contexto.
+Panel local que escucha una reunión, detecta las preguntas sobre tus proyectos y las responde con Claude Code, Codex, Antigravity, Copilot u OpenCode usando una carpeta de contexto.
 
 ## Abrir el panel
 
 Ejecuta `python3 assistant.py --profile --open` en Terminal desde esta carpeta. El panel se abre en `http://127.0.0.1:8767/`. Úsalo en Chrome.
 
-La escucha requiere `whisper.cpp` y un modelo multilingüe en `~/Library/Application Support/Sintonia/models/`. Meet Sintonía usa `ggml-small.bin` si existe y, si no, `ggml-base.bin`. `small` reconoce mejor los términos técnicos en español y tarda cerca de 1 s por frase. Puedes indicar otra ubicación con `--whisper-model`. [Fórmula de Homebrew](https://formulae.brew.sh/formula/whisper.cpp), [modelos de Whisper](https://github.com/ggml-org/whisper.cpp/tree/master/models)
+La escucha requiere `whisper.cpp` y un modelo multilingüe en `~/Library/Application Support/Sintonia/models/`. Meet En **Transcripción**, bajo los botones de escucha, eliges el motor igual que eliges el agente: **Whisper small** (`ggml-small.bin`, cerca de 0,6 s por frase) o **Whisper turbo** (`ggml-large-v3-turbo-q5_0.bin`, cerca de 1 s por frase, acierta más términos técnicos) o **Parakeet v3**, de NVIDIA (cerca de 0,7 s por frase con [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx), solo en Mac con Apple Silicon). Los tres corren en el Mac. Parakeet reconoce por sí solo si se habla en inglés o en español y devuelve vacío el ruido, pero no usa el **Vocabulario** de la sesión: los nombres propios mal oídos los corrige después el agente. El que no esté descargado aparece apagado con su guía, y la elección se recuerda al volver a abrir el panel. Para cambiarla, detén primero la escucha. Con `--whisper-model` el panel usa solo el modelo que indiques. [Fórmula de Homebrew](https://formulae.brew.sh/formula/whisper.cpp), [modelos de Whisper](https://github.com/ggml-org/whisper.cpp/tree/master/models)
+
+Debajo de los botones de escucha, el panel dice con qué transcribe, qué modelo usa y si el detector de voz está activo. Si falta el programa o el modelo, lo indica ahí mismo y abre **Cómo activarlo** con los comandos; al terminar la instalación lo reconoce solo.
 
 Con el detector de voz `ggml-silero-v5.1.2.bin` en esa misma carpeta, Whisper devuelve vacío un fragmento de ruido en vez de inventar una frase. Se descarga de `https://huggingface.co/ggml-org/whisper-vad` (SHA-256 `29940d98d42b91fbd05ce489f3ecf7c72f0a42f027e4875919a28fb4c04ea2cf`). Sin ese archivo, Meet Sintonía transcribe igual, con más frases falsas cuando hay ruido de fondo.
 
@@ -16,11 +20,15 @@ Una sesión reúne un nombre, una carpeta de contexto, el agente que responde y 
 
 1. Pulsa **Nueva** y escribe el nombre. El lápiz de cada fila renombra la sesión y la papelera la elimina con sus preguntas. La flecha descarga un resumen en Markdown con las preguntas y respuestas de la sesión, de la primera a la última, con su fuente y el fragmento citado.
 2. Pulsa **Elegir carpeta** o escribe la ruta de un repositorio o de la carpeta que contiene varios proyectos.
-3. Elige **Claude Code** o **Codex**. Para reutilizar un historial, escribe en **Conversación vinculada** el nombre o ID de una sesión de ese agente. En **Vocabulario** escribe los nombres propios del proyecto (productos, módulos, siglas): Whisper los transcribe mejor y el agente corrige con ellos las palabras mal oídas. Guarda el contexto.
+3. Elige el agente: **Claude Code**, **Codex**, **Antigravity**, **Copilot** u **OpenCode**. Si alguno no está instalado, su opción aparece apagada y debajo se abre **Cómo activarlo**, con el comando de instalación, el de inicio de sesión y la guía oficial; al terminar, **Comprobar de nuevo** lo habilita sin reiniciar el panel. Para reutilizar un historial, escribe en **Conversación vinculada** el nombre o ID de una sesión de ese agente. En **Vocabulario** escribe los nombres propios del proyecto (productos, módulos, siglas): Whisper los transcribe mejor y el agente corrige con ellos las palabras mal oídas. Guarda el contexto.
+
+4. En **De dónde sale la respuesta** elige **Solo carpeta** (por defecto: nada se busca en internet), **Carpeta y web** (el agente responde con la carpeta y busca en la web lo que ahí no esté) o **Solo web** (sin carpeta: responde con búsquedas y cita la página). Con la web activa, la pregunta oída sale a internet a través del buscador del agente. Por ahora solo Claude Code puede buscar en la web desde el panel; con los demás agentes la opción queda apagada.
+5. **Permisos de la sesión** (apagados por defecto): **Archivos de secretos** deja al agente leer `.env`, llaves y credenciales y muestra la respuesta sin tachar; **Enlaces que salen de la carpeta** deja que OpenCode siga enlaces simbólicos hacia fuera; **Carpeta amplia** permite usar tu carpeta personal completa o el disco. Si una consulta necesita uno, el panel te dice cuál activar.
+6. En **Idioma de la reunión** elige **Español**, **English** o **Automático**. El idioma fija cómo transcribe Whisper, qué reglas detectan las preguntas y en qué idioma responde el agente. Automático reconoce el idioma de cada frase, pero falla más con frases cortas o que mezclan idiomas: si la reunión es en un solo idioma, elígelo. El panel en sí está en español.
 
 Las sesiones se guardan en `~/Library/Application Support/Sintonia/sessions.json` y siguen disponibles al volver a abrir el panel. Para cambiar de sesión o de contexto, detén primero la escucha.
 
-Cada consulta usa la CLI del agente con tu autenticación, en modo de solo lectura y desde la carpeta de la sesión. Si vinculaste una conversación, la consulta trabaja sobre una copia temporal y no modifica la original. Si el agente aún no está autenticado, ejecuta `claude auth login` o `codex login` en Terminal.
+Cada consulta usa la CLI del agente con tu autenticación, en modo de solo lectura y desde la carpeta de la sesión. Si vinculaste una conversación, la consulta trabaja sobre una copia temporal y no modifica la original. Solo Claude Code y Codex copian una conversación; con Antigravity, Copilot y OpenCode ese campo queda desactivado. Antigravity suele tardar más por pregunta que los demás. OpenCode responde con el proveedor y el modelo que tengas configurados; sin ninguno usa un modelo gratuito de su propio servicio. Si el agente aún no está autenticado, ejecuta `claude auth login`, `codex login`, `agy login`, `copilot login` u `opencode auth login` en Terminal.
 
 ## Escuchar
 
@@ -46,8 +54,12 @@ Como alternativa a compartir el audio en Chrome, Meet Sintonía puede leer la tr
 
 ## Código y pruebas
 
-`assistant.py` inicia la aplicación. `sintonia/` reúne el estado de escucha (`meeting.py`), las sesiones guardadas (`sessions.py`), el resumen en Markdown (`export.py`), el detector de preguntas, Whisper, los adaptadores de Claude Code y Codex, y la API local. En el navegador, `microphone.js` capta el audio y lo agrupa en frases, `history.js` muestra las tarjetas y `panel.js` coordina el panel. El servidor elimina cada archivo temporal de audio después de transcribirlo.
+`assistant.py` inicia la aplicación. `sintonia/` reúne los motores de transcripción (`transcriber.py`, `whisper.py`, `parakeet.py`), el estado de escucha (`meeting.py`), las sesiones guardadas (`sessions.py`), el resumen en Markdown (`export.py`), el detector de preguntas, Whisper, los adaptadores de cada agente (`claude.py`, `codex.py`, `antigravity.py`, `copilot.py`, `opencode.py`), y la API local. En el navegador, `microphone.js` capta el audio y lo agrupa en frases, `history.js` muestra las tarjetas y `panel.js` coordina el panel. El servidor elimina cada archivo temporal de audio después de transcribirlo.
 
 Si deja de detectar preguntas, inicia el panel con `--log-phrases`: la terminal muestra cada frase transcrita, su duración y si se detectó una pregunta.
 
 Ejecuta `python3 -B -m unittest discover -s tests` y `node --test tests/microphone.test.cjs` desde esta carpeta. Las pruebas usan transcripciones y respuestas controladas.
+
+## Marca y tipografía
+
+Los logos están en `brand/` con su guía de uso y colores (`brand/GUIA.txt`). El panel usa Red Hat Display, Red Hat Text y Red Hat Mono, servidas desde `fonts/` bajo la licencia SIL Open Font License 1.1 (`fonts/OFL.txt`); no se carga ninguna fuente ni recurso de terceros.

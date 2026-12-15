@@ -18,6 +18,12 @@ MODEL = next((path for path in (MODELS / 'ggml-small.bin', MODELS / 'ggml-base.b
 VOCABULARY = ('¿Cómo afecta la feature flag al backend? ¿Qué job sincroniza los datos del frontend? '
               'Reunión técnica sobre despliegues, rutas, usuarios, jobs, sincronización nocturna, '
               'pipeline legacy, migraciones y caché.')
+# La misma pista en inglés. En automático no hay pista fija: empujaría a Whisper hacia un idioma.
+PROMPTS = {'es': VOCABULARY,
+           'en': ('How does the feature flag affect the backend? Which job syncs the frontend data? '
+                  'Technical meeting about deployments, routes, users, jobs, nightly sync, '
+                  'legacy pipeline, migrations and cache.'),
+           'auto': ''}
 # Detector de voz Silero para whisper.cpp. Con él, un fragmento de ruido sale vacío;
 # sin él, Whisper inventa una frase o repite la pista de vocabulario, y esa frase puede acabar en una consulta.
 VAD = MODELS / 'ggml-silero-v5.1.2.bin'
@@ -25,21 +31,32 @@ RATE = 16000
 MAX_WAV_BYTES = RATE * 2 * 12 + 1024
 
 
+def find_program():
+    homebrew = Path('/opt/homebrew/bin/whisper-cli')
+    return shutil.which('whisper-cli') or (str(homebrew) if homebrew.is_file() else None)
+
+
 class Whisper:
     def __init__(self, model=MODEL, executable=None, vad=VAD):
         self.model = model
         self.vad = vad
-        self.executable = executable or shutil.which('whisper-cli')
-        homebrew = Path('/opt/homebrew/bin/whisper-cli')
-        if not self.executable and homebrew.is_file():
-            self.executable = str(homebrew)
+        self.executable = executable or find_program()
         self.lock = threading.Lock()
 
     @property
     def ready(self):
+        # Mientras falte, se busca de nuevo: así el panel reconoce una instalación sin reiniciar.
+        self.executable = self.executable or find_program()
         return bool(self.executable and self.model.is_file())
 
-    def transcribe(self, data, vocabulary=''):
+    def status(self):
+        """Lo que el panel muestra sobre la transcripción: qué motor y modelo se usan y qué falta."""
+        ready = self.ready
+        return {'engine': 'Whisper local', 'model': self.model.stem.replace('ggml-', ''), 'ready': ready,
+                'program': bool(self.executable), 'modelFile': self.model.is_file(), 'vad': self.vad.is_file(),
+                'vocabulary': True}
+
+    def transcribe(self, data, vocabulary='', language='es'):
         if not self.ready:
             raise RuntimeError('Whisper local necesita el ejecutable y el modelo multilingüe.')
         validate_wav(data)
@@ -50,9 +67,11 @@ class Whisper:
                 wav = Path(directory) / 'entrada.wav'
                 output = Path(directory) / 'texto'
                 wav.write_bytes(data)
-                prompt = f'{VOCABULARY} {vocabulary}'.strip()
-                command = [self.executable, '-m', str(self.model), '-l', 'es', '-f', str(wav),
-                           '-otxt', '-of', str(output), '-nt', '-np', '--prompt', prompt]
+                prompt = f'{PROMPTS.get(language, VOCABULARY)} {vocabulary}'.strip()
+                command = [self.executable, '-m', str(self.model), '-l', language if language in PROMPTS else 'es',
+                           '-f', str(wav), '-otxt', '-of', str(output), '-nt', '-np']
+                if prompt:
+                    command.extend(['--prompt', prompt])
                 if self.vad.is_file():
                     command.extend(['--vad', '-vm', str(self.vad)])
                 subprocess.run(command, check=True, capture_output=True, timeout=25)

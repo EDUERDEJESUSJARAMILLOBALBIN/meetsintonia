@@ -5,13 +5,30 @@ const sessionList = $('session-list');
 const workspace = $('workspace');
 const session = $('session');
 const agentOptions = Array.from(document.querySelectorAll('input[name="agent"]'));
+const languageOptions = Array.from(document.querySelectorAll('input[name="language"]'));
+const sourceOptions = Array.from(document.querySelectorAll('input[name="sources"]'));
+const selectedSources = () => sourceOptions.find((option) => option.checked)?.value || 'folder';
+const sourceHints = {
+  folder: 'El agente responde solo con los archivos de la carpeta. Nada se busca en internet.',
+  both: 'Responde con la carpeta y busca en la web lo que ahí no esté. Las búsquedas salen a internet, sin contenido de tus archivos.',
+  web: 'No usa ninguna carpeta: responde con búsquedas en la web y cita la página. La pregunta oída sale a internet.'
+};
+const allowOptions = Array.from(document.querySelectorAll('input[name="allow"]'));
+const allowed = () => allowOptions.filter((option) => option.checked).map((option) => option.value);
+const agentSetups = Array.from(document.querySelectorAll('.setup[data-agent]'));
 let connected = false;
 let microphoneReady = false;
+let transcription = null;
 let state = { state: 'idle', seconds: 0, context: null, message: '' };
 let busy = false;
 let micGeneration = null;
 let revision = 0;
 let lastForm = '';
+// Lo que la persona eligió en el formulario, aunque el agente marcado no lo permita: al volver a uno que sí, reaparece.
+let wantedSources = 'folder';
+let formAgent = 'claude';
+const linkedByAgent = {};
+let engineNote = null;
 let lastSessions = '';
 let rowMode = null;
 let lastDelete = -Infinity;
@@ -40,7 +57,7 @@ async function api(path, body) {
   return result;
 }
 
-function sessionRow({ id, name, questions, agent, folder, tokens }, listening) {
+function sessionRow({ id, name, questions, agent, folder, sources, tokens }, listening) {
   const item = $('session-item').content.firstElementChild.cloneNode(true);
   const mode = rowMode?.id === id ? rowMode.mode : null;
   const row = item.querySelector('.session-row');
@@ -50,7 +67,8 @@ function sessionRow({ id, name, questions, agent, folder, tokens }, listening) {
   item.querySelector('.session-name').textContent = name;
   item.querySelector('.session-count').textContent = String(questions);
   item.querySelector('.session-count').setAttribute('aria-label', `${questions} preguntas`);
-  item.querySelector('.session-detail').textContent = folder ? `${agentNames[agent]} en ${folder}` : 'Sin carpeta de contexto';
+  item.querySelector('.session-detail').textContent = sources === 'web' ? `${agentNames[agent]} en la web`
+    : folder ? `${agentNames[agent]} en ${folder}${sources === 'both' ? ' y la web' : ''}` : 'Sin carpeta de contexto';
   const total = tokenTotal(tokens);
   const spent = item.querySelector('.session-tokens');
   spent.hidden = !total;
@@ -142,22 +160,99 @@ function renderSessions(locked, listening) {
     else current?.scrollIntoView({ block: 'nearest' });
     lastSessions = sessionsKey;
   }
-  const formKey = JSON.stringify([state.session, state.name, state.context]);
+  // El nombre no es parte del formulario: renombrar la sesión no descarta lo que se está escribiendo.
+  const formKey = JSON.stringify([state.session, state.context]);
   if (formKey !== lastForm) {
     workspace.value = state.context?.workspace || '';
     session.value = state.context?.session || '';
     $('vocabulary').value = state.context?.vocabulary || '';
-    const agent = state.context?.agent || 'claude';
+    // Sin contexto guardado, el primer agente instalado: uno que falta no se podría guardar.
+    const agent = state.context?.agent || agentOptions.find((option) => option.value in (state.agents || {}))?.value || 'claude';
+    formAgent = agent;
+    wantedSources = state.context?.sources || 'folder';
+    for (const key of Object.keys(linkedByAgent)) delete linkedByAgent[key];
     for (const option of agentOptions) option.checked = option.value === agent;
+    for (const option of languageOptions) option.checked = option.value === (state.context?.language || 'es');
+    for (const option of sourceOptions) option.checked = option.value === (state.context?.sources || 'folder');
+    for (const option of allowOptions) option.checked = (state.context?.allow || []).includes(option.value);
     lastForm = formKey;
   }
   for (const control of [workspace, session, $('vocabulary'), $('save-context'), $('new-session')]) control.disabled = locked;
   for (const option of agentOptions) option.disabled = locked || !(option.value in (state.agents || {}));
-  $('choose-folder').disabled = connected && locked;
-  session.placeholder = `Nombre o ID en ${agentNames[selectedAgent()]}`;
+  for (const option of languageOptions) option.disabled = locked;
+  for (const option of allowOptions) option.disabled = locked;
+  // Un agente que falta muestra cómo instalarlo; al detectarlo, la guía desaparece y su opción se activa.
+  for (const setup of agentSetups) setup.hidden = !connected || setup.dataset.agent in (state.agents || {});
+  // La web solo se ofrece con un agente que pueda buscar sin abrir el resto de sus permisos.
+  const searches = (state.web || []).includes(selectedAgent());
+  const shown = connected && !searches ? 'folder' : wantedSources;
+  for (const option of sourceOptions) option.checked = option.value === shown;
+  for (const option of sourceOptions) option.disabled = locked || (option.value !== 'folder' && !searches);
+  const onlyWeb = selectedSources() === 'web';
+  write('sources-hint', searches || !connected ? sourceHints[selectedSources()]
+    : `${sourceHints.folder} ${agentNames[selectedAgent()]} todavía no puede buscar en la web desde el panel.`);
+  if (onlyWeb) workspace.disabled = true;
+  workspace.placeholder = onlyWeb ? 'No se usa con «Solo web»' : 'Ruta de la carpeta';
+  $('choose-folder').disabled = (connected && locked) || onlyWeb;
+  const unlinked = (state.unlinked || []).includes(selectedAgent());
+  if (unlinked || onlyWeb) session.disabled = true;
+  session.placeholder = onlyWeb ? 'Necesita una carpeta de contexto'
+    : unlinked ? `No disponible en ${agentNames[selectedAgent()]}` : `Nombre o ID en ${agentNames[selectedAgent()]}`;
+}
+
+// Una opción por motor de transcripción. El que falta queda apagado y su guía de descarga aparece debajo.
+function renderEngineChoice(engines, active) {
+  const options = $('engine-options');
+  $('engine-choice').hidden = engines.length < 2;
+  const key = JSON.stringify(engines.map((engine) => engine.key));
+  if (options.dataset.key !== key) {
+    options.replaceChildren(...engines.map((engine) => {
+      const label = document.createElement('label');
+      const input = Object.assign(document.createElement('input'), { type: 'radio', name: 'engine', value: engine.key });
+      const text = Object.assign(document.createElement('span'), { textContent: engine.name });
+      label.append(input, text);
+      return label;
+    }));
+    options.dataset.key = key;
+  }
+  const locked = busy || mic.active || state.state !== 'idle';
+  for (const input of options.querySelectorAll('input')) {
+    const engine = engines.find((item) => item.key === input.value);
+    input.checked = input.value === active;
+    input.disabled = locked || !engine.ready;
+  }
+  for (const setup of document.querySelectorAll('.setup[data-engine]')) {
+    const engine = engines.find((item) => item.key === setup.dataset.engine);
+    setup.hidden = !engine || engine.ready;
+    // Solo se muestran los pasos que faltan: quien ya tiene el programa solo descarga el modelo.
+    for (const step of setup.querySelectorAll('[data-needs]')) step.hidden = Boolean(engine?.[step.dataset.needs]);
+  }
+}
+$('engine-options').addEventListener('change', (event) => {
+  run(async () => {
+    transcription = await api('/api/transcription', { engine: event.target.value });
+    microphoneReady = transcription.ready;
+  }, (error) => micStatus(error.message));
+});
+
+// Dice con qué se transcribe y si está listo, para que una escucha que no arranca tenga explicación a la vista.
+function renderEngine() {
+  const engine = $('engine');
+  engine.hidden = !connected || !transcription;
+  if (engine.hidden) return;
+  const { ready, program, modelFile, model, vad } = transcription;
+  renderEngineChoice(transcription.engines || [], transcription.active);
+  engine.dataset.ready = String(ready);
+  write('engine-state', ready
+    ? [`Transcribe ${transcription.name || transcription.engine}, en este equipo`, `modelo ${model}`,
+      vad === null ? '' : vad ? 'detector de voz activo' : 'sin detector de voz',
+      transcription.vocabulary === false ? 'no usa el vocabulario' : ''].filter(Boolean).join(' · ')
+    : !program ? 'Transcripción no disponible: falta instalar Whisper.'
+      : !modelFile ? `Transcripción no disponible: falta el modelo ${model} de Whisper.` : 'Transcripción no disponible.');
 }
 
 function render() {
+  renderEngine();
   const running = state.state === 'running';
   const paused = state.state === 'paused';
   const active = running || paused || mic.active;
@@ -194,11 +289,14 @@ function render() {
   const work = [[count('processing'), 'consultando'], [count('queued'), 'en cola']]
     .filter(([total]) => total).map(([total, label]) => `${total} ${label}`).join(', ');
   write('history-status', work || (connected ? agentName : ''));
+  // Otra sesión empieza por sus preguntas más recientes, no por la página que se veía en la anterior.
+  if (questionHistory.session !== state.session) questionHistory.page = 0;
+  questionHistory.session = state.session;
   questionHistory.render(questions);
   $('empty').hidden = questions.length > 0;
   write('empty', state.message || (configured
-    ? 'Las preguntas aparecerán aquí, de la más reciente a la más antigua.'
-    : `Elige una carpeta para consultar a ${agentName}. Puedes probar la detección mientras tanto.`));
+    ? 'Aquí aparecen las preguntas que queden abiertas en la llamada, con su respuesta sugerida. La más reciente va primero.'
+    : `Elige una carpeta o «Solo web» para que ${agentName} responda. Mientras tanto puedes probar la detección.`));
   $('connection-message').hidden = !state.message || !questions.length;
   write('connection-message', state.message || '');
   if (!mic.active && state.input === 'meeting' && state.lastText) {
@@ -248,7 +346,13 @@ async function refresh() {
     if (build && next.build && next.build !== build && !mic.active) return location.reload();
     build = build || next.build;
     microphoneReady = next.microphoneReady;
+    transcription = next.transcription || null;
     state = next;
+    // El aviso de «Comprobar de nuevo» se borra cuando deja de ser cierto.
+    if (engineNote && Boolean((transcription?.engines || []).find((item) => item.key === engineNote.key)?.ready) !== engineNote.ready) {
+      engineNote = null;
+      write('engine-message', '');
+    }
     if (mic.active && micGeneration !== null && (state.state !== 'running' || state.generation !== micGeneration)) {
       micGeneration = null;
       mic.stop();
@@ -271,6 +375,8 @@ async function refresh() {
 
 async function run(action, report = (error) => write('context-message', error.message)) {
   if (busy) return;
+  // Mientras dura la acción los controles se apagan y el navegador les quita el foco: al terminar vuelve a su sitio.
+  const focused = document.activeElement;
   busy = true;
   revision++;
   render();
@@ -281,6 +387,8 @@ async function run(action, report = (error) => write('context-message', error.me
   } finally {
     busy = false;
     render();
+    if (focused && focused !== document.body && document.activeElement === document.body
+      && focused.isConnected && !focused.disabled) focused.focus();
   }
 }
 
@@ -317,6 +425,7 @@ function listen(mode) {
   return run(async () => {
     write('speech-text', '');
     if (!microphoneReady) throw new Error('Whisper local todavía no está disponible. Revisa la instalación del modelo.');
+    await saveFormIfChanged();
     state = await api('/api/listen', { action: 'start', source: 'microphone' });
     micGeneration = state.generation;
     try {
@@ -331,6 +440,29 @@ function listen(mode) {
 
 function openLocalPanel() {
   location.assign('http://127.0.0.1:8767/');
+}
+
+function formContext() {
+  const web = selectedSources() === 'web';
+  return {
+    action: 'context', sources: selectedSources(), agent: selectedAgent(),
+    workspace: web ? '' : workspace.value.trim(), session: web ? '' : session.value.trim(),
+    vocabulary: $('vocabulary').value.trim(),
+    language: languageOptions.find((option) => option.checked)?.value || 'es',
+    allow: allowed()
+  };
+}
+
+// Quien elige el contexto y pulsa Escuchar sin guardar espera respuestas: el formulario se guarda solo.
+async function saveFormIfChanged() {
+  const form = formContext();
+  if (!(form.workspace || form.sources === 'web') || !(form.agent in (state.agents || {}))) return;
+  const saved = state.context;
+  const same = saved && ['sources', 'agent', 'workspace', 'session', 'vocabulary', 'language']
+    .every((key) => (saved[key] || '') === form[key]) && (saved.allow || []).join() === form.allow.join();
+  if (same) return;
+  state = await api('/api/sessions', form);
+  write('context-message', 'Contexto guardado.');
 }
 
 function changeSession(body, message) {
@@ -357,10 +489,7 @@ $('choose-folder').addEventListener('click', () => {
 });
 $('context-form').addEventListener('submit', (event) => {
   event.preventDefault();
-  changeSession({
-    action: 'context', workspace: workspace.value.trim(), agent: selectedAgent(), session: session.value.trim(),
-    vocabulary: $('vocabulary').value.trim()
-  }, 'Contexto guardado.');
+  changeSession(formContext(), 'Contexto guardado.');
 });
 sessionList.addEventListener('click', (event) => {
   const id = event.target.closest('.session-item')?.dataset.id;
@@ -390,9 +519,65 @@ $('new-session').addEventListener('click', async () => {
   await changeSession({ action: 'create' }, 'Ponle un nombre y elige su carpeta de contexto.');
   if (state.session) editRow(state.session, 'rename');
 });
+async function checkEngine(key) {
+  await refresh();
+  const engine = (transcription?.engines || []).find((item) => item.key === key);
+  write('engine-message', engine?.ready ? `${engine.name} ya se puede elegir.`
+    : 'Todavía no aparece. Termina la descarga en Terminal y comprueba de nuevo.');
+  engineNote = { key, ready: Boolean(engine?.ready) };
+}
+function detectAgents(announce) {
+  const missing = agentSetups.filter((setup) => !setup.hidden).map((setup) => setup.dataset.agent);
+  if (!missing.length || busy) return;
+  if (!announce) {
+    // Comprobación en segundo plano al volver a la ventana: no bloquea el formulario ni los botones.
+    const at = revision;
+    api('/api/agents', { action: 'detect' }).then((next) => {
+      if (busy || at !== revision) return;
+      const found = missing.filter((agent) => agent in next.agents).map((agent) => agentNames[agent]);
+      if (!found.length) return;
+      state = next;
+      write('context-message', `${found.join(' y ')} ya se puede elegir.`);
+      render();
+    }).catch(() => {});
+    return;
+  }
+  run(async () => {
+    state = await api('/api/agents', { action: 'detect' });
+    const found = missing.filter((agent) => agent in state.agents).map((agent) => agentNames[agent]);
+    if (found.length) write('context-message', `${found.join(' y ')} ya se puede elegir.`);
+    else if (announce) write('context-message', 'Todavía no aparece. Termina la instalación en Terminal y comprueba de nuevo.');
+  });
+}
+for (const setup of document.querySelectorAll('.setup')) {
+  setup.addEventListener('click', async (event) => {
+    const copy = event.target.closest('[data-copy]');
+    if (event.target.closest('[data-detect]')) detectAgents(true);
+    if (event.target.closest('[data-check]')) checkEngine(setup.dataset.engine);
+    if (!copy) return;
+    try {
+      await navigator.clipboard.writeText(copy.previousElementSibling.textContent);
+      copy.textContent = 'Copiado';
+    } catch {
+      copy.textContent = 'Selecciona el texto';
+    }
+    setTimeout(() => { copy.textContent = 'Copiar'; }, 1800);
+  });
+}
+// Al volver de Terminal el panel comprueba solo si el agente ya quedó instalado.
+window.addEventListener('focus', () => detectAgents(false));
 for (const option of agentOptions) {
   option.addEventListener('change', () => {
-    session.value = '';
+    // Cada agente tiene sus propias conversaciones: la escrita se guarda por si se vuelve a ese agente.
+    linkedByAgent[formAgent] = session.value;
+    formAgent = option.value;
+    session.value = linkedByAgent[formAgent] ?? (state.context?.agent === formAgent ? state.context.session || '' : '');
+    render();
+  });
+}
+for (const option of sourceOptions) {
+  option.addEventListener('change', () => {
+    wantedSources = option.value;
     render();
   });
 }

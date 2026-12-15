@@ -1,0 +1,85 @@
+"""Motores de transcripción disponibles y cuál está en uso. El elegido se recuerda entre aperturas del panel."""
+import json
+import tempfile
+from pathlib import Path
+
+from .parakeet import Parakeet
+from .sessions import SUPPORT
+from .whisper import MODELS, Whisper
+
+
+CHOICE = SUPPORT / 'transcription.json'
+# Los dos de Whisper corren en el equipo con whisper.cpp. turbo es el modelo grande de Whisper comprimido:
+# acierta más términos técnicos y nombres propios, y tarda más por frase.
+LOCAL = (('whisper-small', 'Whisper small', 'ggml-small.bin'),
+         ('whisper-turbo', 'Whisper turbo', 'ggml-large-v3-turbo-q5_0.bin'))
+
+
+class Transcriber:
+    def __init__(self, engines, path=None):
+        """`engines` asocia cada clave con su nombre visible y su motor, en el orden en que se ofrecen."""
+        self.engines = dict(engines)
+        self.path = path
+        saved = self.read()
+        ready = [key for key, (_name, engine) in self.engines.items() if engine.ready]
+        self.active = saved if saved in ready else (ready or list(self.engines))[0]
+
+    @classmethod
+    def local(cls, custom=None, path=CHOICE):
+        """Motores locales del panel; con `custom` solo se ofrece ese modelo, elegido al abrir el panel."""
+        if custom:
+            return cls({'whisper-custom': (f'Whisper {custom.stem.replace("ggml-", "")}', Whisper(custom))})
+        engines = {key: (name, Whisper(MODELS / file)) for key, name, file in LOCAL}
+        # Otra familia de modelos: muy rápido y con detección de idioma propia.
+        engines['parakeet'] = ('Parakeet v3', Parakeet())
+        return cls(engines, path)
+
+    @property
+    def engine(self):
+        return self.engines[self.active][1]
+
+    @property
+    def ready(self):
+        return self.engine.ready
+
+    def transcribe(self, data, vocabulary='', language='es'):
+        return self.engine.transcribe(data, vocabulary, language)
+
+    def status(self):
+        return {**self.engine.status(), 'active': self.active, 'name': self.engines[self.active][0],
+                'engines': [{'key': key, 'name': name, **missing(engine)} for key, (name, engine) in self.engines.items()]}
+
+    def select(self, key):
+        if key not in self.engines:
+            raise ValueError('Ese motor de transcripción no existe.')
+        name, engine = self.engines[key]
+        if not engine.ready:
+            raise ValueError(f'{name} todavía no está instalado en este equipo.')
+        self.active = key
+        self.save()
+        return self.status()
+
+    def read(self):
+        try:
+            return json.loads(self.path.read_text()).get('engine') if self.path else None
+        except (OSError, ValueError, AttributeError):
+            return None
+
+    def save(self):
+        if not self.path:
+            return
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.NamedTemporaryFile('w', dir=self.path.parent, delete=False) as handle:
+            temporary = Path(handle.name)
+            try:
+                json.dump({'engine': self.active}, handle)
+                handle.flush()
+                temporary.replace(self.path)
+            finally:
+                temporary.unlink(missing_ok=True)
+
+
+def missing(engine):
+    """Qué tiene ya cada motor, para que su guía muestre solo los pasos que faltan."""
+    status = engine.status() if hasattr(engine, 'status') else {}
+    return {'ready': bool(engine.ready), 'program': status.get('program', True), 'modelFile': status.get('modelFile', True)}

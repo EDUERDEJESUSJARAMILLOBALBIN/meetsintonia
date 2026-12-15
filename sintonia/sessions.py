@@ -1,11 +1,12 @@
 import json
 import tempfile
+import time
 import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional
 
-from .answer import clean_tokens, spent
+from .answer import FIELDS, clean_tokens, spent
 from .context import Context
 
 
@@ -25,21 +26,31 @@ class Question:
     suggestion: Optional[dict] = None
     agent: str = 'claude'
     tokens: Optional[dict] = None
+    # Por qué no hubo consulta cuando falta un permiso de la sesión; la tarjeta lo muestra.
+    note: str = ''
 
     def public(self):
         return {'id': self.id, 'text': self.text, 'capturedAt': self.captured_at,
-                'status': self.status, 'suggestion': self.suggestion, 'agent': self.agent, 'tokens': self.tokens}
+                'status': self.status, 'suggestion': self.suggestion, 'agent': self.agent, 'tokens': self.tokens,
+                'note': self.note}
 
     @classmethod
     def from_stored(cls, data):
-        status = data['status']
-        if status not in STATUSES:
-            raise ValueError('Estado de pregunta inválido.')
-        # Una consulta que quedó a medias al cerrar el panel ya no tiene respuesta en camino.
-        if status in ('queued', 'processing'):
+        status = data.get('status')
+        # Una consulta que quedó a medias al cerrar el panel ya no tiene respuesta en camino; un estado que esta
+        # versión no conoce tampoco.
+        if status not in STATUSES or status in ('queued', 'processing'):
             status = 'error'
-        return cls(int(data['id']), str(data['text']), data.get('capturedAt'), status,
-                   data.get('suggestion'), data.get('agent') or 'claude', clean_tokens(data.get('tokens')))
+        suggestion, captured = data.get('suggestion'), data.get('capturedAt')
+        if not isinstance(suggestion, dict) or not all(isinstance(suggestion.get(key), str) for key in FIELDS):
+            suggestion = None
+        if status == 'answered' and not suggestion:
+            status = 'error'
+        if isinstance(captured, bool) or not isinstance(captured, (int, float)):
+            captured = None
+        return cls(int(data['id']), str(data['text']), captured, status,
+                   suggestion, data.get('agent') or 'claude', clean_tokens(data.get('tokens')),
+                   str(data.get('note') or '')[:400])
 
 
 @dataclass
@@ -64,7 +75,8 @@ class Session:
     def summary(self):
         return {'id': self.id, 'name': self.name, 'questions': len(self.questions), 'tokens': dict(self.tokens),
                 'agent': self.context.agent if self.context else None,
-                'folder': self.context.workspace.name if self.context else ''}
+                'folder': self.context.workspace.name if self.context and self.context.sources != 'web' else '',
+                'sources': self.context.sources if self.context else None}
 
     def stored(self):
         return {'id': self.id, 'name': self.name, 'tokens': self.tokens,
@@ -78,10 +90,17 @@ class Session:
         if saved:
             try:
                 context = Context.from_values(saved.get('workspace'), saved.get('session') or None,
-                                              saved.get('project'), saved.get('agent'), saved.get('vocabulary'))
+                                              saved.get('project'), saved.get('agent'), saved.get('vocabulary'),
+                                              saved.get('language'), saved.get('sources'),
+                                              allow=saved.get('allow'))
             except ValueError:
                 context = None  # La carpeta se movió o se borró: la sesión conserva su historial.
-        questions = [Question.from_stored(item) for item in data.get('questions', [])]
+        questions = []
+        for item in data.get('questions', []):
+            try:
+                questions.append(Question.from_stored(item))
+            except (KeyError, TypeError, AttributeError, ValueError):
+                continue  # Una pregunta ilegible no se lleva el resto del historial.
         session = cls(str(data['id']), clean_name(data['name']), context,
                       {question.id: question for question in questions})
         saved_tokens = clean_tokens(data.get('tokens'))
@@ -112,7 +131,15 @@ class SessionStore:
             sessions = [Session.from_stored(item) for item in data['sessions']]
             return sessions, data.get('active')
         except (KeyError, TypeError, AttributeError, ValueError) as error:
-            raise ValueError('Las sesiones guardadas son inválidas.') from error
+            # El panel va a guardar encima de este archivo: antes se aparta una copia.
+            backup = self.path.with_name(f'{self.path.stem}.ilegible-{time.strftime("%Y%m%d-%H%M%S")}{self.path.suffix}')
+            try:
+                backup.write_text(text)
+                backup.chmod(0o600)
+            except OSError:
+                raise ValueError(f'Las sesiones guardadas son inválidas y no se pudo apartar una copia: revisa {self.path}.') from error
+            raise ValueError(f'Las sesiones guardadas no se pudieron leer. Quedó una copia en {backup.name}, '
+                             'dentro de la carpeta de datos de Sintonia.') from error
 
     def read_legacy(self):
         """Convierte la carpeta guardada por versiones anteriores en la primera sesión."""
@@ -126,6 +153,8 @@ class SessionStore:
 
     def save(self, sessions, active):
         self.path.parent.mkdir(parents=True, exist_ok=True)
+        if self.path.parent.name == SUPPORT.name:
+            self.path.parent.chmod(0o700)  # Guarda preguntas y respuestas de reuniones.
         with tempfile.NamedTemporaryFile('w', dir=self.path.parent, delete=False) as handle:
             path = Path(handle.name)
             try:

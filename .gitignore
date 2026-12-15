@@ -2,3 +2,10 @@ __pycache__/
 *.py[cod]
 .DS_Store
 .claude/
+.playwright-mcp/
+sessions.json
+transcription.json
+.env
+.env.*
+*.pem
+*.key

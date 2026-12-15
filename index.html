@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
   <title>Meet Sintonía · Asistente de reuniones</title>
-  <link rel="icon" href="data:,">
+  <link rel="icon" href="brand/icono.svg" type="image/svg+xml">
   <link rel="stylesheet" href="panel.css">
   <script src="microphone.js" defer></script>
   <script src="history.js" defer></script>
@@ -14,15 +14,11 @@
 <body>
   <header class="topbar">
     <div class="shell topbar-inner">
-      <div class="brand"><span class="brand-wave" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Meet Sintonía</div>
+      <h1 class="brand"><picture><source media="(max-width: 380px)" srcset="brand/icono.svg"><img src="brand/logo-sobre-oscuro.svg" alt="Meet Sintonía" width="184" height="36"></picture></h1>
       <span class="preview"><span class="preview-dot" aria-hidden="true"></span><span id="preview-label">Micrófono desactivado</span></span>
     </div>
   </header>
   <main class="shell">
-    <div class="heading">
-      <h1>Asistente de reuniones</h1>
-      <p>Sugerencias para las preguntas que quedan abiertas en la llamada.</p>
-    </div>
     <div class="workspace">
       <aside class="context" aria-labelledby="context-title">
         <div class="sessions-top">
@@ -31,6 +27,15 @@
         </div>
         <ul class="session-list" id="session-list" aria-labelledby="context-title"></ul>
         <form id="context-form" aria-label="Contexto de la sesión seleccionada">
+          <fieldset class="field sources">
+            <legend>De dónde sale la respuesta</legend>
+            <div class="segmented">
+              <label><input type="radio" name="sources" value="folder" checked disabled><span>Solo carpeta</span></label>
+              <label><input type="radio" name="sources" value="both" disabled><span>Carpeta y web</span></label>
+              <label><input type="radio" name="sources" value="web" disabled><span>Solo web</span></label>
+            </div>
+            <p class="hint" id="sources-hint"></p>
+          </fieldset>
           <div class="field">
             <label for="workspace">Carpeta de contexto</label>
             <input id="workspace" autocomplete="off" placeholder="Ruta de la carpeta" disabled>
@@ -41,7 +46,79 @@
             <div class="segmented">
               <label><input type="radio" name="agent" value="claude" checked disabled><span>Claude Code</span></label>
               <label><input type="radio" name="agent" value="codex" disabled><span>Codex</span></label>
+              <label><input type="radio" name="agent" value="antigravity" disabled><span>Antigravity</span></label>
+              <label><input type="radio" name="agent" value="copilot" disabled><span>Copilot</span></label>
+              <label><input type="radio" name="agent" value="opencode" disabled><span>OpenCode</span></label>
             </div>
+            <details class="setup" data-agent="claude" hidden>
+              <summary>Claude Code no está instalado. <span>Cómo activarlo</span></summary>
+              <p>Funciona con tu cuenta de Claude: es la misma de la aplicación de escritorio y de claude.ai.</p>
+              <ol>
+                <li>Instálalo desde Terminal:
+                  <span class="command"><code>curl -fsSL https://claude.ai/install.sh | bash</code><button type="button" class="button secondary" data-copy>Copiar</button></span></li>
+                <li>Inicia sesión con tu cuenta:
+                  <span class="command"><code>claude auth login</code><button type="button" class="button secondary" data-copy>Copiar</button></span></li>
+              </ol>
+              <p class="setup-actions"><button type="button" class="button secondary" data-detect>Comprobar de nuevo</button>
+                <a href="https://code.claude.com/docs/en/setup" target="_blank" rel="noopener noreferrer">Guía oficial y planes</a></p>
+            </details>
+            <details class="setup" data-agent="codex" hidden>
+              <summary>Codex no está instalado. <span>Cómo activarlo</span></summary>
+              <p>Funciona con tu cuenta de ChatGPT: es la misma de la aplicación y de chatgpt.com.</p>
+              <ol>
+                <li>Instálalo desde Terminal:
+                  <span class="command"><code>brew install --cask codex</code><button type="button" class="button secondary" data-copy>Copiar</button></span></li>
+                <li>Inicia sesión con tu cuenta:
+                  <span class="command"><code>codex login</code><button type="button" class="button secondary" data-copy>Copiar</button></span></li>
+              </ol>
+              <p class="setup-actions"><button type="button" class="button secondary" data-detect>Comprobar de nuevo</button>
+                <a href="https://learn.chatgpt.com/docs/codex/cli" target="_blank" rel="noopener noreferrer">Guía oficial y planes</a></p>
+            </details>
+            <details class="setup" data-agent="antigravity" hidden>
+              <summary>Antigravity no está instalado. <span>Cómo activarlo</span></summary>
+              <p>Funciona con tu cuenta de Google: es la misma de la aplicación Antigravity.</p>
+              <ol>
+                <li>Instálalo desde Terminal:
+                  <span class="command"><code>brew install --cask antigravity-cli</code><button type="button" class="button secondary" data-copy>Copiar</button></span></li>
+                <li>Inicia sesión con tu cuenta:
+                  <span class="command"><code>agy login</code><button type="button" class="button secondary" data-copy>Copiar</button></span></li>
+              </ol>
+              <p class="setup-actions"><button type="button" class="button secondary" data-detect>Comprobar de nuevo</button>
+                <a href="https://antigravity.google/docs/install" target="_blank" rel="noopener noreferrer">Guía oficial y planes</a></p>
+            </details>
+            <details class="setup" data-agent="copilot" hidden>
+              <summary>Copilot no está instalado. <span>Cómo activarlo</span></summary>
+              <p>Funciona con tu cuenta de GitHub que tenga Copilot.</p>
+              <ol>
+                <li>Instálalo desde Terminal:
+                  <span class="command"><code>brew install --cask copilot-cli</code><button type="button" class="button secondary" data-copy>Copiar</button></span></li>
+                <li>Inicia sesión con tu cuenta:
+                  <span class="command"><code>copilot login</code><button type="button" class="button secondary" data-copy>Copiar</button></span></li>
+              </ol>
+              <p class="setup-actions"><button type="button" class="button secondary" data-detect>Comprobar de nuevo</button>
+                <a href="https://docs.github.com/en/copilot/how-tos/set-up/install-copilot-cli" target="_blank" rel="noopener noreferrer">Guía oficial y planes</a></p>
+            </details>
+            <details class="setup" data-agent="opencode" hidden>
+              <summary>OpenCode no está instalado. <span>Cómo activarlo</span></summary>
+              <p>Es de código abierto y se conecta al proveedor que elijas, incluidos modelos locales.</p>
+              <ol>
+                <li>Instálalo desde Terminal:
+                  <span class="command"><code>brew install opencode</code><button type="button" class="button secondary" data-copy>Copiar</button></span></li>
+                <li>Inicia sesión con tu cuenta:
+                  <span class="command"><code>opencode auth login</code><button type="button" class="button secondary" data-copy>Copiar</button></span></li>
+              </ol>
+              <p class="setup-actions"><button type="button" class="button secondary" data-detect>Comprobar de nuevo</button>
+                <a href="https://opencode.ai/docs/" target="_blank" rel="noopener noreferrer">Guía oficial y planes</a></p>
+            </details>
+          </fieldset>
+          <fieldset class="field language">
+            <legend>Idioma de la reunión</legend>
+            <div class="segmented">
+              <label><input type="radio" name="language" value="es" checked disabled><span>Español</span></label>
+              <label><input type="radio" name="language" value="en" disabled><span>English</span></label>
+              <label><input type="radio" name="language" value="auto" disabled><span>Automático</span></label>
+            </div>
+            <p class="hint">Fija la transcripción, la detección de preguntas y el idioma de la respuesta. Automático acierta menos si se mezclan idiomas en una frase.</p>
           </fieldset>
           <div class="field">
             <label for="session">Conversación vinculada <span class="optional">Opcional</span></label>
@@ -49,10 +126,16 @@
           </div>
           <div class="field">
             <label for="vocabulary">Vocabulario <span class="optional">Opcional</span></label>
-            <input id="vocabulary" autocomplete="off" maxlength="400" placeholder="Términos propios, separados por comas"
+            <input id="vocabulary" autocomplete="off" maxlength="400" placeholder="Términos propios, con comas"
               aria-describedby="vocabulary-hint" disabled>
             <p class="hint" id="vocabulary-hint">Nombres de productos, módulos y siglas que Meet Sintonía debe reconocer al escuchar.</p>
           </div>
+          <fieldset class="field permissions">
+            <legend>Permisos de la sesión <span class="optional">Apagados por defecto</span></legend>
+            <label class="check"><input type="checkbox" name="allow" value="secrets" disabled><span>Archivos de secretos<small>El agente puede leer .env, llaves y credenciales, y la respuesta se muestra sin tachar.</small></span></label>
+            <label class="check"><input type="checkbox" name="allow" value="links" disabled><span>Enlaces que salen de la carpeta<small>Permite seguir enlaces simbólicos hacia archivos de fuera. Solo afecta a OpenCode.</small></span></label>
+            <label class="check"><input type="checkbox" name="allow" value="broad" disabled><span>Carpeta amplia<small>Permite usar tu carpeta personal completa o el disco como contexto.</small></span></label>
+          </fieldset>
           <button type="submit" id="save-context" class="button secondary choose" disabled>Guardar contexto</button>
           <p id="context-message" class="context-message" role="status"></p>
         </form>
@@ -66,14 +149,14 @@
         <section class="signal" aria-labelledby="signal-title" data-state="idle">
           <div class="signal-top">
             <h2 id="signal-title">Señal de audio</h2>
-            <p class="signal-state" id="state" role="status">Lista para simular</p>
+            <p class="signal-state" id="state" role="status">Lista para escuchar</p>
           </div>
           <div class="scope" aria-hidden="true">
             <canvas id="waveform"></canvas>
             <span class="scope-line"></span>
           </div>
           <div class="transport">
-            <span class="elapsed" id="elapsed" aria-label="Tiempo de simulación">00:00</span>
+            <span class="elapsed" id="elapsed" aria-label="Tiempo de escucha">00:00</span>
             <div class="actions">
               <button type="button" class="button secondary" id="transcriber-start" hidden>Usar Meeting Transcriber</button>
               <button type="button" class="button secondary" id="meeting-start" hidden>Escuchar reunión</button>
@@ -81,6 +164,50 @@
               <button type="button" class="button secondary" id="stop" disabled><span class="control-icon stop-icon" aria-hidden="true"></span>Detener</button>
               <button type="button" class="button primary" id="toggle"><span class="control-icon play-icon" aria-hidden="true"></span><span id="toggle-label">Abrir panel local</span></button>
             </div>
+          </div>
+          <div class="engine" id="engine" data-ready="unknown">
+            <fieldset class="engine-choice" id="engine-choice" hidden>
+              <legend>Transcripción</legend>
+              <div class="segmented" id="engine-options"></div>
+            </fieldset>
+            <p class="engine-state" id="engine-state" role="status"></p>
+            <details class="setup" data-engine="whisper-small" hidden>
+              <summary>Whisper small no está instalado. <span>Cómo activarlo</span></summary>
+              <p>Modelo ligero de Whisper (487 MB): transcribe en tu Mac en menos de un segundo por frase, sin enviar el audio a ningún servicio.</p>
+              <ol>
+                <li data-needs="program">Instala el programa desde Terminal:
+                  <span class="command"><code>brew install whisper-cpp</code><button type="button" class="button secondary" data-copy>Copiar</button></span></li>
+                <li data-needs="modelFile">Descarga el modelo:
+                  <span class="command"><code>mkdir -p ~/Library/Application\ Support/Sintonia/models &amp;&amp; cd ~/Library/Application\ Support/Sintonia/models &amp;&amp; curl -L -O https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.bin -O https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v5.1.2.bin</code><button type="button" class="button secondary" data-copy>Copiar</button></span></li>
+              </ol>
+              <p class="setup-actions"><button type="button" class="button secondary" data-check>Comprobar de nuevo</button>
+                <a href="https://github.com/ggml-org/whisper.cpp" target="_blank" rel="noopener noreferrer">Proyecto whisper.cpp</a></p>
+            </details>
+            <details class="setup" data-engine="whisper-turbo" hidden>
+              <summary>Whisper turbo no está instalado. <span>Cómo activarlo</span></summary>
+              <p>Modelo grande de Whisper (574 MB): acierta más términos técnicos y nombres propios, y tarda cerca de un segundo por frase. También corre en tu Mac.</p>
+              <ol>
+                <li data-needs="program">Instala el programa desde Terminal:
+                  <span class="command"><code>brew install whisper-cpp</code><button type="button" class="button secondary" data-copy>Copiar</button></span></li>
+                <li data-needs="modelFile">Descarga el modelo:
+                  <span class="command"><code>mkdir -p ~/Library/Application\ Support/Sintonia/models &amp;&amp; cd ~/Library/Application\ Support/Sintonia/models &amp;&amp; curl -L -O https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin -O https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v5.1.2.bin</code><button type="button" class="button secondary" data-copy>Copiar</button></span></li>
+              </ol>
+              <p class="setup-actions"><button type="button" class="button secondary" data-check>Comprobar de nuevo</button>
+                <a href="https://github.com/ggml-org/whisper.cpp" target="_blank" rel="noopener noreferrer">Proyecto whisper.cpp</a></p>
+            </details>
+            <details class="setup" data-engine="parakeet" hidden>
+              <summary>Parakeet v3 no está instalado. <span>Cómo activarlo</span></summary>
+              <p>Modelo de NVIDIA (490 MB) que corre en tu Mac con sherpa-onnx: muy rápido, reconoce solo si hablan en inglés o en español y no usa el vocabulario de la sesión. Requiere un Mac con Apple Silicon.</p>
+              <ol>
+                <li data-needs="program">Instala el programa desde Terminal:
+                  <span class="command"><code>mkdir -p ~/Library/Application\ Support/Sintonia/sherpa &amp;&amp; cd ~/Library/Application\ Support/Sintonia/sherpa &amp;&amp; curl -L https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.4/sherpa-onnx-v2.0.4-osx-arm64-shared-no-tts.tar.bz2 | tar xj</code><button type="button" class="button secondary" data-copy>Copiar</button></span></li>
+                <li data-needs="modelFile">Descarga el modelo:
+                  <span class="command"><code>mkdir -p ~/Library/Application\ Support/Sintonia/sherpa &amp;&amp; cd ~/Library/Application\ Support/Sintonia/sherpa &amp;&amp; curl -L https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2 | tar xj</code><button type="button" class="button secondary" data-copy>Copiar</button></span></li>
+              </ol>
+              <p class="setup-actions"><button type="button" class="button secondary" data-check>Comprobar de nuevo</button>
+                <a href="https://github.com/k2-fsa/sherpa-onnx" target="_blank" rel="noopener noreferrer">Proyecto sherpa-onnx</a></p>
+            </details>
+            <p class="engine-message" id="engine-message" role="status"></p>
           </div>
           <div class="speech" id="speech" hidden>
             <p id="speech-status" role="status"></p>
@@ -105,6 +232,17 @@
       </div>
     </div>
   </main>
+  <footer class="footer">
+    <div class="shell footer-inner">
+      <div class="footer-brand">
+        <img src="brand/icono.svg" alt="" width="28" height="28">
+        <p><strong>Meet Sintonía</strong>El audio se transcribe en tu equipo. Las preguntas van solo al agente que elijas.</p>
+      </div>
+      <p class="footer-links">Código abierto con licencia MIT
+        <a href="https://github.com/EDUERDEJESUSJARAMILLOBALBIN/meetsintonia" target="_blank" rel="noopener noreferrer">Ver en GitHub</a>
+        <a href="https://github.com/EDUERDEJESUSJARAMILLOBALBIN/meetsintonia/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">Seguridad</a></p>
+    </div>
+  </footer>
   <template id="session-item">
     <li class="session-item">
       <button type="button" class="session-row">
@@ -139,12 +277,12 @@
           <p class="question-note" hidden></p>
           <div class="answer-tools" hidden>
             <details class="evidence">
-              <summary><span class="file-icon" aria-hidden="true"></span><span class="source-title"></span></summary>
+              <summary><span class="source-title"></span></summary>
               <p class="source-body"></p>
             </details>
             <div class="tool-buttons">
-              <button type="button" class="button follow" title="Abre el agente en Terminal con esta pregunta y su respuesta">Profundizar</button>
-              <button type="button" class="button copy"><span class="copy-icon" aria-hidden="true"></span>Copiar respuesta</button>
+              <button type="button" class="button secondary follow" title="Abre el agente en Terminal con esta pregunta y su respuesta">Profundizar</button>
+              <button type="button" class="button secondary copy"><span class="copy-icon" aria-hidden="true"></span>Copiar respuesta</button>
             </div>
           </div>
           <p class="feedback" role="status" hidden></p>

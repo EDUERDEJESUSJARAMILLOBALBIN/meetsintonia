@@ -1,8 +1,8 @@
-const agentNames = { claude: 'Claude Code', codex: 'Codex' };
+const agentNames = { claude: 'Claude Code', codex: 'Codex', antigravity: 'Antigravity', copilot: 'Copilot', opencode: 'OpenCode' };
 const questionStates = {
-  detected: ['Detectada', 'Guarda una carpeta para consultar a {agente}.'],
+  detected: ['Detectada', 'Guarda una carpeta o elige «Solo web» para consultar a {agente}.'],
   queued: ['En cola', 'En cuanto termine una consulta, {agente} revisará esta pregunta.'],
-  processing: ['Consultando a {agente}…', 'Buscando en la conversación y en la carpeta de contexto.'],
+  processing: ['Consultando a {agente}…', 'Buscando la respuesta en las fuentes de esta sesión.'],
   answered: ['Respondida', ''],
   no_answer: ['Sin evidencia', '{agente} no encontró evidencia suficiente para responder.'],
   timeout: ['Tiempo agotado', '{agente} tardó demasiado en esta consulta.'],
@@ -150,10 +150,12 @@ class QuestionHistory {
     const time = element.querySelector('time');
     const [label, message] = questionStates[question.status].map((text) => text.replace('{agente}', agentNames[question.agent] || 'el agente'));
     element.dataset.state = question.status;
-    status.textContent = label;
+    status.textContent = (question.note || '').includes('Permisos de la sesión') ? 'Falta un permiso' : label;
     status.classList.toggle('processing', question.status === 'processing');
-    note.textContent = message;
-    note.hidden = !message;
+    // Solo una consulta fallida trae nota propia; una respondida después no arrastra la anterior.
+    const detail = question.status === 'error' ? question.note : '';
+    note.textContent = detail || message;
+    note.hidden = !(detail || message);
     if (question.capturedAt) {
       const date = new Date(question.capturedAt * 1000);
       time.dateTime = date.toISOString();

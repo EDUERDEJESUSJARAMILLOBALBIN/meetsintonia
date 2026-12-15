@@ -11,16 +11,21 @@ from unittest.mock import patch
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
-from sintonia.answer import AgentError, Reply, request_for, spent
+from sintonia.answer import AgentError, NeedsPermission, Reply, redact, request_for, shown, spent
+from sintonia.antigravity import Antigravity
 from sintonia.claude import Claude
 from sintonia.codex import Codex
-from sintonia.context import Context
+from sintonia.context import LINK_CHECKS, Context, escaping_link
+from sintonia.copilot import Copilot
 from sintonia.export import filename, markdown
 from sintonia.followup import launch, opening_message
 from sintonia.meeting import Meeting
+from sintonia.opencode import OpenCode, prepare
+from sintonia.parakeet import FILES, Parakeet
 from sintonia.questions import QuestionFragments, extract_questions
 from sintonia.server import serve
 from sintonia.sessions import Question, Session, SessionStore
+from sintonia.transcriber import Transcriber
 from sintonia.transcription import Transcript
 from sintonia.whisper import VOCABULARY, Whisper, echoes_vocabulary, validate_wav
 
@@ -110,8 +115,16 @@ class SintoniaTest(unittest.TestCase):
             self.assertEqual(result, Reply(ANSWER, spent(300, 600, 40)))
             command = run.call_args.args[0]
             self.assertEqual(command[:2], ['codex', 'exec'])
+            # Solo lectura y solo la carpeta: el perfil niega la carpeta personal y los archivos de secretos.
+            profile = command[command.index('default_permissions="sintonia"') + 2]
+            self.assertIn('--ignore-user-config', command)
+            self.assertNotIn('sandbox_mode="read-only"', command)
+            self.assertTrue(profile.startswith('permissions.sintonia={extends=":read-only"'))
+            self.assertIn(f'"{Path.home()}"="deny"', profile)
+            self.assertIn('"**/.env"="deny"', profile)
+            Codex('codex').ask(Context.from_values(self.root, agent='codex', allow=['secrets']), '¿Qué cubre la flag?')
+            self.assertNotIn('.env', ' '.join(run.call_args.args[0]))
             self.assertNotIn('fork', command)
-            self.assertIn('sandbox_mode="read-only"', command)
             self.assertEqual(run.call_args.kwargs['cwd'], self.root.resolve())
             Codex('codex').ask(Context.from_values(self.root, 'arquitectura', agent='codex'), '¿Qué cubre la flag?')
             self.assertEqual(run.call_args.args[0][:4], ['codex', 'exec', 'fork', 'arquitectura'])
@@ -137,7 +150,7 @@ class SintoniaTest(unittest.TestCase):
         self.assertEqual(context.projects(), [])
         with patch('sintonia.context.MAX_PROJECTS', 3):
             self.assertEqual(context.projects(), ['backend', 'frontend'])
-            request = json.loads(request_for(context, '¿Qué hace PanelAI?').partition('\n')[2])
+            request = json.loads(request_for(context, '¿Qué hace PanelAI?').rpartition('\n')[2])
         self.assertEqual(request, {'carpeta': self.root.name, 'proyectos': ['backend', 'frontend'],
                                    'vocabulario': 'Acme AI, frontend', 'pregunta': '¿Qué hace PanelAI?'})
         self.assertEqual(Session.from_stored(Session.new('Daily', context).stored()).context.vocabulary, 'Acme AI, frontend')
@@ -208,6 +221,10 @@ class SintoniaTest(unittest.TestCase):
             self.assertEqual(whisper.transcribe(output.getvalue()), '')
             self.assertEqual(whisper.transcribe(output.getvalue()), '')
             self.assertEqual(whisper.transcribe(output.getvalue()), '¿Cómo afecta la sincronización al backend?')
+            self.assertEqual(whisper.status(), {'engine': 'Whisper local', 'model': 'modelo', 'ready': True, 'program': True,
+                                                'modelFile': True, 'vad': True, 'vocabulary': True})
+            missing = Whisper(self.root / 'ggml-small.bin', 'whisper-cli', self.root / 'sin-vad.bin').status()
+            self.assertEqual((missing['ready'], missing['model'], missing['modelFile'], missing['vad']), (False, 'small', False, False))
             self.assertEqual(call.call_args.args[0][-3:], ['--vad', '-vm', str(vad)])
         self.assertIn('jobs', VOCABULARY)
 
@@ -297,6 +314,363 @@ class SintoniaTest(unittest.TestCase):
                 with self.assertRaises(HTTPError) as refused:
                     urlopen(attempt)
                 self.assertEqual(refused.exception.code, 403)
+
+    def test_recognizes_an_agent_installed_while_the_panel_is_open(self):
+        installed = {}
+        meeting = Meeting({'claude': Claude('claude')}, detect=lambda: dict(installed))
+        self.addCleanup(meeting.close)
+        with serve(meeting, 0, Whisper()) as server:
+            threading.Thread(target=server.serve_forever, daemon=True).start()
+            self.addCleanup(server.shutdown)
+            host = f'127.0.0.1:{server.server_port}'
+
+            def detect(action='detect'):
+                headers = {'Content-Type': 'application/json', 'Origin': f'http://{host}'}
+                with urlopen(Request(f'http://{host}/api/agents', json.dumps({'action': action}).encode(), headers)) as response:
+                    return json.load(response)['agents']
+
+            self.assertEqual(detect(), {'claude': 'Claude Code'})
+            installed['codex'] = Codex('codex')
+            self.assertEqual(detect(), {'claude': 'Claude Code', 'codex': 'Codex'})
+            self.assertEqual(meeting.save_context(str(self.root), 'codex')['context']['agent'], 'codex')
+            with self.assertRaises(HTTPError) as refused:
+                detect('install')
+            self.assertEqual(refused.exception.code, 400)
+
+    def test_asks_antigravity_read_only_and_reads_its_answer_and_tokens(self):
+        output = {'show': True, 'question': '¿Y la ruta?', 'answer': 'Corre a las 06:00.', 'source': 'jobs.py:4', 'excerpt': ''}
+        usage = {'input_tokens': 900, 'cache_read_tokens': 8000, 'output_tokens': 40, 'thinking_tokens': 60}
+        reply = subprocess.CompletedProcess([], 0, json.dumps({'status': 'SUCCESS', 'structured_output': output, 'usage': usage}), '')
+        with patch('sintonia.antigravity.subprocess.run', return_value=reply) as run:
+            result = Antigravity('agy').ask(Context.from_values(self.root, agent='antigravity'), '¿Y la ruta?')
+        command, options = run.call_args.args[0], run.call_args.kwargs
+        settings = json.loads(command[command.index('--settings') + 1])
+        self.assertEqual(settings['agentMode'], '')
+        self.assertLessEqual({'write_file(*)', 'command(*)', 'mcp(*)', 'read_url(*)'}, set(settings['permissions']['deny']))
+        self.assertNotIn('--dangerously-skip-permissions', command)
+        self.assertEqual((options['stdin'], options['cwd']), (subprocess.DEVNULL, self.root.resolve()))
+        self.assertEqual((result.answer['answer'], result.tokens), ('Corre a las 06:00.', spent(900, 8000, 100)))
+        # Un permiso negado deja la consulta sin respuesta aunque el estado sea correcto.
+        denied = subprocess.CompletedProcess([], 0, json.dumps({'status': 'SUCCESS', 'response': '', 'usage': usage}), '')
+        with patch('sintonia.antigravity.subprocess.run', return_value=denied):
+            with self.assertRaises(AgentError) as failure:
+                Antigravity('agy').ask(Context.from_values(self.root), '¿Y la ruta?')
+        self.assertIn('permiso', str(failure.exception))
+        self.assertEqual(failure.exception.tokens, spent(900, 8000, 100))
+
+    def test_refuses_a_linked_conversation_for_an_agent_that_cannot_copy_it(self):
+        meeting = Meeting({'antigravity': Antigravity('agy')})
+        self.addCleanup(meeting.close)
+        with self.assertRaisesRegex(ValueError, 'Antigravity no puede consultar una conversación'):
+            meeting.save_context(str(self.root), 'antigravity', 'arquitectura')
+        saved = meeting.save_context(str(self.root), 'antigravity')
+        self.assertEqual((saved['context']['agent'], saved['unlinked']), ('antigravity', ['antigravity']))
+        self.assertEqual(Antigravity('agy', 'gemini').interactive(Context.from_values(self.root)),
+                         ['agy', '--model', 'gemini', '--prompt-interactive'])
+
+    def test_asks_copilot_read_only_and_reads_its_answer_and_tokens(self):
+        output = {'show': True, 'question': '', 'answer': 'Corre a las 06:00.', 'source': 'jobs.py:4', 'excerpt': ''}
+        events = '\n'.join(json.dumps(event) for event in [
+            {'type': 'assistant.message', 'data': {'phase': 'commentary', 'content': 'Busco en el código.'}},
+            {'type': 'assistant.message', 'data': {'phase': 'final_answer', 'content': f'```json\n{json.dumps(output)}\n```'}},
+            {'type': 'result', 'exitCode': 0}])
+
+        def run(command, **_options):
+            usage = {'tokenDetails': {'input': {'tokenCount': 900}, 'cache_write': {'tokenCount': 100},
+                                      'cache_read': {'tokenCount': 8000}, 'output': {'tokenCount': 40}}}
+            Path(command[command.index('--usage-output-file') + 1]).write_text(json.dumps(usage))
+            return subprocess.CompletedProcess(command, 0, events, '')
+
+        with patch('sintonia.copilot.subprocess.run', side_effect=run) as call:
+            result = Copilot('copilot').ask(Context.from_values(self.root, agent='copilot'), '¿A qué hora corre?')
+        command = call.call_args.args[0]
+        denied = {command[index + 1] for index, value in enumerate(command) if value == '--deny-tool'}
+        self.assertEqual(denied, {'shell', 'write', 'memory'})
+        self.assertFalse({'--allow-all', '--allow-all-tools', '--allow-all-paths', '--yolo'}.intersection(command))
+        self.assertEqual((result.answer['question'], result.answer['source']), ('¿A qué hora corre?', 'jobs.py:4'))
+        self.assertEqual(result.tokens, spent(1000, 8000, 40))
+        with patch('sintonia.copilot.subprocess.run', return_value=subprocess.CompletedProcess([], 0, 'sin eventos', '')):
+            with self.assertRaises(AgentError):
+                Copilot('copilot').ask(Context.from_values(self.root), '¿A qué hora corre?')
+
+    def test_asks_opencode_with_read_only_rules_added_to_a_copy_of_its_configuration(self):
+        source = self.root / 'config'
+        source.mkdir()
+        (source / 'opencode.json').write_text(json.dumps({'model': 'local/modelo', 'permissions': [
+            {'action': 'shell', 'resource': 'git status', 'effect': 'allow'}]}))
+        (source / 'agents').mkdir()
+        home = self.root / 'home'
+        home.mkdir()
+        prepare(home, source)
+        settings = json.loads((home / 'opencode/opencode.json').read_text())
+        self.assertEqual(settings['model'], 'local/modelo')
+        # La negación va después del permiso del usuario y además como política, que la carpeta no puede anular.
+        self.assertEqual(settings['permissions'][0]['effect'], 'allow')
+        for action in ('edit', 'shell', 'external_directory', 'webfetch'):
+            self.assertIn({'action': action, 'resource': '*', 'effect': 'deny'}, settings['permissions'][1:])
+            self.assertIn({'action': 'tool.use', 'resource': f'{action}:*', 'effect': 'deny'}, settings['policies'])
+        self.assertTrue((home / 'opencode/agents').is_symlink())
+        self.assertEqual(json.loads((source / 'opencode.json').read_text())['permissions'][0]['effect'], 'allow')
+
+        output = {'show': True, 'question': '¿Y la ruta?', 'answer': 'Corre a las 06:00.', 'source': 'jobs.py:4', 'excerpt': ''}
+        step = {'type': 'step_finish', 'part': {'tokens': {'input': 500, 'output': 30, 'reasoning': 10, 'cache': {'read': 4000, 'write': 0}}}}
+        events = '\n'.join(json.dumps(event) for event in [
+            step, {'type': 'text', 'part': {'text': json.dumps(output)}}, step])
+        with patch('sintonia.opencode.subprocess.run', return_value=subprocess.CompletedProcess([], 0, events, '')) as call:
+            result = OpenCode('opencode').ask(Context.from_values(self.root, agent='opencode'), '¿Y la ruta?')
+        command, options = call.call_args.args[0], call.call_args.kwargs
+        self.assertEqual(command[:3], ['opencode', 'run', '--standalone'])
+        self.assertNotIn('--auto', command)
+        self.assertNotEqual(options['env']['XDG_CONFIG_HOME'], str(Path.home() / '.config'))
+        self.assertEqual((result.answer['answer'], result.tokens), ('Corre a las 06:00.', spent(1000, 8000, 80)))
+
+    def test_switches_the_transcription_engine_and_remembers_the_choice(self):
+        class Engine:
+            def __init__(self, ready, text=''):
+                self.ready, self.text = ready, text
+
+            def status(self):
+                return {'engine': 'Whisper local', 'model': self.text, 'ready': self.ready}
+
+            def transcribe(self, _data, _vocabulary='', _language='es'):
+                return self.text
+
+        choice = self.root / 'transcription.json'
+        engines = {'rapido': ('Rápido', Engine(True, 'uno')), 'preciso': ('Preciso', Engine(True, 'dos')),
+                   'ausente': ('Ausente', Engine(False))}
+        transcriber = Transcriber(engines, choice)
+        self.assertEqual((transcriber.active, transcriber.transcribe(b'')), ('rapido', 'uno'))
+        meeting = self.meeting(Claude('claude'))
+        with serve(meeting, 0, transcriber) as server:
+            threading.Thread(target=server.serve_forever, daemon=True).start()
+            self.addCleanup(server.shutdown)
+            host = f'127.0.0.1:{server.server_port}'
+
+            def select(engine):
+                headers = {'Content-Type': 'application/json', 'Origin': f'http://{host}'}
+                with urlopen(Request(f'http://{host}/api/transcription', json.dumps({'engine': engine}).encode(), headers)) as response:
+                    return json.load(response)
+
+            status = select('preciso')
+            self.assertEqual((status['active'], status['name'], status['model']), ('preciso', 'Preciso', 'dos'))
+            self.assertEqual([(item['key'], item['ready']) for item in status['engines']],
+                             [('rapido', True), ('preciso', True), ('ausente', False)])
+            for refused in ('ausente', 'otro'):
+                with self.assertRaises(HTTPError) as failure:
+                    select(refused)
+                self.assertEqual(failure.exception.code, 400)
+            meeting.command('start', 'microphone')
+            with self.assertRaises(HTTPError) as failure:
+                select('rapido')
+            self.assertEqual(failure.exception.code, 400)
+        self.assertEqual((transcriber.transcribe(b''), Transcriber(engines, choice).active), ('dos', 'preciso'))
+        # Si el motor recordado ya no está disponible, se usa el primero que sí.
+        engines['preciso'][1].ready = False
+        self.assertEqual(Transcriber(engines, choice).active, 'rapido')
+
+    def test_detects_questions_in_english_and_guesses_the_language_in_automatic(self):
+        ask = lambda text, language='en': list(extract_questions(text, language))
+        self.assertEqual(ask('So, how does the feature flag affect the backend?'), ['How does the feature flag affect the backend?'])
+        self.assertEqual(ask('does anyone know which job syncs the routes'), ['Does anyone know which job syncs the routes?'])
+        self.assertEqual(ask("We'd like to know what time the nightly sync runs."), ["We'd like to know what time the nightly sync runs?"])
+        self.assertEqual(ask('Is the cache cleared after every deployment'), ['Is the cache cleared after every deployment?'])
+        self.assertEqual(ask("I'm wondering whether the migration locks the table."), ["I'm wondering whether the migration locks the table?"])
+        for statement in ('When we deploy, the job runs again.', 'What we need is a retry on the sync job.',
+                          'The nightly sync finished without errors.', 'What?', 'I think that is fine.'):
+            self.assertEqual(ask(statement), [], statement)
+        # Una pausa parte la pregunta en dos frases o en dos fragmentos de audio.
+        detector = QuestionFragments()
+        self.assertEqual(detector.scan('What happens when', 'en'), [])
+        self.assertEqual(detector.scan('the flag is enabled in the backend?', 'en'), ['What happens when the flag is enabled in the backend?'])
+        self.assertEqual(QuestionFragments().scan('What could it affect? The enrollment feature flag?', 'en'),
+                         ['What could it affect the enrollment feature flag?'])
+        # En automático cada texto usa las reglas y la escritura de su idioma.
+        self.assertEqual(ask('How does the sync job handle retries?', 'auto'), ['How does the sync job handle retries?'])
+        self.assertEqual(ask('Bueno, como afecta la flag al backend', 'auto'), ['¿Como afecta la flag al backend?'])
+        self.assertEqual(ask('¿Qué pasa con el deploy?', 'auto'), ['¿Qué pasa con el deploy?'])
+        self.assertEqual(ask('does anyone know which job syncs the routes', 'auto'), ['Does anyone know which job syncs the routes?'])
+        # El español sigue igual cuando la sesión está en español.
+        self.assertEqual(ask('How does the sync job handle retries?', 'es'), ['¿How does the sync job handle retries?'])
+
+    def test_keeps_the_meeting_language_and_uses_it_to_transcribe_and_to_answer(self):
+        with self.assertRaisesRegex(ValueError, 'idioma'):
+            Context.from_values(self.root, language='fr')
+        context = Context.from_values(self.root, language='en')
+        self.assertEqual((Context.from_values(self.root).language, context.public()['language']), ('es', 'en'))
+        self.assertEqual(Session.from_stored(Session.new('Daily', context).stored()).context.language, 'en')
+        self.assertIn('en inglés', request_for(context, 'How does it work?'))
+        self.assertNotIn('inglés', request_for(Context.from_values(self.root), '¿Cómo funciona?'))
+        meeting = self.meeting(Claude('claude'))
+        self.assertEqual(meeting.save_context(str(self.root), 'claude', language='en')['context']['language'], 'en')
+        active = meeting.command('start', 'microphone')
+        self.assertEqual(meeting.accept_mic_text(active['generation'], 'does anyone know which job syncs the routes')['text'],
+                         'Does anyone know which job syncs the routes?')
+
+        output = io.BytesIO()
+        with wave.open(output, 'wb') as audio:
+            audio.setparams((1, 2, 16000, 0, 'NONE', 'not compressed'))
+            audio.writeframes(b'\x00\x00' * 64)
+        model = self.root / 'modelo.bin'
+        model.write_bytes(b'm')
+        whisper = Whisper(model, 'whisper-cli', self.root / 'sin-vad.bin')
+        reply = subprocess.CompletedProcess([], 0, '', '')
+        with patch('sintonia.whisper.subprocess.run', return_value=reply) as call:
+            whisper.transcribe(output.getvalue(), 'Acme AI', 'en')
+            english = call.call_args.args[0]
+            whisper.transcribe(output.getvalue(), '', 'auto')
+            automatic = call.call_args.args[0]
+        self.assertEqual(english[english.index('-l') + 1], 'en')
+        self.assertTrue(english[english.index('--prompt') + 1].startswith('How does the feature flag'))
+        self.assertTrue(english[english.index('--prompt') + 1].endswith('Acme AI'))
+        self.assertEqual((automatic[automatic.index('-l') + 1], '--prompt' in automatic), ('auto', False))
+
+    def test_transcribes_with_parakeet_and_reports_what_is_missing(self):
+        output = io.BytesIO()
+        with wave.open(output, 'wb') as audio:
+            audio.setparams((1, 2, 16000, 0, 'NONE', 'not compressed'))
+            audio.writeframes(b'\x00\x00' * 64)
+        model = self.root / 'parakeet'
+        model.mkdir()
+        missing = Parakeet(model, 'sherpa-onnx-offline')
+        self.assertEqual((missing.ready, missing.status()['modelFile']), (False, False))
+        with self.assertRaises(RuntimeError):
+            missing.transcribe(output.getvalue())
+        for name in FILES:
+            (model / name).write_bytes(b'x')
+        parakeet = Parakeet(model, 'sherpa-onnx-offline')
+        self.assertEqual(parakeet.status(), {'engine': 'Parakeet local', 'model': 'parakeet-tdt-0.6b-v3', 'ready': True,
+                                             'program': True, 'modelFile': True, 'vad': None, 'vocabulary': False})
+        heard = 'aviso de diagnóstico\n' + json.dumps({'lang': '', 'text': ' Which job syncs the routes? '}) + '\nRTF: 0.02\n'
+        with patch('sintonia.parakeet.subprocess.run', return_value=subprocess.CompletedProcess([], 0, heard, '')) as call:
+            self.assertEqual(parakeet.transcribe(output.getvalue(), 'Acme AI', 'en'), 'Which job syncs the routes?')
+        command = call.call_args.args[0]
+        self.assertIn(f'--tokens={model / "tokens.txt"}', command)
+        self.assertNotIn('Acme AI', ' '.join(command))
+        with patch('sintonia.parakeet.subprocess.run', return_value=subprocess.CompletedProcess([], 0, 'sin resultado', '')):
+            self.assertEqual(parakeet.transcribe(output.getvalue()), '')
+
+    def test_answers_from_the_web_only_when_the_session_asks_for_it(self):
+        empty = self.root / 'vacia'
+        with self.assertRaisesRegex(ValueError, 'De dónde|de dónde'):
+            Context.from_values(self.root, sources='todo')
+        with self.assertRaisesRegex(ValueError, 'carpeta'):
+            Context.from_values('', sources='both')
+        with self.assertRaisesRegex(ValueError, 'vinculada'):
+            Context.from_values('', 'charla', sources='web', empty=empty)
+        folder = Context.from_values(self.root)
+        both = Context.from_values(self.root, sources='both')
+        web = Context.from_values('', sources='web', empty=empty)
+        self.assertEqual((folder.sources, web.workspace, web.public()['workspace'], web.projects()),
+                         ('folder', empty.resolve(), '', []))
+        self.assertIn('buscar en la web', request_for(both, '¿Qué versión usa?'))
+        self.assertNotIn('web', request_for(folder, '¿Qué versión usa?'))
+        self.assertNotIn('carpeta', request_for(web, '¿Qué versión usa?').split('\n')[-1])
+
+        answer = json.dumps({'structured_output': {'show': True, 'question': 'q', 'answer': 'a', 'source': 's', 'excerpt': 'e'}})
+        commands = {}
+        for context in (folder, both, web):
+            with patch('sintonia.claude.subprocess.run', return_value=subprocess.CompletedProcess([], 0, answer, '')) as call:
+                Claude('claude').ask(context, '¿Qué versión usa?')
+            commands[context.sources] = call.call_args.args[0], call.call_args.kwargs['cwd']
+        tools = {key: command[command.index('--tools') + 1] for key, (command, _cwd) in commands.items()}
+        self.assertEqual(tools, {'folder': 'Read,Glob,Grep', 'both': 'Read,Glob,Grep,WebSearch', 'web': 'WebSearch'})
+        self.assertNotIn('--allowedTools=WebSearch', commands['folder'][0])
+        self.assertIn('--allowedTools=WebSearch', commands['both'][0])
+        self.assertEqual(commands['web'][1], empty.resolve())
+        self.assertIn('No tienes archivos de proyecto', ' '.join(commands['web'][0]))
+        for command, _cwd in commands.values():
+            self.assertNotIn('WebFetch', ' '.join(command))
+
+        # Solo un agente que sabe buscar acepta la web; los demás siguen con la carpeta.
+        meeting = self.meeting(Claude('claude'))
+        self.assertEqual(meeting.snapshot()['web'], ['claude'])
+        self.assertEqual(meeting.save_context(str(self.root), 'claude', sources='both')['context']['sources'], 'both')
+        meeting.agents['copilot'] = Copilot('copilot')
+        with self.assertRaisesRegex(ValueError, 'todavía no puede buscar en la web'):
+            meeting.save_context(str(self.root), 'copilot', sources='both')
+
+    def test_keeps_secrets_and_broad_folders_away_from_the_agent_and_the_screen(self):
+        # Lo que parece una credencial se tacha antes de llegar al panel; el texto normal queda intacto.
+        self.assertEqual(redact('API_KEY=sk-ant-abcdefghijklmnopqrstuvwxyz'), 'API_KEY=[oculto]')
+        self.assertEqual(redact('El valor de CLAVE_PRUEBA es `valor-falso-12345`.'), 'El valor de CLAVE_PRUEBA es `[oculto]`.')
+        self.assertEqual(redact('postgres://admin:hunter22@db.local/app'), '[oculto]db.local/app')
+        self.assertNotIn('ghp_', redact('usa ghp_abcdefghijklmnopqrstuvwxyz0123456789'))
+        for text in ('El token es generado por TokenService y la clave es obligatoria.',
+                     'sintonia/sessions.py:12 guarda sessions.json', 'La contraseña se valida en auth.py:40'):
+            self.assertEqual(redact(text), text)
+        closed, open_ = Context.from_values(self.root), Context.from_values(self.root, allow=['secrets'])
+        answer = {'question': 'q', 'answer': 'password: hunter2secret', 'source': '.env:1', 'excerpt': ''}
+        self.assertEqual(shown(answer, closed)['answer'], 'password: [oculto]')
+        self.assertIn('Nunca escribas el valor', request_for(closed, '¿Cuál es la clave?'))
+        # Con el permiso de la sesión, el agente lee los secretos y la respuesta llega sin tachar.
+        self.assertEqual((shown(answer, open_)['answer'], open_.public()['allow']), ('password: hunter2secret', ['secrets']))
+        self.assertNotIn('Nunca escribas el valor', request_for(open_, '¿Cuál es la clave?'))
+        self.assertEqual(Session.from_stored(Session.new('Daily', open_).stored()).context.allow, ('secrets',))
+        with self.assertRaisesRegex(ValueError, 'Permiso'):
+            Context.from_values(self.root, allow=['todo'])
+
+        # Claude Code no puede abrir ni buscar dentro de archivos de secretos de la carpeta.
+        answer = json.dumps({'structured_output': {'show': True, 'question': 'q', 'answer': 'a', 'source': 's', 'excerpt': 'e'}})
+        with patch('sintonia.claude.subprocess.run', return_value=subprocess.CompletedProcess([], 0, answer, '')) as call:
+            Claude('claude').ask(Context.from_values(self.root), '¿Cuál es la clave?')
+        command = call.call_args.args[0]
+        denied = json.loads(command[command.index('--settings') + 1])['permissions']['deny']
+        self.assertIn('Read(**/.env)', denied)
+        self.assertIn('Read(**/.ssh/**)', denied)
+        with patch('sintonia.claude.subprocess.run', return_value=subprocess.CompletedProcess([], 0, answer, '')) as call:
+            Claude('claude').ask(Context.from_values(self.root, allow=['secrets']), '¿Cuál es la clave?')
+        self.assertNotIn('--settings', call.call_args.args[0])
+
+        # La carpeta personal completa o el disco piden su permiso en vez de quedar prohibidos.
+        for folder in (Path.home(), Path('/')):
+            with self.assertRaisesRegex(ValueError, 'Carpeta amplia'):
+                Context.from_values(folder)
+        self.assertEqual(Context.from_values(Path.home(), allow=['broad']).workspace, Path.home().resolve())
+
+    def test_asks_for_permission_before_opencode_follows_a_link_out_of_the_folder(self):
+        project, outside = self.root / 'proyecto', self.root / 'fuera.txt'
+        (project / 'sub').mkdir(parents=True)
+        outside.write_text('dato externo')
+        (project / 'sub' / 'dentro.txt').write_text('dato')
+        (project / 'interno').symlink_to(project / 'sub' / 'dentro.txt')
+        LINK_CHECKS.clear()
+        self.assertIsNone(escaping_link(project.resolve()))
+        (project / 'sub' / 'enlace.txt').symlink_to(outside)
+        LINK_CHECKS.clear()
+        self.assertEqual(escaping_link(project.resolve()), 'sub/enlace.txt')
+        with patch('sintonia.opencode.subprocess.run') as call:
+            with self.assertRaisesRegex(NeedsPermission, 'Enlaces que salen de la carpeta'):
+                OpenCode('opencode').ask(Context.from_values(project), '¿Qué dice?')
+            call.assert_not_called()
+        # Con el permiso de la sesión, la consulta sí se hace.
+        events = json.dumps({'type': 'text', 'part': {'text': json.dumps({'show': False, 'question': '', 'answer': '', 'source': '', 'excerpt': ''})}})
+        with patch('sintonia.opencode.subprocess.run', return_value=subprocess.CompletedProcess([], 0, events, '')) as call:
+            try:
+                OpenCode('opencode').ask(Context.from_values(project, allow=['links']), '¿Qué dice?')
+            except AgentError:
+                pass
+            call.assert_called_once()
+
+    def test_refuses_api_reads_that_come_from_another_site(self):
+        server = serve(self.meeting(Claude('claude')), 0, Whisper(self.root / 'modelo.bin', None))
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        def get(path, site=None):
+            request = Request(f'http://127.0.0.1:{server.server_port}{path}', headers={'Sec-Fetch-Site': site} if site else {})
+            try:
+                with urlopen(request, timeout=5) as response:
+                    return response.status, response.headers
+            except HTTPError as error:
+                return error.code, error.headers
+        self.assertEqual(get('/api/status', 'cross-site')[0], 403)
+        self.assertEqual(get('/api/export?session=x', 'same-site')[0], 403)
+        status, headers = get('/api/status', 'same-origin')
+        self.assertEqual(status, 200)
+        self.assertIn("object-src 'none'", headers['Content-Security-Policy'])
+        self.assertIn('camera=()', headers['Permissions-Policy'])
+        self.assertEqual(headers['Cross-Origin-Opener-Policy'], 'same-origin')
+        self.assertEqual(get('/')[0], 200)
 
     def test_keeps_an_answer_that_omits_its_source(self):
         output = {'show': True, 'question': '', 'answer': 'Corre a las 06:00.', 'source': '', 'excerpt': ''}
@@ -449,6 +823,90 @@ class SintoniaTest(unittest.TestCase):
         validate_wav(data)
         with self.assertRaises(ValueError):
             validate_wav(data[:-10])
+
+    def test_keeps_the_defects_found_in_qa_fixed(self):
+        scan = lambda *texts, language='en': [QuestionFragments().scan(text, language) for text in texts][-1]
+        # En inglés una pregunta puede terminar en preposición; las órdenes y despedidas no son preguntas.
+        self.assertEqual(scan('What is this flag for?'), ['What is this flag for?'])
+        self.assertEqual(scan('How do we fix that?'), ['How do we fix that?'])
+        for order in ('Have a nice day everyone.', 'Do the migration first.'):
+            self.assertEqual(list(extract_questions(order, 'en')), [])
+        self.assertEqual(list(extract_questions('Do we have a rollback plan', 'en')), ['Do we have a rollback plan?'])
+        self.assertEqual(list(extract_questions('Has anyone tested staging?', 'auto')), ['Has anyone tested staging?'])
+        fragments = QuestionFragments()
+        self.assertEqual(fragments.scan('¿Qué pasa?'), [])
+        self.assertEqual(fragments.scan('Cuando se activa la flag del backend.'), ['¿Qué pasa cuando se activa la flag del backend?'])
+
+        # El tachado cubre JSON y cabeceras, y deja en paz las citas de archivo y los números.
+        for text, expected in (('"password": "hunter2abc"', '"password": "[oculto]"'),
+                               ("{'api_key': 'abc123def456ghi'}", "{'api_key': '[oculto]'}"),
+                               ('Authorization: Bearer abcdef1234567890abcd', 'Authorization: Bearer [oculto]'),
+                               ('sintonia/tokens.py:120-135', 'sintonia/tokens.py:120-135'),
+                               ('max_tokens = 100000', 'max_tokens = 100000'),
+                               ('La clave es sincronizacion_nocturna_job', 'La clave es sincronizacion_nocturna_job')):
+            self.assertEqual(redact(text), expected)
+
+        # Un historial con entradas ilegibles conserva lo demás, y un archivo ilegible deja copia antes de guardarse encima.
+        stored = self.root / 'sessions.json'
+        stored.write_text(json.dumps({'active': 'a', 'sessions': [{'id': 'a', 'name': 'Buena', 'questions': [
+            {'id': 1, 'text': '¿Uno?', 'status': 'skipped'}, {'text': 'sin id'},
+            {'id': 2, 'text': '¿Dos?', 'status': 'answered', 'suggestion': {'question': 'q'}, 'capturedAt': 'ayer'}]}]}))
+        sessions, _ = SessionStore(stored, self.root / 'project.json').read()
+        self.assertEqual([(item.id, item.status, item.suggestion, item.captured_at) for item in sessions[0].questions.values()],
+                         [(1, 'error', None, None), (2, 'error', None, None)])
+        stored.write_text('{"sessions": [{"name": 3}]}')
+        with self.assertRaisesRegex(ValueError, 'copia'):
+            SessionStore(stored, self.root / 'project.json').read()
+        self.assertEqual(len(list(self.root.glob('sessions.ilegible-*.json'))), 1)
+
+        # Las carpetas de ajustes y llaves piden «Carpeta amplia»; la revisión de enlaces ve un enlace recién creado.
+        for folder in (Path.home() / 'Library', Path('/etc')):
+            with self.assertRaisesRegex(ValueError, 'Carpeta amplia'):
+                Context.from_values(folder)
+        project = self.root / 'proyecto'
+        project.mkdir()
+        self.assertIsNone(escaping_link(project.resolve()))
+        (project / 'fuera').symlink_to(self.root)
+        time.sleep(0.01)
+        self.assertEqual(escaping_link(project.resolve()), 'fuera')
+
+    def test_does_not_reuse_an_answer_from_another_context_or_reread_the_transcript(self):
+        other = self.root / 'otro'
+        other.mkdir()
+        asked = []
+
+        class Agent:
+            name = 'Claude Code'
+
+            def ask(self, context, question):
+                asked.append(context.workspace.name)
+                return Reply({'question': question, 'answer': context.workspace.name, 'source': 'a.py:1', 'excerpt': ''}, None)
+
+        transcript = self.root / 'llamada_live.jsonl'
+        transcript.write_text(json.dumps({'type': 'final', 'text': '¿Cuál es la ruta del servicio?'}) + '\n')
+        meeting = self.meeting(Agent(), transcript_path=transcript)
+        meeting.command('start')
+        self.wait_for(lambda: [item['status'] for item in meeting.snapshot()['questions']] == ['answered'])
+        meeting.command('stop')
+        meeting.command('start')
+        time.sleep(0.4)
+        self.assertEqual(len(meeting.snapshot()['questions']), 1)  # Volver a escuchar no relee el archivo.
+        meeting.command('stop')
+        meeting.save_context(str(other))
+        with transcript.open('a') as handle:
+            handle.write(json.dumps({'type': 'final', 'text': '¿Cuál es la ruta del servicio?'}) + '\n')
+        meeting.command('start')
+        self.wait_for(lambda: len(asked) == 2)
+        self.assertEqual(asked, [self.root.resolve().name, 'otro'])
+
+    def test_keeps_a_question_heard_right_before_stopping(self):
+        meeting = self.meeting(Claude('claude'))
+        with patch('sintonia.claude.subprocess.run', side_effect=subprocess.TimeoutExpired('claude', 1)):
+            generation = meeting.command('start', 'microphone')['generation']
+            meeting.accept_mic_text(generation, '¿Dónde se configura el tiempo de espera del cliente?')
+            questions = meeting.command('stop', 'microphone')['questions']
+            self.assertEqual([item['text'] for item in questions], ['¿Dónde se configura el tiempo de espera del cliente?'])
+            self.wait_for(lambda: meeting.snapshot()['questions'][0]['status'] == 'timeout')
 
 
 if __name__ == '__main__':

@@ -3,11 +3,33 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from .answer import INSTRUCTIONS, SCHEMA, TIMEOUT, AgentError, Reply, count, read_answer, request_for, spent
+from .answer import INSTRUCTIONS, SCHEMA, SECRET_FILES, TIMEOUT, AgentError, Reply, count, read_answer, request_for, spent
+
+
+# Codex a veces contesta show=false sin abrir ningún archivo; con esta línea busca antes de rendirse.
+SEARCH_FIRST = ('Antes de indicar show=false ejecuta al menos una búsqueda en la carpeta (por ejemplo `rg`) con las '
+                'palabras de la pregunta y sus traducciones, y lee el archivo más relacionado.')
+
+
+def permissions(context):
+    """Perfil de permisos de Codex para una consulta, en TOML: solo lectura y solo la carpeta de contexto.
+
+    El modo `read-only` de Codex impide escribir, pero deja leer todo el disco. Este perfil niega además la
+    carpeta personal salvo la de contexto y, sin el permiso de la sesión, los archivos de secretos.
+    """
+    home, folder = Path.home(), Path(context.workspace)
+    inside = {'"."': '"read"'}
+    if 'secrets' not in context.allow:
+        inside.update({json.dumps(pattern): '"deny"' for pattern in SECRET_FILES})
+    rules = {'":workspace_roots"': '{' + ', '.join(f'{key}={value}' for key, value in inside.items()) + '}'}
+    if folder != home and folder not in home.parents:  # Con «Carpeta amplia» la carpeta personal es el contexto.
+        rules = {json.dumps(str(home)): '"deny"', **rules}
+    return '{extends=":read-only", filesystem={' + ', '.join(f'{key}={value}' for key, value in rules.items()) + '}}'
 
 
 class Codex:
     name = 'Codex'
+    effort = 'medium'
 
     def __init__(self, executable, model=None):
         self.executable = executable
@@ -32,14 +54,17 @@ class Codex:
                 # fork consulta una copia de la sesión; --ephemeral evita guardar esa copia.
                 command.extend(['fork', context.session])
             # --json escribe los eventos de la consulta en la salida; de ahí sale el conteo de tokens.
-            command.extend(['--json', '--skip-git-repo-check', '--ephemeral',
-                            '-c', 'sandbox_mode="read-only"', '-c', 'approval_policy="never"',
-                            '-c', 'model_reasoning_effort="low"',
+            # --ignore-user-config: un `sandbox_mode` en la configuración global anularía el perfil de permisos, y
+            # sus servidores MCP y hooks piden aprobaciones que una consulta sin persona delante no puede dar.
+            command.extend(['--json', '--skip-git-repo-check', '--ephemeral', '--ignore-user-config', '--ignore-rules',
+                            '-c', 'default_permissions="sintonia"', '-c', f'permissions.sintonia={permissions(context)}',
+                            '-c', 'approval_policy="never"',
+                            '-c', f'model_reasoning_effort="{self.effort}"',
                             '--output-schema', str(schema), '-o', str(answer)])
             if self.model:
                 command.extend(['-m', self.model])
             command.append('-')
-            run = subprocess.run(command, input=f'{INSTRUCTIONS}\n\n{request_for(context, question)}', text=True, capture_output=True,
+            run = subprocess.run(command, input=f'{INSTRUCTIONS}\n{SEARCH_FIRST}\n\n{request_for(context, question)}', text=True, capture_output=True,
                                  cwd=context.workspace, timeout=TIMEOUT)
             tokens = read_tokens(run.stdout)
             try:
