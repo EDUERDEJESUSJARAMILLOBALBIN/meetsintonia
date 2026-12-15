@@ -1,0 +1,7 @@
+version: 2
+updates:
+  # Mantiene al día las acciones del flujo de CI.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

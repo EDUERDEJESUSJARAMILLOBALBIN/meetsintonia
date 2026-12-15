@@ -1,0 +1,6 @@
+# Linter mínimo: errores de sintaxis, nombres sin definir, importaciones y variables sin usar.
+target-version = "py39"
+line-length = 140
+
+[lint]
+select = ["E9", "F"]

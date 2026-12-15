@@ -1,0 +1,8 @@
+# Búsqueda de credenciales en cada commit. Parte de las reglas por defecto de gitleaks.
+[extend]
+useDefault = true
+
+# Las pruebas del tachado de secretos llevan credenciales de ejemplo, falsas a propósito.
+[[allowlists]]
+description = "Credenciales de ejemplo de las pruebas"
+paths = ['''tests/test_sintonia\.py$''']

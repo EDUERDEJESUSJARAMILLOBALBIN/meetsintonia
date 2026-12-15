@@ -1,14 +1,32 @@
 <p align="center"><img src="brand/meet-sintonia.svg" alt="Meet Sintonía" width="520"></p>
 
+<p align="center">
+  <a href="https://github.com/EDUERDEJESUSJARAMILLOBALBIN/meetsintonia/actions/workflows/ci.yml"><img src="https://github.com/EDUERDEJESUSJARAMILLOBALBIN/meetsintonia/actions/workflows/ci.yml/badge.svg" alt="Estado del CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licencia-MIT-54EAD1" alt="Licencia MIT"></a>
+  <img src="https://img.shields.io/badge/macOS-Apple%20Silicon-103546" alt="macOS con Apple Silicon">
+  <img src="https://img.shields.io/badge/dependencias-ninguna-103546" alt="Sin dependencias de terceros">
+</p>
+
 # Meet Sintonía
 
-Panel local que escucha una reunión, detecta las preguntas sobre tus proyectos y las responde con Claude Code, Codex, Antigravity, Copilot u OpenCode usando una carpeta de contexto.
+Panel local que escucha una reunión, detecta las preguntas y las responde en segundos con el agente que ya usas: Claude Code, Codex, Antigravity, Copilot u OpenCode. La respuesta sale de la carpeta de tu proyecto, de la web o de ambas, y siempre cita su fuente.
+
+<p align="center"><img src="docs/capturas/panel.png" alt="El panel de Meet Sintonía con una sesión, sus fuentes, el agente elegido y las respuestas" width="900"></p>
+
+- **El audio no sale de tu equipo.** Se transcribe en local con Whisper o Parakeet; al agente solo llega el texto de la pregunta.
+- **Los agentes solo leen.** Cada consulta corre sin permiso para escribir, ejecutar comandos ni salir de la carpeta que elijas.
+- **Español e inglés.** El idioma se elige por sesión, o se detecta solo.
+- **Sin instalar nada más.** Es Python de la biblioteca estándar y HTML, CSS y JavaScript sin compilar.
+
+<p align="center"><img src="docs/capturas/respuestas.png" alt="Tres preguntas detectadas con su respuesta, la fuente citada y los botones Profundizar y Copiar respuesta" width="700"></p>
+
+Cómo protege tus datos y qué límites tiene está en [SECURITY.md](SECURITY.md).
 
 ## Abrir el panel
 
 Ejecuta `python3 assistant.py --profile --open` en Terminal desde esta carpeta. El panel se abre en `http://127.0.0.1:8767/`. Úsalo en Chrome.
 
-La escucha requiere `whisper.cpp` y un modelo multilingüe en `~/Library/Application Support/Sintonia/models/`. Meet En **Transcripción**, bajo los botones de escucha, eliges el motor igual que eliges el agente: **Whisper small** (`ggml-small.bin`, cerca de 0,6 s por frase) o **Whisper turbo** (`ggml-large-v3-turbo-q5_0.bin`, cerca de 1 s por frase, acierta más términos técnicos) o **Parakeet v3**, de NVIDIA (cerca de 0,7 s por frase con [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx), solo en Mac con Apple Silicon). Los tres corren en el Mac. Parakeet reconoce por sí solo si se habla en inglés o en español y devuelve vacío el ruido, pero no usa el **Vocabulario** de la sesión: los nombres propios mal oídos los corrige después el agente. El que no esté descargado aparece apagado con su guía, y la elección se recuerda al volver a abrir el panel. Para cambiarla, detén primero la escucha. Con `--whisper-model` el panel usa solo el modelo que indiques. [Fórmula de Homebrew](https://formulae.brew.sh/formula/whisper.cpp), [modelos de Whisper](https://github.com/ggml-org/whisper.cpp/tree/master/models)
+La escucha requiere `whisper.cpp` y un modelo multilingüe en `~/Library/Application Support/Sintonia/models/`. En **Transcripción**, bajo los botones de escucha, eliges el motor igual que eliges el agente: **Whisper small** (`ggml-small.bin`, cerca de 0,6 s por frase) o **Whisper turbo** (`ggml-large-v3-turbo-q5_0.bin`, cerca de 1 s por frase, acierta más términos técnicos) o **Parakeet v3**, de NVIDIA (cerca de 0,7 s por frase con [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx), solo en Mac con Apple Silicon). Los tres corren en el Mac. Parakeet reconoce por sí solo si se habla en inglés o en español y devuelve vacío el ruido, pero no usa el **Vocabulario** de la sesión: los nombres propios mal oídos los corrige después el agente. El que no esté descargado aparece apagado con su guía, y la elección se recuerda al volver a abrir el panel. Para cambiarla, detén primero la escucha. Con `--whisper-model` el panel usa solo el modelo que indiques. [Fórmula de Homebrew](https://formulae.brew.sh/formula/whisper.cpp), [modelos de Whisper](https://github.com/ggml-org/whisper.cpp/tree/master/models)
 
 Debajo de los botones de escucha, el panel dice con qué transcribe, qué modelo usa y si el detector de voz está activo. Si falta el programa o el modelo, lo indica ahí mismo y abre **Cómo activarlo** con los comandos; al terminar la instalación lo reconoce solo.
 
@@ -59,6 +77,8 @@ Como alternativa a compartir el audio en Chrome, Meet Sintonía puede leer la tr
 Si deja de detectar preguntas, inicia el panel con `--log-phrases`: la terminal muestra cada frase transcrita, su duración y si se detectó una pregunta.
 
 Ejecuta `python3 -B -m unittest discover -s tests` y `node --test tests/microphone.test.cjs` desde esta carpeta. Las pruebas usan transcripciones y respuestas controladas.
+
+Cada push y cada pull request pasan por el flujo de [`.github/workflows/ci.yml`](.github/workflows/ci.yml): las pruebas en Linux y macOS, `ruff` para Python, la sintaxis del JavaScript y `gitleaks` sobre todo el historial. El panel solo funciona en macOS; las pruebas corren en los dos sistemas.
 
 ## Marca y tipografía
 

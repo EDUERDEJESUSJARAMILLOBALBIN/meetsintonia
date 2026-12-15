@@ -860,9 +860,14 @@ class SintoniaTest(unittest.TestCase):
         self.assertEqual(len(list(self.root.glob('sessions.ilegible-*.json'))), 1)
 
         # Las carpetas de ajustes y llaves piden «Carpeta amplia»; la revisión de enlaces ve un enlace recién creado.
-        for folder in (Path.home() / 'Library', Path('/etc')):
-            with self.assertRaisesRegex(ValueError, 'Carpeta amplia'):
-                Context.from_values(folder)
+        home = (self.root / 'casa').resolve()
+        for name in ('Library', '.ssh', 'codigo'):
+            (home / name).mkdir(parents=True)
+        with patch.object(Path, 'home', return_value=home):  # Una carpeta personal de prueba: vale igual en macOS y Linux.
+            for folder in (home, home / 'Library', home / '.ssh', Path('/etc')):
+                with self.assertRaisesRegex(ValueError, 'Carpeta amplia'):
+                    Context.from_values(folder)
+            self.assertEqual(Context.from_values(home / 'codigo').name, 'codigo')
         project = self.root / 'proyecto'
         project.mkdir()
         self.assertIsNone(escaping_link(project.resolve()))
