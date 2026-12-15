@@ -1,0 +1,179 @@
+const agentNames = { claude: 'Claude Code', codex: 'Codex' };
+const questionStates = {
+  detected: ['Detectada', 'Guarda una carpeta para consultar a {agente}.'],
+  queued: ['En cola', 'En cuanto termine una consulta, {agente} revisará esta pregunta.'],
+  processing: ['Consultando a {agente}…', 'Buscando en la conversación y en la carpeta de contexto.'],
+  answered: ['Respondida', ''],
+  no_answer: ['Sin evidencia', '{agente} no encontró evidencia suficiente para responder.'],
+  timeout: ['Tiempo agotado', '{agente} tardó demasiado en esta consulta.'],
+  error: ['Error de consulta', 'La consulta a {agente} falló.']
+};
+
+const wholeNumber = new Intl.NumberFormat('es-CL');
+const shortNumber = new Intl.NumberFormat('es', { notation: 'compact', maximumFractionDigits: 1 });
+const tokenTotal = (tokens) => (tokens ? tokens.input + tokens.cached + tokens.output : 0);
+const tokenDetail = (tokens) => `Entrada ${wholeNumber.format(tokens.input)} · Leídos de caché `
+  + `${wholeNumber.format(tokens.cached)} · Salida ${wholeNumber.format(tokens.output)}`;
+
+function appendInline(container, text) {
+  for (const part of text.split(/(`[^`\n]+`|\*\*[^*\n]+\*\*)/)) {
+    if (part.startsWith('`') && part.endsWith('`') && part.length > 2) {
+      const code = document.createElement('code');
+      code.textContent = part.slice(1, -1);
+      container.append(code);
+    } else if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+      const strong = document.createElement('strong');
+      appendInline(strong, part.slice(2, -2));
+      container.append(strong);
+    } else {
+      container.append(document.createTextNode(part));
+    }
+  }
+}
+
+function renderAnswer(container, text) {
+  const content = document.createDocumentFragment();
+  const lines = text.replace(/ +([*-]) (?=\*\*)/g, '\n$1 ').split('\n');
+  let list = null;
+  for (const line of lines) {
+    if (!line.trim()) {
+      list = null;
+      continue;
+    }
+    const bullet = line.match(/^\s*[-*]\s+(.+)$/);
+    if (bullet) {
+      if (!list) {
+        list = document.createElement('ul');
+        content.append(list);
+      }
+      const item = document.createElement('li');
+      appendInline(item, bullet[1]);
+      list.append(item);
+    } else {
+      list = null;
+      const paragraph = document.createElement('p');
+      appendInline(paragraph, line);
+      content.append(paragraph);
+    }
+  }
+  container.replaceChildren(content);
+}
+
+class QuestionHistory {
+  constructor({ list, template, pager, onDelete, onFollow, pageSize = 5 }) {
+    this.list = list;
+    this.template = template;
+    this.pager = pager;
+    this.onDelete = onDelete;
+    this.onFollow = onFollow;
+    this.pageSize = pageSize;
+    this.page = 0;
+    this.questions = [];
+    this.cards = new Map();
+    this.collapsed = new Set();
+    this.clock = new Intl.DateTimeFormat('es-CO', { hour: '2-digit', minute: '2-digit' });
+    pager.addEventListener('click', (event) => {
+      const step = Number(event.target.closest('button')?.dataset.step);
+      if (!step) return;
+      this.page += step;
+      this.render(this.questions);
+    });
+  }
+
+  render(questions) {
+    this.questions = questions;
+    const pages = Math.max(1, Math.ceil(questions.length / this.pageSize));
+    this.page = Math.min(Math.max(this.page, 0), pages - 1);
+    const visible = questions.slice(this.page * this.pageSize, (this.page + 1) * this.pageSize);
+    const ids = new Set(visible.map(({ id }) => id));
+    for (const id of this.cards.keys()) {
+      if (!ids.has(id)) this.cards.delete(id);
+    }
+    const elements = visible.map((question) => {
+      let card = this.cards.get(question.id);
+      if (!card) {
+        card = this.create(question.id);
+        this.cards.set(question.id, card);
+      }
+      this.update(card, question);
+      return card.element;
+    });
+    if (elements.length !== this.list.children.length || elements.some((element, index) => element !== this.list.children[index])) {
+      this.list.replaceChildren(...elements);
+    }
+    this.pager.hidden = pages === 1;
+    const [newer, older] = this.pager.querySelectorAll('button');
+    newer.disabled = this.page === 0;
+    older.disabled = this.page === pages - 1;
+    const label = `Página ${this.page + 1} de ${pages} · ${questions.length} preguntas`;
+    const status = this.pager.querySelector('.pager-label');
+    if (status.textContent !== label) status.textContent = label;
+  }
+
+  create(id) {
+    const element = this.template.content.firstElementChild.cloneNode(true);
+    const card = { element, question: null };
+    const details = element.querySelector('.card');
+    const feedback = element.querySelector('.feedback');
+    details.open = !this.collapsed.has(id);
+    details.addEventListener('toggle', () => {
+      if (details.open) this.collapsed.delete(id);
+      else this.collapsed.add(id);
+    });
+    element.querySelector('.delete').addEventListener('click', () => this.onDelete(id));
+    const follow = element.querySelector('.follow');
+    follow.addEventListener('click', async () => {
+      follow.disabled = true;
+      feedback.textContent = await this.onFollow(id);
+      feedback.hidden = false;
+      follow.disabled = false;
+    });
+    element.querySelector('.copy').addEventListener('click', async () => {
+      const { answer, source } = card.question.suggestion;
+      try {
+        await navigator.clipboard.writeText(`${answer}\n\nFuente: ${source}`);
+        feedback.textContent = 'Respuesta copiada.';
+      } catch {
+        feedback.textContent = 'Selecciona y copia el texto de la respuesta.';
+      }
+      feedback.hidden = false;
+    });
+    return card;
+  }
+
+  update(card, question) {
+    if (card.question?.status === question.status) return;
+    card.question = question;
+    const element = card.element;
+    const status = element.querySelector('.question-status');
+    const note = element.querySelector('.question-note');
+    const time = element.querySelector('time');
+    const [label, message] = questionStates[question.status].map((text) => text.replace('{agente}', agentNames[question.agent] || 'el agente'));
+    element.dataset.state = question.status;
+    status.textContent = label;
+    status.classList.toggle('processing', question.status === 'processing');
+    note.textContent = message;
+    note.hidden = !message;
+    if (question.capturedAt) {
+      const date = new Date(question.capturedAt * 1000);
+      time.dateTime = date.toISOString();
+      time.textContent = this.clock.format(date);
+    }
+    const spent = element.querySelector('.tokens');
+    spent.hidden = !tokenTotal(question.tokens);
+    if (!spent.hidden) {
+      spent.textContent = `${wholeNumber.format(tokenTotal(question.tokens))} tokens`;
+      spent.title = tokenDetail(question.tokens);
+    }
+    const suggestion = question.suggestion;
+    element.querySelector('h3').textContent = suggestion?.question || question.text;
+    // Una pregunta terminada se puede continuar en el agente, tenga respuesta o no.
+    element.querySelector('.answer-tools').hidden = !['answered', 'no_answer', 'timeout', 'error'].includes(question.status);
+    element.querySelector('.evidence').hidden = element.querySelector('.copy').hidden = !suggestion;
+    if (suggestion) {
+      renderAnswer(element.querySelector('.answer-content'), suggestion.answer);
+      element.querySelector('.source-title').textContent = suggestion.source;
+      element.querySelector('.source-body').textContent = suggestion.excerpt;
+    }
+  }
+}
