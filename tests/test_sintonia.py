@@ -131,7 +131,7 @@ class SintoniaTest(unittest.TestCase):
             self.assertIn('--ignore-user-config', command)
             self.assertNotIn('sandbox_mode="read-only"', command)
             self.assertTrue(profile.startswith('permissions.sintonia={extends=":read-only"'))
-            self.assertIn(f'"{Path.home()}"="deny"', profile)
+            self.assertIn(f'{json.dumps(str(Path.home()))}="deny"', profile)
             self.assertIn('"**/.env"="deny"', profile)
             Codex('codex').ask(Context.from_values(self.root, agent='codex', allow=['secrets']), '¿Qué cubre la flag?')
             self.assertNotIn('.env', ' '.join(run.call_args.args[0]))
@@ -262,16 +262,20 @@ class SintoniaTest(unittest.TestCase):
                         "Path(__file__).with_name('recibido.txt').write_text('\\n'.join(lines) + '\\n', encoding='utf-8')\n")
         message = opening_message(question, agent.name)
         opened = []
-        script = launch([sys.executable, fake, '--resume'], context.workspace, message, opener=opened.append)
-        self.assertEqual(opened, [script])
-        # El guion real del sistema donde corre la prueba: sh en macOS y Linux, PowerShell en Windows.
-        runner = ['powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File'] if system.NAME == 'windows' else []
-        subprocess.run([*runner, str(script)], check=True, cwd=Path.home())
+        script = launch([sys.executable, fake, '--resume'], context.workspace, message,
+                        opener=lambda *arguments: opened.append(arguments))
+        if system.NAME == 'windows':
+            # Sin guion: la orden completa del agente y su carpeta, que aquí se ejecutan de verdad.
+            self.assertEqual(opened, [([sys.executable, str(fake), '--resume', message], context.workspace)])
+            subprocess.run(opened[0][0], check=True, cwd=opened[0][1])
+        else:
+            self.assertEqual(opened, [(script,)])
+            subprocess.run([str(script)], check=True, cwd=Path.home())
         folder, count, first, rest = (self.root / 'recibido.txt').read_text(encoding='utf-8').split('\n', 3)
         self.assertEqual((Path(folder).resolve(), count, first), (self.root.resolve(), '2', '--resume'))
         self.assertEqual(rest.rstrip('\n'), message)
         self.assertIn('"$(touch pwned)"; $HOME', message)
-        self.assertFalse((self.root / 'pwned').exists() or script.parent.exists())
+        self.assertFalse((self.root / 'pwned').exists() or bool(script and script.parent.exists()))
         self.assertIn('Sintonía no obtuvo respuesta', opening_message(Question(1, '¿Y la ruta?', None, 'error'), 'Codex'))
 
     def test_adapts_folders_programs_and_terminal_to_each_system(self):
@@ -293,7 +297,6 @@ class SintoniaTest(unittest.TestCase):
 
         script = self.root / 'abrir.sh'
         self.assertEqual(system.terminal_command(script, 'macos'), ['/usr/bin/open', str(script)])
-        self.assertEqual(system.terminal_command(script, 'windows')[-2:], ['-File', str(script)])
         only = lambda program: '/usr/bin/konsole' if program == 'konsole' else None
         self.assertEqual(system.terminal_command(script, 'linux', only), ['/usr/bin/konsole', '-e', str(script)])
         with self.assertRaises(OSError):
@@ -305,13 +308,11 @@ class SintoniaTest(unittest.TestCase):
         self.assertEqual(system.choose_folder('linux', run, lambda program: f'/usr/bin/{program}'), '/tmp/elegida')
         self.assertEqual(ran[0][0], '/usr/bin/zenity')
 
-        # El guion de Windows lleva las rutas entre comillas simples dobladas y el mensaje nunca dentro del guion.
+        # En Windows no hay guion: el mensaje viaja como un argumento más de la orden del agente.
         opened = []
-        script = launch(['C:/Program Files/agente.exe', "--nota=it's"], self.root, '"; Remove-Item C:\\ #', opened.append, 'windows')
-        text = script.read_text(encoding='utf-8-sig')
-        self.assertIn("& 'C:/Program Files/agente.exe' '--nota=it''s' $message", text)
-        self.assertNotIn('Remove-Item C:', text)
-        self.assertEqual((script.name, opened), ('abrir.ps1', [script]))
+        hostile = '"; Remove-Item C:\\ & del #'
+        self.assertIsNone(launch(['C:/agente.exe', '--resume'], self.root, hostile, lambda *arguments: opened.append(arguments), 'windows'))
+        self.assertEqual(opened, [(['C:/agente.exe', '--resume', hostile], self.root)])
 
     def test_exports_a_session_as_markdown_from_the_first_question(self):
         session = Session.new('Daily  backend — piloto', Context.from_values(self.root, agent='codex'))

@@ -1,5 +1,4 @@
 """Abre el agente en una terminal con una pregunta del panel, para continuar la conversación a mano."""
-import re
 import shlex
 import subprocess
 import tempfile
@@ -36,41 +35,23 @@ def posix_script(command, workspace, prompt, script):
         f'exec {" ".join(map(quote, command))} "$message"', ''])
 
 
-def windows_script(command, workspace, prompt, script):
-    # Entre comillas simples PowerShell no interpreta nada; solo hay que doblar la propia comilla, y PowerShell
-    # también cierra la cadena con las comillas tipográficas.
-    quote = lambda value: "'" + re.sub("(['‘’‚‛])", r'\1\1', str(value)) + "'"
-    return '\r\n'.join([
-        f'$message = [System.IO.File]::ReadAllText({quote(prompt)}, [System.Text.Encoding]::UTF8)',
-        f'Remove-Item -LiteralPath {quote(prompt)}, {quote(script)}',
-        f'Remove-Item -LiteralPath {quote(script.parent)}',
-        f'Set-Location -LiteralPath {quote(workspace)}',
-        # Windows PowerShell 5.1 no protege las comillas dobles al llamar a un programa: partiría el mensaje.
-        "if ($PSNativeCommandArgumentPassing -ne 'Windows' -and $PSNativeCommandArgumentPassing -ne 'Standard') {",
-        "  $message = ($message -replace '(\\*)\"', '$1$1\\\"') -replace '(\\+)$', '$1$1'",
-        '}',
-        f'& {" ".join(map(quote, command))} $message', ''])
-
-
 def launch(command, workspace, message, opener=system.open_terminal, name=system.NAME):
     """Abre una ventana de terminal en `workspace` y ejecuta `command` con `message` como primer mensaje.
 
-    El mensaje trae texto transcrito y texto del agente, así que nunca se escribe dentro del guion:
-    va en un archivo aparte y el guion lo lee a una variable, donde el intérprete no lo vuelve a interpretar.
+    El mensaje trae texto transcrito y texto del agente, así que ningún intérprete de órdenes llega a leerlo.
+    En macOS y Linux va en un archivo aparte que el guion lee a una variable. En Windows no hay guion: el agente
+    arranca directamente en una consola nueva y el mensaje es un argumento más.
     """
     try:
+        if name == 'windows':
+            opener([*map(str, command), message], workspace)
+            return None
         folder = Path(tempfile.mkdtemp(prefix='sintonia-seguir-'))
         prompt = folder / 'mensaje.txt'
         prompt.write_text(message, encoding='utf-8')
-        if name == 'windows':
-            script = folder / 'abrir.ps1'
-            # Con la marca de orden de bytes, Windows PowerShell 5.1 lee el guion como UTF-8 y no como ANSI.
-            with open(script, 'w', encoding='utf-8-sig', newline='') as file:
-                file.write(windows_script(command, workspace, prompt, script))
-        else:
-            script = folder / ('abrir.command' if name == 'macos' else 'abrir.sh')
-            script.write_text(posix_script(command, workspace, prompt, script), encoding='utf-8')
-            script.chmod(0o700)
+        script = folder / ('abrir.command' if name == 'macos' else 'abrir.sh')
+        script.write_text(posix_script(command, workspace, prompt, script), encoding='utf-8')
+        script.chmod(0o700)
         opener(script)
         return script
     except (OSError, subprocess.SubprocessError) as error:

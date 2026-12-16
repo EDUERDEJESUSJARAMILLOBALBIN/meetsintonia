@@ -34,7 +34,7 @@ Funciona en macOS, Linux y Windows con Python 3.9 o posterior y sin instalar dep
 | --- | --- | --- | --- |
 | Carpeta de datos | `~/Library/Application Support/Sintonia` | `~/.local/share/Sintonia` (o `$XDG_DATA_HOME/Sintonia`) | `%LOCALAPPDATA%\Sintonia` |
 | Elegir carpeta | Selector del sistema | `zenity` o `kdialog`; si faltan, escribe la ruta | Selector del sistema |
-| **Profundizar** abre | Terminal | El emulador de terminal instalado | PowerShell |
+| **Profundizar** abre | Terminal | El emulador de terminal instalado | Una consola nueva con el agente |
 
 En Windows el panel solo usa agentes instalados como programa `.exe`, que es lo que dejan los instaladores de las guías. Una instalación con `npm` deja un atajo `.cmd` que el panel no usa, porque pasaría el texto de la pregunta por `cmd.exe`.
 

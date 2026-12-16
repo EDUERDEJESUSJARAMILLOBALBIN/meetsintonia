@@ -95,12 +95,10 @@ TERMINALS = (('x-terminal-emulator', ['-e']), ('gnome-terminal', ['--']), ('kons
 
 
 def terminal_command(script, name=NAME, which=shutil.which):
-    """Orden que abre una ventana de terminal y ejecuta en ella el guion indicado."""
+    """Orden que abre una ventana de terminal y ejecuta en ella el guion indicado (macOS y Linux)."""
     if name == 'macos':
         # macOS abre los archivos .command en Terminal sin pedir permiso de automatización.
         return ['/usr/bin/open', str(script)]
-    if name == 'windows':
-        return ['powershell', '-NoExit', '-ExecutionPolicy', 'Bypass', '-File', str(script)]
     for program, prefix in TERMINALS:
         executable = which(program)
         if executable:
@@ -108,14 +106,17 @@ def terminal_command(script, name=NAME, which=shutil.which):
     raise OSError('No se encontró un emulador de terminal.')
 
 
-def open_terminal(script, name=NAME):
-    """Abre una terminal con el guion y vuelve sin esperar a que la persona la cierre."""
-    command = terminal_command(script, name)
-    if name == 'macos':
-        subprocess.run(command, check=True, capture_output=True, timeout=15)
-    elif name == 'windows':
-        subprocess.Popen(command, creationflags=subprocess.CREATE_NEW_CONSOLE)
+def open_terminal(target, workspace=None, name=NAME):
+    """Abre una terminal y vuelve sin esperar a que la persona la cierre.
+
+    En macOS y Linux `target` es el guion a ejecutar. En Windows es la orden completa del agente, que arranca en
+    una consola nueva sin pasar por ningún intérprete: los argumentos llegan al programa tal cual.
+    """
+    if name == 'windows':
+        subprocess.Popen(target, cwd=workspace, creationflags=subprocess.CREATE_NEW_CONSOLE)
+    elif name == 'macos':
+        subprocess.run(terminal_command(target, name), check=True, capture_output=True, timeout=15)
     else:
         # Varios emuladores no vuelven hasta que se cierra la ventana: se dejan en su propia sesión.
-        subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                         start_new_session=True)
+        subprocess.Popen(terminal_command(target, name), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                         stderr=subprocess.DEVNULL, start_new_session=True)
