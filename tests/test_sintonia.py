@@ -42,6 +42,14 @@ class SintoniaTest(unittest.TestCase):
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         self.root = Path(directory.name)
+        if system.NAME == 'windows':
+            # La carpeta temporal de Windows está en ~/AppData, que pide «Carpeta amplia»: la prueba usa otra casa.
+            home = self.root.parent / f'{self.root.name}-casa'
+            home.mkdir()
+            self.addCleanup(home.rmdir)
+            fake = patch.object(Path, 'home', return_value=home)
+            fake.start()
+            self.addCleanup(fake.stop)
 
     def wait_for(self, condition):
         end = time.monotonic() + 3
