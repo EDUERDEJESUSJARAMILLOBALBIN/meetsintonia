@@ -39,19 +39,36 @@ function write(id, value) {
   if (element.textContent !== value) element.textContent = value;
 }
 
-// La clave de acceso llega una vez, en el enlace que muestra el panel al arrancar, y se queda en este navegador.
-const accessKey = (() => {
+// La clave de acceso se queda en este navegador. La primera vez llega a cambio del código de un solo uso que trae
+// el enlace de arranque: la clave no viaja en el enlace, y un código inválido no reemplaza una clave que sirve.
+let accessKey = '';
+try {
+  accessKey = localStorage.getItem('sintonia-key') || '';
+} catch {
+  // Sin almacenamiento, la clave dura lo que la pestaña.
+}
+async function enter() {
+  const code = new URLSearchParams(location.hash.slice(1)).get('entrada');
+  if (!code) return;
+  history.replaceState(null, '', location.pathname);
   try {
-    const arrived = new URLSearchParams(location.hash.slice(1)).get('key');
-    if (arrived) {
-      localStorage.setItem('sintonia-key', arrived);
-      history.replaceState(null, '', location.pathname);
+    const response = await fetch('/api/enter', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code }) });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error);
+    accessKey = result.key;
+    try {
+      localStorage.setItem('sintonia-key', accessKey);
+    } catch {
+      // Igual que arriba.
     }
-    return localStorage.getItem('sintonia-key') || '';
-  } catch {
-    return '';
+  } catch (error) {
+    if (!accessKey) spentLink = error.message || '';
   }
-})();
+}
+// Pegar el enlace en una pestaña que ya tiene el panel abierto solo cambia el ancla.
+window.addEventListener('hashchange', () => enter().then(refresh));
+let spentLink = '';
 let needsKey = '';
 
 let build = null;
@@ -69,7 +86,8 @@ async function api(path, body) {
   } catch {
     throw new Error('El panel local no reconoció la acción. Cierra Meet Sintonía y vuelve a abrirla para cargar la versión actual.');
   }
-  needsKey = response.status === 401 ? result.error : '';
+  needsKey = response.status === 401 ? spentLink || result.error : '';
+  if (response.ok) spentLink = '';
   if (!response.ok) throw new Error(result.error || 'El proceso local no está disponible.');
   return result;
 }
@@ -94,7 +112,7 @@ function sessionRow({ id, name, questions, agent, folder, sources, tokens }, lis
     spent.title = `${wholeNumber.format(total)} tokens en esta sesión. ${tokenDetail(tokens)}`;
   }
   const summary = item.querySelector('.export');
-  summary.href = `/api/export?session=${encodeURIComponent(id)}&key=${encodeURIComponent(accessKey)}`;
+  summary.href = `/api/export?session=${encodeURIComponent(id)}`;
   summary.hidden = !questions;
   item.querySelector('[data-tool="delete"]').disabled = listening;
   row.hidden = item.querySelector('.session-tools').hidden = Boolean(mode);
@@ -318,7 +336,7 @@ function render() {
     .filter(([total]) => total).map(([total, label]) => `${total} ${label}`).join(', ');
   write('history-status', work || (connected ? agentName : ''));
   // Otra sesión empieza por sus preguntas más recientes, no por la página que se veía en la anterior.
-  if (questionHistory.session !== state.session) questionHistory.page = 0;
+  if (questionHistory.session !== state.session) questionHistory.reset();
   questionHistory.session = state.session;
   if (state.system) Object.assign(document.documentElement.dataset, { os: state.system, arch: state.arch });
   const replies = state.context?.reply && state.context.reply !== 'same' ? state.context.reply : state.context?.language;
@@ -470,8 +488,24 @@ function listen(mode) {
   }, (error) => micStatus(error.message));
 }
 
+// La descarga va con la clave en una cabecera, como el resto: en la dirección quedaría en el historial de descargas.
+async function downloadSummary(link) {
+  try {
+    const response = await fetch(link.href, { cache: 'no-store', headers: { 'X-Sintonia-Key': accessKey } });
+    if (!response.ok) throw new Error();
+    const file = document.createElement('a');
+    file.href = URL.createObjectURL(await response.blob());
+    file.download = /filename="([^"]+)"/.exec(response.headers.get('Content-Disposition') || '')?.[1] || 'sesion.md';
+    file.click();
+    setTimeout(() => URL.revokeObjectURL(file.href), 1000);
+  } catch {
+    write('notice', 'No se pudo descargar el resumen. Vuelve a intentarlo.');
+  }
+}
+
 function openLocalPanel() {
-  location.assign('http://127.0.0.1:8767/');
+  // Servido por el panel, es su propia dirección (el puerto puede ser otro); abierto como archivo, la de por defecto.
+  location.assign(location.protocol === 'file:' ? 'http://127.0.0.1:8767/' : '/');
 }
 
 function formContext() {
@@ -528,7 +562,11 @@ sessionList.addEventListener('click', (event) => {
   const id = event.target.closest('.session-item')?.dataset.id;
   const tool = event.target.closest('[data-tool]')?.dataset.tool;
   if (!id) return;
-  if (tool) editRow(id, tool);
+  const summary = event.target.closest('.export');
+  if (summary) {
+    event.preventDefault();
+    downloadSummary(summary);
+  } else if (tool) editRow(id, tool);
   else if (event.target.closest('[data-cancel]')) editRow(id, null);
   else if (event.target.closest('[data-confirm]')) changeSession({ action: 'delete', id }, 'Sesión eliminada.');
   else if (event.target.closest('.session-row') && id !== state.session) changeSession({ action: 'select', id }, '');
@@ -635,6 +673,8 @@ window.addEventListener('pagehide', () => {
 render();
 new ResizeObserver(drawSignal).observe(canvas.parentElement);
 if (location.protocol === 'http:' || location.protocol === 'https:') {
-  refresh();
-  setInterval(refresh, 1200);
+  enter().then(() => {
+    refresh();
+    setInterval(refresh, 1200);
+  });
 }

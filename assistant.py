@@ -12,7 +12,7 @@ from sintonia.meeting import Meeting
 from sintonia.opencode import OpenCode
 from sintonia.sessions import Session, SessionStore
 from sintonia.system import access_key, find_program, open_url
-from sintonia.server import serve
+from sintonia.server import Entry, serve
 from sintonia.transcriber import Transcriber
 
 
@@ -89,20 +89,26 @@ def main():
                 agents[key] = adapter(executable, model)
         return agents
 
+    try:
+        entry = Entry(access_key())
+    except OSError as error:
+        parser.exit(1, f'No se pudo guardar la clave de acceso en la carpeta de datos de Sintonia. {error}\n')
     transcript = options.transcript.expanduser().resolve() if options.transcript else None
     meeting = Meeting(detect(), sessions, active, store.save if store else None, transcript, options.auto_capture,
                       detect)
     meeting.message = initial_message
     try:
         custom = options.whisper_model.expanduser() if options.whisper_model else None
-        key = access_key()
-        with serve(meeting, options.port, Transcriber.local(custom), options.log_phrases, key) as server:
-            # La clave va tras `#`: el navegador la guarda y no la envía en la dirección ni queda en el historial.
-            url = f'http://127.0.0.1:{server.server_port}/#key={key}'
-            print(f'Meet Sintonía disponible en {url}\nEl enlace lleva la clave de acceso de este equipo: ábrelo una '
-                  'vez en tu navegador y no lo compartas. Pulsa Ctrl+C para cerrar.', flush=True)
+        with serve(meeting, options.port, Transcriber.local(custom), options.log_phrases, entry.key, entry) as server:
+            def link():
+                # El código va tras `#`: el navegador no lo envía en la dirección, y sirve una sola vez.
+                return f'http://127.0.0.1:{server.server_port}/#entrada={entry.code}'
+
+            entry.announce = lambda: print(f'Enlace para otro navegador: {link()}', flush=True)
+            print(f'Meet Sintonía disponible en {link()}\nEl enlace da a tu navegador la clave de acceso de este equipo y '
+                  'sirve una sola vez. Pulsa Ctrl+C para cerrar.', flush=True)
             if options.open:
-                open_url(url)
+                open_url(link())
             server.serve_forever()
     except KeyboardInterrupt:
         pass

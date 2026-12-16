@@ -9,7 +9,7 @@ from .answer import AS_JSON, INSTRUCTIONS, TIMEOUT, AgentError, parse_object, re
 # Copilot edita archivos y ejecuta comandos si se le permite. Las reglas de negación valen solo para la consulta
 # y ganan a cualquier permiso guardado. Sin terminal, lo que pediría aprobación (como leer fuera de la carpeta) se niega.
 READ_ONLY = ['--deny-tool', 'shell', '--deny-tool', 'write', '--deny-tool', 'memory', '--deny-url', '*',
-             '--disable-builtin-mcps', '--no-ask-user']
+             '--disable-builtin-mcps', '--disallow-temp-dir', '--no-ask-user']
 
 
 class Copilot:

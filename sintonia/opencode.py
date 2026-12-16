@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import subprocess
 import tempfile
 from pathlib import Path
@@ -16,7 +17,8 @@ DENIED = ('edit', 'shell', 'webfetch', 'websearch', 'subagent', 'skill', 'genera
 CONFIG = Path.home() / '.config/opencode'
 # La carpeta de contexto puede traer su propio `opencode.json` y complementos en `.opencode/`, que OpenCode
 # ejecutaría al arrancar, antes de aplicar ninguna regla. Una consulta no carga nada de la carpeta.
-WITHOUT_PROJECT_SETTINGS = {'OPENCODE_DISABLE_PROJECT_CONFIG': '1'}
+# OpenCode mira primero el nombre nuevo de la variable y luego el anterior: se fijan los dos.
+WITHOUT_PROJECT_SETTINGS = {'OPENCODE_CONFIG_PROJECT_DISABLE': '1', 'OPENCODE_DISABLE_PROJECT_CONFIG': '1'}
 # Variables que sustituirían la configuración de solo lectura por otra.
 OVERRIDES = ('OPENCODE_CONFIG', 'OPENCODE_CONFIG_CONTENT', 'OPENCODE_CONFIG_DIR')
 
@@ -35,6 +37,15 @@ def read_only(settings):
             'policies': [*settings.get('policies', []), *policies]}
 
 
+# Un texto entre comillas, un comentario, o una coma antes de cerrar: lo que OpenCode admite y JSON no.
+JSONC = re.compile(r'"(?:\\.|[^"\\])*"|//[^\n]*|/\*.*?\*/|,(?=\s*[}\]])', re.DOTALL)
+
+
+def without_comments(text):
+    """JSON a partir de JSONC: quita comentarios y comas finales sin tocar lo que va entre comillas."""
+    return JSONC.sub(lambda found: found.group(0) if found.group(0).startswith('"') else '', text)
+
+
 def prepare(home, source=CONFIG):
     """Deja en `home` la configuración del usuario (proveedores, modelo) con las reglas de solo lectura."""
     folder = Path(home) / 'opencode'
@@ -44,8 +55,9 @@ def prepare(home, source=CONFIG):
         for entry in source.iterdir():
             if entry.name not in ('opencode.json', 'opencode.jsonc'):
                 (folder / entry.name).symlink_to(entry)
-        settings = json.loads((source / 'opencode.json').read_text())
-    except (OSError, ValueError):
+        written = next(file for file in (source / 'opencode.json', source / 'opencode.jsonc') if file.is_file())
+        settings = json.loads(without_comments(written.read_text()))
+    except (OSError, ValueError, StopIteration):
         pass  # Sin configuración global legible, la consulta usa los valores por defecto de OpenCode.
     (folder / 'opencode.json').write_text(json.dumps(read_only(settings if isinstance(settings, dict) else {})))
 

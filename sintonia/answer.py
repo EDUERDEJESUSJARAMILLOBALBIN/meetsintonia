@@ -74,6 +74,8 @@ NAMED = re.compile(
 SPOKEN = re.compile(r'\b(?:es|is)\b', re.IGNORECASE)
 # "tokens.py:120-135" y "max_tokens = 100000" son una cita y un número, no una credencial.
 NUMBERS = re.compile(r'[\d\-–:.,]+')
+# "settings/base.py:12" tras un nombre de secreto es dónde está, no su valor.
+CITATION = re.compile(r'[\w./\\-]+\.[A-Za-z]{1,5}(?::\d+(?:[-–]\d+)?)?')
 REDACTED = '[oculto]'
 
 
@@ -82,12 +84,14 @@ def redact(text):
     def named(found):
         name, separator, value = found.groups()
         digit = any(letter.isdigit() for letter in value)
-        if NUMBERS.fullmatch(value):
+        if NUMBERS.fullmatch(value) or CITATION.fullmatch(value):
             secret = False
         elif SPOKEN.search(separator):  # "la clave es …": en una frase solo se tacha lo que parece un valor.
             secret = digit and any(letter.isalpha() for letter in value) and len(value) >= 8
-        else:
-            secret = digit or len(value) >= 16
+        elif '=' in separator:  # Una asignación: el valor es el secreto, tenga la forma que tenga.
+            secret = True
+        else:  # Tras dos puntos o una flecha puede seguir una frase: una palabra corta sin dígitos no se tacha.
+            secret = digit or len(value) >= 8
         return f'{name}{separator}{REDACTED}' if secret else found.group(0)
     return NAMED.sub(named, SECRET.sub(REDACTED, text))
 

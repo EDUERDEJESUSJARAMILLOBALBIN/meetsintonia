@@ -30,6 +30,12 @@ class Question:
     note: str = ''
     # La pregunta en el idioma de las respuestas cuando el agente no encontró evidencia; con respuesta va en ella.
     translation: str = ''
+    # El contexto con que se consultó y cuándo: una pregunta repetida reutiliza la respuesta solo si coinciden.
+    origin: Optional[dict] = None
+    checked: Optional[float] = None
+
+    def stored(self):
+        return {**self.public(), 'origin': self.origin, 'checked': self.checked}
 
     def public(self):
         return {'id': self.id, 'text': self.text, 'capturedAt': self.captured_at,
@@ -53,9 +59,12 @@ class Question:
             status = 'error'
         if isinstance(captured, bool) or not isinstance(captured, (int, float)):
             captured = None
+        origin, checked = data.get('origin'), data.get('checked')
         return cls(int(data['id']), str(data['text']), captured, status,
                    suggestion, data.get('agent') or 'claude', clean_tokens(data.get('tokens')),
-                   str(data.get('note') or '')[:400], str(data.get('translation') or '')[:1500])
+                   str(data.get('note') or '')[:400], str(data.get('translation') or '')[:1500],
+                   origin if isinstance(origin, dict) else None,
+                   checked if isinstance(checked, (int, float)) and not isinstance(checked, bool) else None)
 
 
 @dataclass
@@ -86,7 +95,7 @@ class Session:
     def stored(self):
         return {'id': self.id, 'name': self.name, 'tokens': self.tokens,
                 'context': self.context.public() if self.context else None,
-                'questions': [question.public() for question in self.questions.values()]}
+                'questions': [question.stored() for question in self.questions.values()]}
 
     @classmethod
     def from_stored(cls, data):

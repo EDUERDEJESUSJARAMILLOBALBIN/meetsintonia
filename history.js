@@ -96,6 +96,13 @@ class QuestionHistory {
     });
   }
 
+  // Cada sesión numera sus preguntas desde 1: al cambiar de sesión, una tarjeta guardada mostraría la de la anterior.
+  reset() {
+    this.page = 0;
+    this.cards.clear();
+    this.collapsed.clear();
+  }
+
   render(questions) {
     this.questions = questions;
     const pages = Math.max(1, Math.ceil(questions.length / this.pageSize));
@@ -212,6 +219,7 @@ class QuestionHistory {
     element.querySelector('.ask').hidden = !waiting;
     element.querySelector('.follow').hidden = waiting;
     element.querySelector('.evidence').hidden = element.querySelector('.copy').hidden = !suggestion;
+    element.querySelector('.answer-content').hidden = !suggestion;
     if (suggestion) {
       renderAnswer(element.querySelector('.answer-content'), suggestion.answer);
       element.querySelector('.source-title').textContent = suggestion.source;

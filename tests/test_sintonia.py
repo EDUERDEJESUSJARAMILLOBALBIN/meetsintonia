@@ -25,7 +25,7 @@ from sintonia.meeting import Meeting
 from sintonia.opencode import OpenCode, environment, prepare
 from sintonia.parakeet import FILES, Parakeet
 from sintonia.questions import QuestionFragments, extract_questions, lacks_a_subject
-from sintonia.server import serve
+from sintonia.server import Entry, serve
 from sintonia.sessions import Question, Session, SessionStore
 from sintonia import system
 from sintonia.transcriber import Transcriber
@@ -222,6 +222,39 @@ class SintoniaTest(unittest.TestCase):
             self.assertEqual(ask.call_count, 1)
             self.assertEqual(snapshot['sessions'][0]['tokens'], spent(100, 900, 20))
 
+            # Tras reiniciar el panel la respuesta sigue valiendo: cada pregunta guarda con qué contexto se consultó.
+            meeting.command('stop')
+            restored = Meeting({'claude': claude}, [Session.from_stored(json.loads(json.dumps(meeting.session.stored())))])
+            self.addCleanup(restored.close)
+            active = restored.command('start', 'microphone')
+            restored.accept_mic_text(active['generation'], '¿Qué cubre la flag del piloto?')
+            self.wait_for(lambda: len(restored.snapshot()['questions']) == 3)
+            self.assertEqual((restored.snapshot()['questions'][0]['status'], ask.call_count), ('answered', 1))
+
+    def test_queued_questions_keep_the_context_they_were_heard_with(self):
+        release, seen = threading.Event(), []
+
+        class Agent:
+            name = 'Claude Code'
+
+            def ask(self, context, _question):
+                seen.append((context.workspace.name, context.allow))
+                release.wait(3)
+                return Reply(ANSWER, None)
+
+        other = self.root / 'otra'
+        other.mkdir()
+        meeting = self.meeting(Agent())
+        generation = meeting.command('start', 'microphone')['generation']
+        for question in ('¿Qué cubre la flag del piloto?', '¿Qué job sincroniza los usuarios?', '¿Qué puerto usa el panel?'):
+            meeting.accept_mic_text(generation, question)
+        self.wait_for(lambda: len(seen) == 2)
+        meeting.command('stop')
+        meeting.save_context(str(other), 'claude', allow=['secrets'])
+        release.set()
+        self.wait_for(lambda: len(seen) == 3)
+        self.assertEqual(set(seen), {(self.root.resolve().name, ())})
+
     def test_transcribes_with_voice_detection_and_drops_noise(self):
         output = io.BytesIO()
         with wave.open(output, 'wb') as audio:
@@ -312,6 +345,9 @@ class SintoniaTest(unittest.TestCase):
         generation = meeting.command('start', 'microphone')['generation']
         meeting.accept_mic_text(generation, '¿No es cierto?')
         self.wait_for(lambda: meeting.snapshot()['questions'])
+        meeting.accept_mic_text(generation, '¿No es cierto?')  # Repetida mientras espera, no suma otra tarjeta.
+        time.sleep(.5)
+        self.assertEqual(len(meeting.snapshot()['questions']), 1)
         held = meeting.snapshot()['questions'][0]
         self.assertEqual((held['status'], asked), ('held', []))
 
@@ -328,6 +364,9 @@ class SintoniaTest(unittest.TestCase):
         meeting.accept_mic_text(generation, '¿Qué job sincroniza los usuarios?')
         self.wait_for(lambda: len(meeting.snapshot()['questions']) == 3)
         self.assertEqual((meeting.snapshot()['questions'][0]['status'], len(asked)), ('no_answer', 2))
+        # El plazo corre desde la consulta real: la copia no lo renueva.
+        first, copy = list(meeting.questions.values())[-2:]
+        self.assertEqual(copy.checked, first.checked)
         with patch('sintonia.meeting.NO_ANSWER_LASTS', 0):
             meeting.accept_mic_text(generation, '¿Qué job sincroniza los usuarios?')
             self.wait_for(lambda: len(asked) == 3)
@@ -386,12 +425,14 @@ class SintoniaTest(unittest.TestCase):
             7: Question(7, '¿Y el\ncatálogo?', None, 'timeout', agent='codex'),
             3: Question(3, '¿Qué cubre la flag?', 86400.0, 'answered', {**ANSWER, 'excerpt': excerpt}),
             9: Question(9, '¿Quién arranca?', None, 'processing'),
+            11: Question(11, '¿Y sin carpeta?', None, 'detected'),
         }
         text = markdown(session, now=0)
+        self.assertIn('No se consultó: la sesión no tenía agente o carpeta.', text)
         self.assertEqual(filename(session, now=0), f'sintonia-daily-backend-piloto-{time.strftime("%Y-%m-%d", time.localtime(0))}.md')
         self.assertTrue(text.startswith('# Daily backend — piloto\n\nDescargado el '))
-        self.assertIn(f'Codex en `{self.root.name}` · 3 preguntas · 1 con respuesta · 1.545 tokens', text)
-        first, second, third = text.split('\n\n## ')[1:]
+        self.assertIn(f'Codex en `{self.root.name}` · 4 preguntas · 1 con respuesta · 1.545 tokens', text)
+        first, second, third, _fourth = text.split('\n\n## ')[1:]
         self.assertTrue(first.startswith('1. ¿Qué cubre la flag?\n\n'))
         self.assertIn('Claude Code\n\nSolo las acciones del piloto.\n\nFuente: `docs/decisiones.md:8`', first)
         self.assertTrue(first.endswith(f'````\n{excerpt}\n````'))
@@ -437,7 +478,9 @@ class SintoniaTest(unittest.TestCase):
 
     def test_asks_other_programs_of_the_computer_for_the_access_key(self):
         meeting = self.meeting(Claude('claude'))
-        with serve(meeting, 0, Whisper(), key='clave-de-este-equipo') as server:
+        announced = []
+        entry = Entry('clave-de-este-equipo', lambda: announced.append(entry.code))
+        with serve(meeting, 0, Whisper(), key=entry.key, entry=entry) as server:
             self.serving(server)
             self.addCleanup(server.shutdown)
             host = f'127.0.0.1:{server.server_port}'
@@ -447,7 +490,7 @@ class SintoniaTest(unittest.TestCase):
             for attempt in (Request(f'http://{host}/api/status'),
                             Request(f'http://{host}/api/status', headers={'X-Sintonia-Key': 'otra'}),
                             Request(f'http://{host}/api/export?session={meeting.session.id}'),
-                            Request(f'http://{host}/api/export?session={meeting.session.id}&key=otra'),
+                            Request(f'http://{host}/api/export?session={meeting.session.id}&key=clave-de-este-equipo'),
                             Request(f'http://{host}/api/status?key=clave-de-este-equipo'),
                             Request(f'http://{host}/api/sessions', body, origin)):
                 with self.assertRaises(HTTPError) as refused:
@@ -461,8 +504,23 @@ class SintoniaTest(unittest.TestCase):
             known = {'X-Sintonia-Key': 'clave-de-este-equipo'}
             with urlopen(Request(f'http://{host}/api/status', headers=known)) as response:
                 self.assertEqual(len(json.load(response)['sessions']), 1)
-            with urlopen(f'http://{host}/api/export?session={meeting.session.id}&key=clave-de-este-equipo') as response:
+            with urlopen(Request(f'http://{host}/api/export?session={meeting.session.id}', headers=known)) as response:
                 self.assertEqual(response.headers.get_content_type(), 'text/markdown')
+
+            # El enlace de arranque trae un código que se cambia por la clave una sola vez; después hay otro enlace.
+            def enter(code):
+                return urlopen(Request(f'http://{host}/api/enter', json.dumps({'code': code}).encode(), origin))
+
+            first = entry.code
+            with self.assertRaises(HTTPError) as refused:
+                enter('otro')
+            self.assertEqual((refused.exception.code, announced), (400, []))
+            with enter(first) as response:
+                self.assertEqual(json.load(response), {'key': 'clave-de-este-equipo'})
+            self.assertEqual(announced, [entry.code])
+            with self.assertRaises(HTTPError) as refused:
+                enter(first)
+            self.assertIn('ya se usó', json.load(refused.exception)['error'])
             with urlopen(Request(f'http://{host}/api/sessions', body, {**origin, **known})) as response:
                 self.assertEqual(len(json.load(response)['sessions']), 2)
 
@@ -554,6 +612,15 @@ class SintoniaTest(unittest.TestCase):
         home.mkdir()
         prepare(home, source)
         settings = json.loads((home / 'opencode/opencode.json').read_text())
+        # OpenCode admite comentarios y comas finales en su configuración: no se pierde el modelo por eso.
+        commented, second = self.root / 'comentada', self.root / 'home2'
+        commented.mkdir()
+        second.mkdir()
+        (commented / 'opencode.jsonc').write_text('{\n  // el modelo\n  "model": "local/modelo", /* y su\n dirección */\n'
+                                                  '  "url": "http://127.0.0.1:1234/v1",\n}')
+        prepare(second, commented)
+        kept = json.loads((second / 'opencode/opencode.json').read_text())
+        self.assertEqual((kept['model'], kept['url']), ('local/modelo', 'http://127.0.0.1:1234/v1'))
         self.assertEqual(settings['model'], 'local/modelo')
         # La negación va después del permiso del usuario y además como política, que la carpeta no puede anular.
         self.assertEqual(settings['permissions'][0]['effect'], 'allow')
@@ -563,8 +630,10 @@ class SintoniaTest(unittest.TestCase):
         self.assertTrue((home / 'opencode/agents').is_symlink())
         self.assertEqual(json.loads((source / 'opencode.json').read_text())['permissions'][0]['effect'], 'allow')
         # La carpeta de contexto no aporta configuración ni complementos, y nada heredado sustituye las reglas.
-        self.assertEqual(environment('casa', {'PATH': '/bin', 'OPENCODE_CONFIG': 'otra.json', 'OPENCODE_CONFIG_CONTENT': '{}'}),
-                         {'PATH': '/bin', 'XDG_CONFIG_HOME': 'casa', 'OPENCODE_DISABLE_PROJECT_CONFIG': '1'})
+        self.assertEqual(environment('casa', {'PATH': '/bin', 'OPENCODE_CONFIG': 'otra.json', 'OPENCODE_CONFIG_CONTENT': '{}',
+                                              'OPENCODE_CONFIG_PROJECT_DISABLE': '0'}),
+                         {'PATH': '/bin', 'XDG_CONFIG_HOME': 'casa', 'OPENCODE_CONFIG_PROJECT_DISABLE': '1',
+                          'OPENCODE_DISABLE_PROJECT_CONFIG': '1'})
 
         output = {'show': True, 'question': '¿Y la ruta?', 'answer': 'Corre a las 06:00.', 'source': 'jobs.py:4', 'excerpt': ''}
         step = {'type': 'step_finish', 'part': {'tokens': {'input': 500, 'output': 30, 'reasoning': 10, 'cache': {'read': 4000, 'write': 0}}}}
@@ -749,7 +818,12 @@ class SintoniaTest(unittest.TestCase):
         self.assertEqual(redact('El valor de CLAVE_PRUEBA es `valor-falso-12345`.'), 'El valor de CLAVE_PRUEBA es `[oculto]`.')
         self.assertEqual(redact('postgres://admin:hunter22@db.local/app'), '[oculto]db.local/app')
         self.assertNotIn('ghp_', redact('usa ghp_abcdefghijklmnopqrstuvwxyz0123456789'))
+        for secret in ('DB_PASSWORD=supersecretpass', 'MYSQL_ROOT_PASSWORD: rootroot', 'ADMIN_PASS=letmeinnow',
+                       'api_key: abcdefghijklmn', 'password: correcthorse'):
+            self.assertTrue(redact(secret).endswith('[oculto]'), secret)
         for text in ('El token es generado por TokenService y la clave es obligatoria.',
+                     'El secret_key: settings/base.py:12 lo define', 'refresh_token → services/auth2.py',
+                     'El token: expira en una hora',
                      'sintonia/sessions.py:12 guarda sessions.json', 'La contraseña se valida en auth.py:40'):
             self.assertEqual(redact(text), text)
         closed, open_ = Context.from_values(self.root), Context.from_values(self.root, allow=['secrets'])

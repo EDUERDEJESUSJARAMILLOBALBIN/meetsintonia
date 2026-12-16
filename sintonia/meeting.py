@@ -190,7 +190,7 @@ class Meeting:
             if not self.agent_locked():
                 raise ValueError(self.missing_locked())
             question.status, question.agent = 'queued', self.context.agent
-            self.pending.append((question, self.session))
+            self.pending.append((question, self.session, self.context))
             self.persist_locked()
             return self.snapshot_locked()
 
@@ -314,13 +314,13 @@ class Meeting:
             with self.lock:
                 if self.state != 'idle':
                     self.read_questions_locked()
-                if self.state == 'paused':
-                    continue
+                # Lo ya oído se consulta aunque la escucha esté en pausa: la pausa deja de oír, no de responder.
                 while self.pending and len(self.reviewing) < 2:
-                    question, session = self.pending.pop()
+                    # Con el contexto de cuando se oyó: un cambio posterior de carpeta, agente o permisos no le aplica.
+                    question, session, context = self.pending.pop()
                     question.status = 'processing'
                     self.reviewing.add(question.id)
-                    threading.Thread(target=self.review, args=(question, session, session.context),
+                    threading.Thread(target=self.review, args=(question, session, context),
                                      daemon=True).start()
 
     def read_questions_locked(self):
@@ -343,7 +343,8 @@ class Meeting:
 
     def enqueue_locked(self, text):
         same = [question for question in self.questions.values() if plain(question.text) == plain(text)]
-        if any(question.status in ('queued', 'processing') for question in same):
+        # Una pregunta que ya espera su consulta o su botón «Consultar» no suma otra tarjeta al repetirse.
+        if any(question.status in ('queued', 'processing', 'held') for question in same):
             return
         self.last_text = text
         ready = bool(self.agent_locked())
@@ -356,17 +357,19 @@ class Meeting:
         # Una pregunta repetida muestra la respuesta que ya está en el historial, sin otra consulta.
         # Solo si salió de este mismo contexto: otra carpeta u otros permisos darían otra respuesta.
         # Un «sin evidencia» también vale, pero solo unos minutos: la respuesta puede aparecer después.
-        known = next((earlier for earlier in reversed(same) if getattr(earlier, 'context', None) == self.context
+        # El plazo corre desde la consulta real, no desde la última vez que se repitió la pregunta.
+        origin = self.context.public() if self.context else None
+        known = next((earlier for earlier in reversed(same) if origin and earlier.origin == origin
                       and (earlier.status == 'answered' or earlier.status == 'no_answer'
-                           and question.captured_at - (earlier.captured_at or 0) < NO_ANSWER_LASTS)), None)
+                           and question.captured_at - (earlier.checked or 0) < NO_ANSWER_LASTS)), None)
         if known:
             question.status, question.suggestion, question.agent = known.status, known.suggestion, known.agent
-            question.translation, question.context = known.translation, self.context
+            question.translation, question.origin, question.checked = known.translation, origin, known.checked
         elif held:
             pass
         elif ready:
             self.message = ''
-            self.pending.append((question, self.session))
+            self.pending.append((question, self.session, self.context))
         else:
             self.message = self.missing_locked()
         self.persist_locked()
@@ -382,8 +385,10 @@ class Meeting:
                 translation = redact(written)
             suggestion = shown(suggestion, context)
             if suggestion and context.translates:
-                # La tarjeta muestra la pregunta traducida y, debajo, la que se oyó.
-                suggestion = {**suggestion, 'original': question.text, 'lang': context.reply}
+                suggestion = {**suggestion, 'lang': context.reply}
+                # La tarjeta muestra la pregunta traducida y, debajo, la que se oyó, si de verdad cambió.
+                if plain(suggestion['question']) != plain(question.text):
+                    suggestion['original'] = question.text
             status = 'answered' if suggestion else 'no_answer'
         except (RuntimeError, OSError, subprocess.TimeoutExpired) as error:
             error_seen = error
@@ -397,7 +402,7 @@ class Meeting:
                 self.reviewing.discard(question.id)
                 session.spend(tokens)
                 if question.id in session.questions:
-                    question.context = context
+                    question.origin, question.checked = context.public(), time.time()
                     question.status = status
                     question.note = note
                     question.translation = translation

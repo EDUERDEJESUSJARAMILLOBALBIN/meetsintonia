@@ -1,7 +1,9 @@
 import hmac
 import json
+import secrets
 import subprocess
 import sys
+import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -55,15 +57,39 @@ def number(value):
         raise ValueError('Solicitud inválida.') from None
 
 
-NO_KEY = ('Abre el panel con el enlace que muestra Meet Sintonía al arrancar: lleva la clave de acceso de este '
-          'equipo y este navegador todavía no la tiene.')
+NO_KEY = ('Abre el panel con el enlace que muestra Meet Sintonía al arrancar: da a este navegador la clave de '
+          'acceso de este equipo, que todavía no tiene.')
+SPENT = ('Ese enlace ya se usó o es de un arranque anterior. Copia el enlace más reciente que muestra '
+         'Meet Sintonía en la terminal.')
 
 
-def serve(meeting, port, whisper, log_phrases=False, key=None):
-    return ThreadingHTTPServer(('127.0.0.1', port), handler_for(meeting, whisper, log_phrases, key))
+class Entry:
+    """Código de un solo uso que el enlace de arranque cambia por la clave de acceso.
+
+    La clave no viaja en el enlace: lo que queda en el historial del navegador es un código ya gastado.
+    """
+
+    def __init__(self, key, announce=None):
+        self.key = key
+        self.announce = announce
+        self.lock = threading.Lock()
+        self.code = secrets.token_urlsafe(32)
+
+    def redeem(self, code):
+        with self.lock:
+            if not isinstance(code, str) or not hmac.compare_digest(code.encode(), self.code.encode()):
+                raise ValueError(SPENT)
+            self.code = secrets.token_urlsafe(32)
+        if self.announce:
+            self.announce()  # Otro navegador necesita un enlace nuevo: el anterior ya no sirve.
+        return {'key': self.key}
 
 
-def handler_for(meeting, whisper, log_phrases=False, key=None):
+def serve(meeting, port, whisper, log_phrases=False, key=None, entry=None):
+    return ThreadingHTTPServer(('127.0.0.1', port), handler_for(meeting, whisper, log_phrases, key, entry))
+
+
+def handler_for(meeting, whisper, log_phrases=False, key=None, entry=None):
     class Handler(BaseHTTPRequestHandler):
         def setup(self):
             self.request.settimeout(8)
@@ -96,8 +122,6 @@ def handler_for(meeting, whisper, log_phrases=False, key=None):
         def has_key(self):
             """`Host` y `Origin` solo frenan a otras páginas: otro programa del equipo los falsifica, la clave no."""
             given = self.headers.get('X-Sintonia-Key') or ''
-            if not given and self.path.startswith('/api/export?'):  # Una descarga no puede llevar cabeceras.
-                given = parse_qs(urlsplit(self.path).query).get('key', [''])[0]
             return key is None or hmac.compare_digest(given.encode(), key.encode())
 
         def do_GET(self):
@@ -132,7 +156,7 @@ def handler_for(meeting, whisper, log_phrases=False, key=None):
             if not self.valid_host() or self.headers.get('Origin') != origin:
                 self.send_error(403)
                 return
-            if not self.has_key():
+            if self.path != '/api/enter' and not self.has_key():
                 self.json_reply({'error': NO_KEY}, 401)
                 return
             try:
@@ -144,7 +168,11 @@ def handler_for(meeting, whisper, log_phrases=False, key=None):
                 values = json.loads(self.rfile.read(count))
                 if not isinstance(values, dict):
                     raise ValueError('Solicitud inválida.')
-                if self.path == '/api/sessions':
+                if self.path == '/api/enter':
+                    if not entry:
+                        raise ValueError(SPENT)
+                    self.json_reply(entry.redeem(values.get('code')))
+                elif self.path == '/api/sessions':
                     self.json_reply(self.change_sessions(values))
                 elif self.path == '/api/questions':
                     action = values.get('action')

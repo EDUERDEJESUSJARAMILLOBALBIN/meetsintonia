@@ -1,4 +1,5 @@
 import os
+import tempfile
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -65,6 +66,9 @@ SYSTEM = tuple(Path(folder) for folder in (
     '/root', '/boot', '/proc', '/sys', '/dev', '/var/lib', '/var/log',
     os.environ.get('SystemRoot') or 'C:/Windows', os.environ.get('ProgramData') or 'C:/ProgramData',
     os.environ.get('ProgramFiles') or 'C:/Program Files', os.environ.get('ProgramFiles(x86)') or 'C:/Program Files (x86)'))
+# Donde se montan otros discos y donde viven los temporales de todos los programas: valen sus subcarpetas, no ellas.
+SHARED = tuple(Path(folder) for folder in (
+    '/Volumes', '/mnt', '/media', '/run/media', '/tmp', '/private/tmp', '/var/tmp', '/private/var/folders'))
 # Dentro de la carpeta personal: ajustes y llaves de cada sistema (además de las que empiezan por punto).
 PRIVATE = ('library', 'appdata')
 
@@ -86,6 +90,8 @@ def beyond_a_project(path, home):
     if identity(home) in chain:
         first = path.parts[-chain.index(identity(home))]
         return first.startswith('.') or first.lower() in PRIVATE
+    if chain[0] in [identity(folder) for folder in (*SHARED, Path(tempfile.gettempdir()))]:
+        return True
     # Una carpeta del sistema, lo que hay dentro de ella, o una que la contiene (`/private` contiene `/private/etc`).
     return any(identity(folder) in chain or chain[0] in [identity(parent) for parent in folder.parents]
                for folder in SYSTEM)

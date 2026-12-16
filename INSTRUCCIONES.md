@@ -37,7 +37,7 @@ cd meetsintonia
 python3 assistant.py --profile --open
 ```
 
-El panel queda en `http://127.0.0.1:8767/`. La primera vez ábrelo con el enlace completo que muestra Terminal: lleva la clave de acceso de tu equipo y Chrome la guarda. Si se abre en otro navegador, copia ese enlace en Chrome. Para cerrarlo, pulsa Ctrl+C en Terminal.
+El panel queda en `http://127.0.0.1:8767/`. La primera vez ábrelo con el enlace completo que muestra Terminal: da a Chrome la clave de acceso de tu equipo. Cada enlace sirve una sola vez; si se abrió en otro navegador, copia en Chrome el enlace nuevo que Terminal muestra debajo. Para cerrarlo, pulsa Ctrl+C en Terminal.
 
 También puedes hacer doble clic en `Abrir Meet Sintonía.command`. Si macOS lo bloquea por venir de un archivo descargado, usa el comando de Terminal.
 
@@ -58,7 +58,7 @@ Escuchar y transcribir no gasta tokens. Cada pregunta detectada sí es una consu
 ## Si algo falla
 
 - **«Whisper local todavía no está disponible»:** falta `whisper-cpp` o el archivo `ggml-small.bin` no está en `~/Library/Application Support/Sintonia/models/`.
-- **El panel pide el enlace con la clave:** ese navegador aún no la tiene. Copia en Chrome el enlace completo que muestra Terminal al arrancar.
+- **El panel pide el enlace de entrada:** ese navegador aún no tiene la clave. Copia en Chrome el enlace más reciente que muestra Terminal; si ya se usó, reinicia el panel para obtener otro.
 - **El puerto 8767 está ocupado:** abre el panel con otro puerto, por ejemplo `python3 assistant.py --profile --open --port 8770`.
 - **«Error de consulta» en todas las tarjetas:** el agente no tiene sesión iniciada o su versión es antigua. Pruébalo en Terminal dentro de la carpeta de contexto.
 - **No detecta las preguntas:** abre el panel con `--log-phrases` y mira en Terminal qué frases está transcribiendo.

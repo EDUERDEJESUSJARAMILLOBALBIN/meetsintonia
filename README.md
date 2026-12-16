@@ -15,16 +15,20 @@ Panel local que escucha una reunión, detecta las preguntas y las responde en se
 
 - **El audio no sale de tu equipo.** Se transcribe en local con Whisper o Parakeet; al agente solo llega el texto de la pregunta.
 - **Los agentes solo leen.** Cada consulta corre sin permiso para escribir, ejecutar comandos ni salir de la carpeta que elijas.
-- **Español e inglés.** El idioma se elige por sesión, o se detecta solo.
+- **Español e inglés.** El idioma de la reunión se elige por sesión, o se detecta solo; el de las respuestas se elige aparte.
 - **Sin instalar nada más.** Es Python de la biblioteca estándar y HTML, CSS y JavaScript sin compilar.
 
-<p align="center"><img src="docs/capturas/respuestas.png" alt="Tres preguntas detectadas con su respuesta, la fuente citada y los botones Profundizar y Copiar respuesta" width="700"></p>
+<p align="center"><img src="docs/capturas/respuestas.png" alt="Cuatro preguntas detectadas: tres con su respuesta, la fuente citada y los botones Profundizar y Copiar respuesta, y una sin evidencia" width="700"></p>
+
+Una reunión en inglés se puede leer en español, o al revés: la tarjeta muestra la pregunta traducida y, debajo, la original tal como se oyó.
+
+<p align="center"><img src="docs/capturas/idioma.png" alt="Dos preguntas de una reunión en inglés, traducidas al español con la original debajo" width="700"></p>
 
 Cómo protege tus datos y qué límites tiene está en [SECURITY.md](SECURITY.md).
 
 ## Abrir el panel
 
-Ejecuta `python3 assistant.py --profile --open` en una terminal desde esta carpeta (en Windows, `python assistant.py --profile --open` en PowerShell). El panel se abre en `http://127.0.0.1:8767/`. Úsalo en Chrome. La terminal muestra un enlace con la clave de acceso de tu equipo: la primera vez entra con ese enlace (`--open` lo hace por ti) y Chrome la guarda; no lo compartas.
+Ejecuta `python3 assistant.py --profile --open` en una terminal desde esta carpeta (en Windows, `python assistant.py --profile --open` en PowerShell). El panel se abre en `http://127.0.0.1:8767/`. Úsalo en Chrome. La terminal muestra un enlace de entrada: la primera vez entra con él (`--open` lo hace por ti) y Chrome guarda la clave de acceso de tu equipo. El enlace sirve una sola vez; al usarlo, la terminal muestra otro por si quieres entrar desde otro navegador.
 
 ### Sistemas
 
