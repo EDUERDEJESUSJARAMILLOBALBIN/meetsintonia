@@ -348,6 +348,16 @@ class SintoniaTest(unittest.TestCase):
         self.assertEqual(system.find_program('codex', 'windows', which, [self.root]), str(self.root / 'codex.exe'))
         self.assertEqual(asked, ['codex.exe', 'codex.exe'])
         self.assertIsNone(system.find_program('codex', 'linux', which, [self.root]))
+        # La clave de acceso se crea una vez, solo para el usuario, y es la misma al reiniciar.
+        key = system.access_key(self.root / 'datos')
+        self.assertGreaterEqual(len(key), 32)
+        self.assertEqual(system.access_key(self.root / 'datos'), key)
+        if system.NAME != 'windows':
+            self.assertEqual((self.root / 'datos/access-key').stat().st_mode & 0o777, 0o600)
+
+        # Un programa hallado en la carpeta desde la que se abrió el panel no vale: Windows busca ahí primero.
+        self.assertIsNone(system.find_program('codex', 'windows', lambda file: f'.\\{file}', []))
+        self.assertEqual(system.find_program('codex', 'linux', lambda file: str(self.root / file), []), str(self.root / 'codex'))
 
         script = self.root / 'abrir.sh'
         self.assertEqual(system.terminal_command(script, 'macos'), ['/usr/bin/open', str(script)])
@@ -422,6 +432,39 @@ class SintoniaTest(unittest.TestCase):
                 with self.assertRaises(HTTPError) as refused:
                     urlopen(attempt)
                 self.assertEqual(refused.exception.code, 403)
+                # La página de error también prohíbe incrustarla.
+                self.assertIn("frame-ancestors 'none'", refused.exception.headers['Content-Security-Policy'])
+
+    def test_asks_other_programs_of_the_computer_for_the_access_key(self):
+        meeting = self.meeting(Claude('claude'))
+        with serve(meeting, 0, Whisper(), key='clave-de-este-equipo') as server:
+            self.serving(server)
+            self.addCleanup(server.shutdown)
+            host = f'127.0.0.1:{server.server_port}'
+            origin = {'Content-Type': 'application/json', 'Origin': f'http://{host}'}
+            body = json.dumps({'action': 'create', 'name': 'Ajena'}).encode()
+            # Otro programa falsifica `Origin`, pero no conoce la clave: ni lee ni cambia nada.
+            for attempt in (Request(f'http://{host}/api/status'),
+                            Request(f'http://{host}/api/status', headers={'X-Sintonia-Key': 'otra'}),
+                            Request(f'http://{host}/api/export?session={meeting.session.id}'),
+                            Request(f'http://{host}/api/export?session={meeting.session.id}&key=otra'),
+                            Request(f'http://{host}/api/status?key=clave-de-este-equipo'),
+                            Request(f'http://{host}/api/sessions', body, origin)):
+                with self.assertRaises(HTTPError) as refused:
+                    urlopen(attempt)
+                self.assertEqual(refused.exception.code, 401)
+                self.assertIn('enlace', json.load(refused.exception)['error'])
+            self.assertEqual(len(meeting.snapshot()['sessions']), 1)
+
+            with urlopen(f'http://{host}/') as page:  # La página no lleva datos: se sirve sin clave.
+                self.assertEqual(page.status, 200)
+            known = {'X-Sintonia-Key': 'clave-de-este-equipo'}
+            with urlopen(Request(f'http://{host}/api/status', headers=known)) as response:
+                self.assertEqual(len(json.load(response)['sessions']), 1)
+            with urlopen(f'http://{host}/api/export?session={meeting.session.id}&key=clave-de-este-equipo') as response:
+                self.assertEqual(response.headers.get_content_type(), 'text/markdown')
+            with urlopen(Request(f'http://{host}/api/sessions', body, {**origin, **known})) as response:
+                self.assertEqual(len(json.load(response)['sessions']), 2)
 
     def test_recognizes_an_agent_installed_while_the_panel_is_open(self):
         installed = {}

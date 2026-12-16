@@ -1,6 +1,7 @@
 """Lo que cambia entre macOS, Linux y Windows: dónde viven los datos y cómo se abre lo que el panel no dibuja."""
 import os
 import platform
+import secrets
 import shutil
 import subprocess
 import sys
@@ -123,3 +124,24 @@ def open_terminal(target, workspace=None, name=NAME):
         # Varios emuladores no vuelven hasta que se cierra la ventana: se dejan en su propia sesión.
         subprocess.Popen(terminal_command(target, name), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                          stderr=subprocess.DEVNULL, start_new_session=True)
+
+
+def access_key(folder=None):
+    """Clave que el panel pide en cada llamada: la crea una vez y la guarda solo para tu usuario.
+
+    Es siempre la misma para que el navegador que ya la tiene siga entrando después de reiniciar el panel.
+    """
+    folder = SUPPORT if folder is None else folder
+    file = folder / 'access-key'
+    try:
+        key = file.read_text().strip()
+        if len(key) >= 32:
+            return key
+    except OSError:
+        pass
+    key = secrets.token_urlsafe(32)
+    folder.mkdir(parents=True, exist_ok=True)
+    with open(os.open(file, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), 'w') as handle:
+        handle.write(key)
+    file.chmod(0o600)
+    return key

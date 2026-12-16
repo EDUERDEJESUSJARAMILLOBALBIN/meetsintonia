@@ -1,3 +1,4 @@
+import hmac
 import json
 import subprocess
 import sys
@@ -54,11 +55,15 @@ def number(value):
         raise ValueError('Solicitud inválida.') from None
 
 
-def serve(meeting, port, whisper, log_phrases=False):
-    return ThreadingHTTPServer(('127.0.0.1', port), handler_for(meeting, whisper, log_phrases))
+NO_KEY = ('Abre el panel con el enlace que muestra Meet Sintonía al arrancar: lleva la clave de acceso de este '
+          'equipo y este navegador todavía no la tiene.')
 
 
-def handler_for(meeting, whisper, log_phrases=False):
+def serve(meeting, port, whisper, log_phrases=False, key=None):
+    return ThreadingHTTPServer(('127.0.0.1', port), handler_for(meeting, whisper, log_phrases, key))
+
+
+def handler_for(meeting, whisper, log_phrases=False, key=None):
     class Handler(BaseHTTPRequestHandler):
         def setup(self):
             self.request.settimeout(8)
@@ -82,14 +87,26 @@ def handler_for(meeting, whisper, log_phrases=False):
         def json_reply(self, value, status=200):
             self.reply(json.dumps(value).encode(), 'application/json', status)
 
+        def send_error(self, code, message=None, explain=None):
+            self.reply(b'', 'text/plain', code)
+
         def valid_host(self):
             return self.headers.get('Host') == f'127.0.0.1:{self.server.server_port}'
+
+        def has_key(self):
+            """`Host` y `Origin` solo frenan a otras páginas: otro programa del equipo los falsifica, la clave no."""
+            given = self.headers.get('X-Sintonia-Key') or ''
+            if not given and self.path.startswith('/api/export?'):  # Una descarga no puede llevar cabeceras.
+                given = parse_qs(urlsplit(self.path).query).get('key', [''])[0]
+            return key is None or hmac.compare_digest(given.encode(), key.encode())
 
         def do_GET(self):
             # Otra página no puede pedir datos del panel ni forzar una descarga: el navegador declara el origen.
             foreign = self.headers.get('Sec-Fetch-Site') not in (None, 'same-origin', 'none')
             if not self.valid_host() or (foreign and self.path.startswith('/api/')):
                 self.send_error(403)
+            elif self.path.startswith('/api/') and not self.has_key():
+                self.json_reply({'error': NO_KEY}, 401)
             elif self.path in ASSETS:
                 name, kind = ASSETS[self.path]
                 self.reply((ROOT / name).read_bytes(), kind)
@@ -114,6 +131,9 @@ def handler_for(meeting, whisper, log_phrases=False):
             origin = f'http://127.0.0.1:{self.server.server_port}'
             if not self.valid_host() or self.headers.get('Origin') != origin:
                 self.send_error(403)
+                return
+            if not self.has_key():
+                self.json_reply({'error': NO_KEY}, 401)
                 return
             try:
                 count = number(self.headers.get('Content-Length', '0'))

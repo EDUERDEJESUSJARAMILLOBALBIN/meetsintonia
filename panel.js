@@ -39,12 +39,27 @@ function write(id, value) {
   if (element.textContent !== value) element.textContent = value;
 }
 
+// La clave de acceso llega una vez, en el enlace que muestra el panel al arrancar, y se queda en este navegador.
+const accessKey = (() => {
+  try {
+    const arrived = new URLSearchParams(location.hash.slice(1)).get('key');
+    if (arrived) {
+      localStorage.setItem('sintonia-key', arrived);
+      history.replaceState(null, '', location.pathname);
+    }
+    return localStorage.getItem('sintonia-key') || '';
+  } catch {
+    return '';
+  }
+})();
+let needsKey = '';
+
 let build = null;
 async function api(path, body) {
-  const options = { cache: 'no-store' };
+  const options = { cache: 'no-store', headers: { 'X-Sintonia-Key': accessKey } };
   if (body !== undefined) {
     options.method = 'POST';
-    options.headers = { 'Content-Type': 'application/json' };
+    options.headers['Content-Type'] = 'application/json';
     options.body = JSON.stringify(body);
   }
   const response = await fetch(path, options);
@@ -54,6 +69,7 @@ async function api(path, body) {
   } catch {
     throw new Error('El panel local no reconoció la acción. Cierra Meet Sintonía y vuelve a abrirla para cargar la versión actual.');
   }
+  needsKey = response.status === 401 ? result.error : '';
   if (!response.ok) throw new Error(result.error || 'El proceso local no está disponible.');
   return result;
 }
@@ -78,7 +94,7 @@ function sessionRow({ id, name, questions, agent, folder, sources, tokens }, lis
     spent.title = `${wholeNumber.format(total)} tokens en esta sesión. ${tokenDetail(tokens)}`;
   }
   const summary = item.querySelector('.export');
-  summary.href = `/api/export?session=${encodeURIComponent(id)}`;
+  summary.href = `/api/export?session=${encodeURIComponent(id)}&key=${encodeURIComponent(accessKey)}`;
   summary.hidden = !questions;
   item.querySelector('[data-tool="delete"]').disabled = listening;
   row.hidden = item.querySelector('.session-tools').hidden = Boolean(mode);
@@ -145,7 +161,7 @@ const mic = new LocalMicrophone(micStatus, (text) => {
 }, async (audio, signal) => {
   const response = await fetch('/api/audio', {
     method: 'POST', signal,
-    headers: { 'Content-Type': 'audio/wav', 'X-Sintonia-Generation': String(micGeneration) },
+    headers: { 'Content-Type': 'audio/wav', 'X-Sintonia-Generation': String(micGeneration), 'X-Sintonia-Key': accessKey },
     body: audio
   });
   const result = await response.json();
@@ -293,9 +309,9 @@ function render() {
   write('elapsed', `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`);
 
   renderSessions(!connected || active || busy, active);
-  write('notice', !connected
+  write('notice', needsKey || (!connected
     ? 'El selector de carpetas y el micrófono están en el panel local.'
-    : 'Cada sesión guarda su carpeta, su agente y sus preguntas. La conversación vinculada es opcional.');
+    : 'Cada sesión guarda su carpeta, su agente y sus preguntas. La conversación vinculada es opcional.'));
 
   const count = (wanted) => questions.filter(({ status }) => status === wanted).length;
   const work = [[count('processing'), 'consultando'], [count('queued'), 'en cola']]
@@ -375,6 +391,7 @@ async function refresh() {
     }
     render();
   } catch {
+    if (needsKey) write('notice', needsKey);
     if (connected && snapshotRevision === revision) {
       connected = false;
       if (micGeneration !== null) {
@@ -607,7 +624,11 @@ window.addEventListener('pagehide', () => {
     const shouldStop = micGeneration !== null;
     micGeneration = null;
     mic.stop();
-    if (shouldStop) navigator.sendBeacon('/api/listen', new Blob(['{"action":"stop"}'], { type: 'application/json' }));
+    // `keepalive` deja terminar la llamada aunque la página se cierre; un `sendBeacon` no puede llevar la clave.
+    if (shouldStop) {
+      fetch('/api/listen', { method: 'POST', keepalive: true, body: '{"action":"stop"}',
+        headers: { 'Content-Type': 'application/json', 'X-Sintonia-Key': accessKey } });
+    }
   }
 });
 

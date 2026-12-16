@@ -11,7 +11,7 @@ from sintonia.copilot import Copilot
 from sintonia.meeting import Meeting
 from sintonia.opencode import OpenCode
 from sintonia.sessions import Session, SessionStore
-from sintonia.system import find_program, open_url
+from sintonia.system import access_key, find_program, open_url
 from sintonia.server import serve
 from sintonia.transcriber import Transcriber
 
@@ -95,9 +95,12 @@ def main():
     meeting.message = initial_message
     try:
         custom = options.whisper_model.expanduser() if options.whisper_model else None
-        with serve(meeting, options.port, Transcriber.local(custom), options.log_phrases) as server:
-            url = f'http://127.0.0.1:{server.server_port}'
-            print(f'Meet Sintonía disponible en {url}. Pulsa Ctrl+C para cerrar.', flush=True)
+        key = access_key()
+        with serve(meeting, options.port, Transcriber.local(custom), options.log_phrases, key) as server:
+            # La clave va tras `#`: el navegador la guarda y no la envía en la dirección ni queda en el historial.
+            url = f'http://127.0.0.1:{server.server_port}/#key={key}'
+            print(f'Meet Sintonía disponible en {url}\nEl enlace lleva la clave de acceso de este equipo: ábrelo una '
+                  'vez en tu navegador y no lo compartas. Pulsa Ctrl+C para cerrar.', flush=True)
             if options.open:
                 open_url(url)
             server.serve_forever()

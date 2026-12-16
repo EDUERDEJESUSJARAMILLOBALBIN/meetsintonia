@@ -24,7 +24,7 @@ Cómo protege tus datos y qué límites tiene está en [SECURITY.md](SECURITY.md
 
 ## Abrir el panel
 
-Ejecuta `python3 assistant.py --profile --open` en una terminal desde esta carpeta (en Windows, `python assistant.py --profile --open` en PowerShell). El panel se abre en `http://127.0.0.1:8767/`. Úsalo en Chrome.
+Ejecuta `python3 assistant.py --profile --open` en una terminal desde esta carpeta (en Windows, `python assistant.py --profile --open` en PowerShell). El panel se abre en `http://127.0.0.1:8767/`. Úsalo en Chrome. La terminal muestra un enlace con la clave de acceso de tu equipo: la primera vez entra con ese enlace (`--open` lo hace por ti) y Chrome la guarda; no lo compartas.
 
 ### Sistemas
 
