@@ -10,6 +10,8 @@ from pathlib import Path
 
 NAME = 'windows' if sys.platform == 'win32' else 'macos' if sys.platform == 'darwin' else 'linux'
 ARCH = 'arm64' if platform.machine().lower() in ('arm64', 'aarch64') else 'x64'
+# Con ruta completa: por su nombre, Windows lo buscaría antes en la carpeta desde la que se abrió el panel.
+POWERSHELL = str(Path(os.environ.get('SystemRoot') or 'C:/Windows') / 'System32/WindowsPowerShell/v1.0/powershell.exe')
 PROMPT = 'Selecciona la carpeta de contexto de Meet Sintonía'
 
 
@@ -48,7 +50,8 @@ def find_program(program, name=NAME, which=shutil.which, folders=None):
     """
     file = f'{program}.exe' if name == 'windows' else program
     found = which(file)
-    if found:
+    # En Windows la búsqueda empieza por la carpeta desde la que se abrió el panel: ahí puede haber un programa ajeno.
+    if found and os.path.isabs(found):
         return found
     folders = install_folders(name) if folders is None else folders
     return next((str(folder / file) for folder in folders if (folder / file).is_file()), None)
@@ -78,7 +81,7 @@ def choose_folder(name=NAME, run=subprocess.run, which=shutil.which):
                   '$dialog = New-Object System.Windows.Forms.FolderBrowserDialog; '
                   f"$dialog.Description = '{PROMPT}'; "
                   "if ($dialog.ShowDialog() -eq 'OK') { $dialog.SelectedPath }")
-        return run(['powershell', '-NoProfile', '-STA', '-Command', script], capture_output=True, text=True,
+        return run([POWERSHELL, '-NoProfile', '-STA', '-Command', script], capture_output=True, text=True,
                    encoding='utf-8', timeout=120, check=True).stdout.strip()
     for program, arguments in (('zenity', ['--file-selection', '--directory', f'--title={PROMPT}']),
                                ('kdialog', ['--getexistingdirectory', str(Path.home()), '--title', PROMPT])):

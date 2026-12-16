@@ -23,7 +23,9 @@ class Claude:
 
     def interactive(self, context):
         """Comando que abre una conversación para seguir una pregunta; el mensaje inicial va al final."""
-        command = [self.executable]
+        # El primer mensaje trae texto de la reunión: la conversación pide aprobación para cada acción, aunque la
+        # configuración de la persona las apruebe solas. Dentro de la conversación se puede cambiar.
+        command = [self.executable, '--permission-mode', 'default']
         if context.session:
             command.extend(['--resume', context.session, '--fork-session'])
         if self.model:

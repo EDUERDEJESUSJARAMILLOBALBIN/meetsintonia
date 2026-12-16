@@ -11,19 +11,32 @@ SEARCH_FIRST = ('Antes de indicar show=false ejecuta al menos una búsqueda en l
                 'palabras de la pregunta y sus traducciones, y lee el archivo más relacionado.')
 
 
-def permissions(context):
+# Fuera de la carpeta personal también hay archivos ajenos al proyecto: temporales, otros discos y lo compartido
+# entre cuentas. Negar el disco entero no sirve: Codex necesita leer los programas del sistema para buscar.
+SHARED = ('/tmp', '/private/tmp', '/var/tmp', '/Volumes', '/Users/Shared', '/mnt', '/media', '/run/media')
+
+
+def outside():
+    """Carpetas de este equipo que una consulta no lee, salvo la parte que sea la carpeta de contexto."""
+    folders = [Path.home(), Path(tempfile.gettempdir()).resolve(), *(Path(folder) for folder in SHARED)]
+    return list(dict.fromkeys(folder for folder in folders if folder.is_dir()))
+
+
+def permissions(context, denied=None):
     """Perfil de permisos de Codex para una consulta, en TOML: solo lectura y solo la carpeta de contexto.
 
     El modo `read-only` de Codex impide escribir, pero deja leer todo el disco. Este perfil niega además la
-    carpeta personal salvo la de contexto y, sin el permiso de la sesión, los archivos de secretos.
+    carpeta personal y las demás de `outside`, salvo la de contexto, y sin el permiso de la sesión, los archivos
+    de secretos.
     """
-    home, folder = Path.home(), Path(context.workspace)
+    folder = Path(context.workspace)
     inside = {'"."': '"read"'}
     if 'secrets' not in context.allow:
         inside.update({json.dumps(pattern): '"deny"' for pattern in SECRET_FILES})
     rules = {'":workspace_roots"': '{' + ', '.join(f'{key}={value}' for key, value in inside.items()) + '}'}
-    if folder != home and folder not in home.parents:  # Con «Carpeta amplia» la carpeta personal es el contexto.
-        rules = {json.dumps(str(home)): '"deny"', **rules}
+    # Una carpeta que es el contexto o está dentro de él no se niega: con «Carpeta amplia» puede ser la personal.
+    apart = [place for place in (outside() if denied is None else denied) if folder != place and folder not in place.parents]
+    rules = {**{json.dumps(str(place)): '"deny"' for place in apart}, **rules}
     return '{extends=":read-only", filesystem={' + ', '.join(f'{key}={value}' for key, value in rules.items()) + '}}'
 
 
@@ -40,6 +53,9 @@ class Codex:
         command = [self.executable]
         if context.session:
             command.extend(['fork', context.session])
+        # El primer mensaje trae texto de la reunión: la conversación empieza en solo lectura y pide aprobación
+        # para lo demás, aunque la configuración de la persona diga otra cosa. Dentro de ella se puede cambiar.
+        command.extend(['-s', 'read-only', '-a', 'on-request'])
         if self.model:
             command.extend(['-m', self.model])
         return command

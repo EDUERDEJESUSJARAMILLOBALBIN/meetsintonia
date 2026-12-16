@@ -10,10 +10,22 @@ from .answer import AS_JSON, INSTRUCTIONS, TIMEOUT, AgentError, NeedsPermission,
 
 # OpenCode edita, ejecuta comandos y lee fuera de la carpeta si nada se lo impide, y solo acepta reglas desde
 # archivos de configuración. Cada consulta usa una copia temporal de la configuración global con estas reglas
-# añadidas; la del usuario no cambia. Las políticas globales ganan a la configuración de la carpeta de contexto.
+# añadidas; la del usuario no cambia.
 DENIED = ('edit', 'shell', 'webfetch', 'websearch', 'subagent', 'skill', 'generate_image', 'external_directory',
           'execute', 'question')
 CONFIG = Path.home() / '.config/opencode'
+# La carpeta de contexto puede traer su propio `opencode.json` y complementos en `.opencode/`, que OpenCode
+# ejecutaría al arrancar, antes de aplicar ninguna regla. Una consulta no carga nada de la carpeta.
+WITHOUT_PROJECT_SETTINGS = {'OPENCODE_DISABLE_PROJECT_CONFIG': '1'}
+# Variables que sustituirían la configuración de solo lectura por otra.
+OVERRIDES = ('OPENCODE_CONFIG', 'OPENCODE_CONFIG_CONTENT', 'OPENCODE_CONFIG_DIR')
+
+
+def environment(home, inherited=None):
+    """Entorno de una consulta: la configuración de solo lectura de `home` y nada de la carpeta de contexto."""
+    inherited = os.environ if inherited is None else inherited
+    kept = {name: value for name, value in inherited.items() if name.upper() not in OVERRIDES}
+    return {**kept, 'XDG_CONFIG_HOME': home, **WITHOUT_PROJECT_SETTINGS}
 
 
 def read_only(settings):
@@ -69,7 +81,7 @@ class OpenCode:
                 command.extend(['--model', self.model])
             command.append(f'{INSTRUCTIONS}\n{AS_JSON}\n\n{request_for(context, question)}')
             run = subprocess.run(command, stdin=subprocess.DEVNULL, text=True, capture_output=True,
-                                 cwd=context.workspace, timeout=TIMEOUT, env={**os.environ, 'XDG_CONFIG_HOME': home})
+                                 cwd=context.workspace, timeout=TIMEOUT, env=environment(home))
         text, tokens = read_events(run.stdout)
         try:
             if run.returncode:

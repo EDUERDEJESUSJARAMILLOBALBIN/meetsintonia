@@ -82,6 +82,12 @@ class Capture:
 
     @staticmethod
     def watch(action=None):
+        # Sin privilegios, `lsof` solo ve los programas de tu usuario: si no ve quién escucha en ese puerto, lo
+        # ocupa otra cuenta del equipo y la clave de Meeting Transcriber no se le envía.
+        mine = subprocess.run(['/usr/sbin/lsof', '-nP', '-iTCP:9876', '-sTCP:LISTEN', '-Fp'], capture_output=True,
+                              text=True, timeout=4)
+        if not mine.stdout.strip():
+            raise OSError('Meeting Transcriber no está escuchando con tu usuario.')
         token = (TRANSCRIBER / '.rpc-token').read_text().strip()
         data = json.dumps({'action': action}).encode() if action else None
         request = Request('http://127.0.0.1:9876/v1/watch', data, {

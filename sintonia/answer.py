@@ -56,16 +56,20 @@ SECRET_FILES = ('**/.env', '**/.env.*', '**/*.pem', '**/*.key', '**/*.p12', '**/
 SECRET = re.compile(
     r'-----BEGIN [A-Z ]*PRIVATE KEY(?: BLOCK)?-----.*?(?:-----END [A-Z ]*PRIVATE KEY(?: BLOCK)?-----|$)'
     r'|\b(?:sk|pk|rk)-(?:ant-|proj-|live_|test_)?[A-Za-z0-9_-]{20,}'
+    r'|\b(?:sk|pk|rk)_(?:live|test)_[A-Za-z0-9]{10,}|\bwhsec_[A-Za-z0-9]{16,}'
+    r'|\bglpat-[A-Za-z0-9_-]{20,}|\bnpm_[A-Za-z0-9]{30,}|\bSG\.[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{16,}'
+    r'|\bhooks\.slack\.com/services/[A-Za-z0-9/]+'
     r'|\bgh[pousr]_[A-Za-z0-9]{30,}|\bgithub_pat_[A-Za-z0-9_]{30,}'
     r'|\bxox[abprs]-[A-Za-z0-9-]{10,}|\bAKIA[0-9A-Z]{16}\b|\bAIza[0-9A-Za-z_-]{30,}'
     r'|\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{5,}'
-    r'|(?<=\bBearer )[A-Za-z0-9._~+/-]{16,}=*'
+    r'|(?<=\b[Bb]earer )[A-Za-z0-9._~+/-]{16,}=*|(?<=\b[Bb]asic )[A-Za-z0-9+/]{12,}=*'
     r'|\b[A-Za-z][A-Za-z0-9+.-]*://[^\s:/@]+:[^\s@/]{3,}@',
     re.DOTALL)
 # Un nombre de secreto, su separador (también entre comillas, como en JSON) y el valor.
 NAMED = re.compile(
     r'(?i)\b([A-Z0-9_.-]*(?:secret|token|passw(?:or)?d|contrase[nñ]a|api[_-]?key|apikey|private[_-]?key|access[_-]?key|'
-    r'client[_-]?secret|credential|clave)[A-Z0-9_.-]*)'
+    r'client[_-]?secret|credential|clave)[A-Z0-9_.-]*'
+    r'|(?:[A-Z0-9.-]+_)?(?:pass|pwd)(?:_[A-Z0-9.-]+)?|[A-Z0-9.-]+_(?:auth|key))'
     r"""([`'"]?\s*(?:=|:|\bes\b|\bis\b|→)\s*[`'"]?)([^\s`'",;]{6,})""")
 SPOKEN = re.compile(r'\b(?:es|is)\b', re.IGNORECASE)
 # "tokens.py:120-135" y "max_tokens = 100000" son una cita y un número, no una credencial.

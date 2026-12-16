@@ -16,13 +16,13 @@ from urllib.request import Request, urlopen
 from sintonia.answer import AgentError, NeedsPermission, Reply, redact, request_for, shown, spent
 from sintonia.antigravity import Antigravity
 from sintonia.claude import Claude
-from sintonia.codex import Codex
-from sintonia.context import LINK_CHECKS, Context, escaping_link
+from sintonia.codex import Codex, permissions
+from sintonia.context import LINK_CHECKS, Context, beyond_a_project, escaping_link
 from sintonia.copilot import Copilot
 from sintonia.export import filename, markdown
 from sintonia.followup import launch, opening_message
 from sintonia.meeting import Meeting
-from sintonia.opencode import OpenCode, prepare
+from sintonia.opencode import OpenCode, environment, prepare
 from sintonia.parakeet import FILES, Parakeet
 from sintonia.questions import QuestionFragments, extract_questions, lacks_a_subject
 from sintonia.server import serve
@@ -139,6 +139,12 @@ class SintoniaTest(unittest.TestCase):
             self.assertTrue(profile.startswith('permissions.sintonia={extends=":read-only"'))
             self.assertIn(f'{json.dumps(str(Path.home()))}="deny"', profile)
             self.assertIn('"**/.env"="deny"', profile)
+            # Tampoco lee temporales ni discos ajenos, salvo la parte que sea la carpeta de contexto o la contenga.
+            context = Context.from_values(self.root, agent='codex')
+            places = [context.workspace.parent / 'otro-disco', context.workspace, context.workspace.parent]
+            self.assertIn(f'{json.dumps(str(places[0]))}="deny"', permissions(context, places))
+            self.assertNotIn(json.dumps(str(places[1])), permissions(context, places[1:]))
+            self.assertIn(f'{json.dumps(str(places[2]))}="deny"', permissions(context, places))
             Codex('codex').ask(Context.from_values(self.root, agent='codex', allow=['secrets']), '¿Qué cubre la flag?')
             self.assertNotIn('.env', ' '.join(run.call_args.args[0]))
             self.assertNotIn('fork', command)
@@ -257,9 +263,9 @@ class SintoniaTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             meeting.follow_up(999)
         linked = Context.from_values(self.root, 'arquitectura')
-        self.assertEqual(Claude('claude').interactive(linked), ['claude', '--resume', 'arquitectura', '--fork-session'])
-        self.assertEqual(Codex('codex').interactive(linked), ['codex', 'fork', 'arquitectura'])
-        self.assertEqual(agent.interactive(context), ['claude'])
+        self.assertEqual(Claude('claude').interactive(linked), ['claude', '--permission-mode', 'default', '--resume', 'arquitectura', '--fork-session'])
+        self.assertEqual(Codex('codex').interactive(linked), ['codex', 'fork', 'arquitectura', '-s', 'read-only', '-a', 'on-request'])
+        self.assertEqual(agent.interactive(context), ['claude', '--permission-mode', 'default'])
 
         # El agente de prueba guarda sus argumentos y su carpeta: así se comprueba el guion real.
         fake = self.root / 'agente falso.py'
@@ -513,6 +519,9 @@ class SintoniaTest(unittest.TestCase):
             self.assertIn({'action': 'tool.use', 'resource': f'{action}:*', 'effect': 'deny'}, settings['policies'])
         self.assertTrue((home / 'opencode/agents').is_symlink())
         self.assertEqual(json.loads((source / 'opencode.json').read_text())['permissions'][0]['effect'], 'allow')
+        # La carpeta de contexto no aporta configuración ni complementos, y nada heredado sustituye las reglas.
+        self.assertEqual(environment('casa', {'PATH': '/bin', 'OPENCODE_CONFIG': 'otra.json', 'OPENCODE_CONFIG_CONTENT': '{}'}),
+                         {'PATH': '/bin', 'XDG_CONFIG_HOME': 'casa', 'OPENCODE_DISABLE_PROJECT_CONFIG': '1'})
 
         output = {'show': True, 'question': '¿Y la ruta?', 'answer': 'Corre a las 06:00.', 'source': 'jobs.py:4', 'excerpt': ''}
         step = {'type': 'step_finish', 'part': {'tokens': {'input': 500, 'output': 30, 'reasoning': 10, 'cache': {'read': 4000, 'write': 0}}}}
@@ -943,6 +952,16 @@ class SintoniaTest(unittest.TestCase):
         for text, expected in (('"password": "hunter2abc"', '"password": "[oculto]"'),
                                ("{'api_key': 'abc123def456ghi'}", "{'api_key': '[oculto]'}"),
                                ('Authorization: Bearer abcdef1234567890abcd', 'Authorization: Bearer [oculto]'),
+                               ('authorization: bearer abcdef1234567890abcd', 'authorization: bearer [oculto]'),
+                               ('Authorization: Basic dXN1YXJpbzpjbGF2ZQ==', 'Authorization: Basic [oculto]'),
+                               ('DB_PASS=Sup3rSecreta99', 'DB_PASS=[oculto]'),
+                               ('pwd = "Xk92mfLq0aZ"', 'pwd = "[oculto]"'),
+                               ('STRIPE_KEY=sk_live_51HxAbCdEfGhIjKl', 'STRIPE_KEY=[oculto]'),
+                               ('usa sk_test_51HxAbCdEfGhIjKl aquí', 'usa [oculto] aquí'),
+                               ('glpat-AbCdEfGhIjKlMnOpQrSt', '[oculto]'),
+                               ('https://hooks.slack.com/services/T000/B000/XXXXXXXX', 'https://[oculto]'),
+                               ('La llave de caché: usuario42', 'La llave de caché: usuario42'),
+                               ('primary key: user_id2', 'primary key: user_id2'),
                                ('sintonia/tokens.py:120-135', 'sintonia/tokens.py:120-135'),
                                ('max_tokens = 100000', 'max_tokens = 100000'),
                                ('La clave es sincronizacion_nocturna_job', 'La clave es sincronizacion_nocturna_job')):
@@ -971,6 +990,17 @@ class SintoniaTest(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, 'Carpeta amplia'):
                     Context.from_values(folder)
             self.assertEqual(Context.from_values(home / 'codigo').name, 'codigo')
+            # Una carpeta que contiene a una del sistema también es amplia: `/private` contiene `/private/etc`.
+            disk = self.root / 'disco'
+            with patch('sintonia.context.SYSTEM', (disk / 'sistema/ajustes',)):
+                (disk / 'sistema/ajustes/red').mkdir(parents=True)
+                self.assertEqual([beyond_a_project(disk / folder, home) for folder in
+                                  ('sistema', 'sistema/ajustes', 'sistema/ajustes/red', 'sistema/ajustes/nueva', 'otra')],
+                                 [True, True, True, True, False])
+            shouted = Path(str(home / 'Library').upper())
+            if shouted.is_dir():  # macOS y Windows no distinguen mayúsculas: `~/LIBRARY` es la misma carpeta.
+                with self.assertRaisesRegex(ValueError, 'Carpeta amplia'):
+                    Context.from_values(shouted)
         project = self.root / 'proyecto'
         project.mkdir()
         self.assertIsNone(escaping_link(project.resolve()))

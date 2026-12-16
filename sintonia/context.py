@@ -69,14 +69,26 @@ SYSTEM = tuple(Path(folder) for folder in (
 PRIVATE = ('library', 'appdata')
 
 
+def identity(folder):
+    """Lo que distingue a una carpeta en el disco, se escriba como se escriba (`/USERS` es `/Users` en macOS)."""
+    try:
+        found = os.stat(folder)
+    except OSError:
+        return folder
+    return found.st_dev, found.st_ino
+
+
 def beyond_a_project(path, home):
     """La carpeta personal completa, el disco, y las carpetas de ajustes y llaves (~/.ssh, ~/Library, /etc)."""
-    if path == home or path in home.parents or path == Path(path.anchor):
+    chain = [identity(folder) for folder in (path, *path.parents)]
+    if path == Path(path.anchor) or chain[0] in [identity(folder) for folder in (home, *home.parents)]:
         return True
-    if home in path.parents:
-        first = path.relative_to(home).parts[0]
+    if identity(home) in chain:
+        first = path.parts[-chain.index(identity(home))]
         return first.startswith('.') or first.lower() in PRIVATE
-    return any(path == folder or folder in path.parents for folder in SYSTEM)
+    # Una carpeta del sistema, lo que hay dentro de ella, o una que la contiene (`/private` contiene `/private/etc`).
+    return any(identity(folder) in chain or chain[0] in [identity(parent) for parent in folder.parents]
+               for folder in SYSTEM)
 
 
 @dataclass(frozen=True)
