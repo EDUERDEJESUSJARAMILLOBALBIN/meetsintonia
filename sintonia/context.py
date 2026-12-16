@@ -1,9 +1,10 @@
 import os
-import subprocess
 import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional
+
+from .system import SUPPORT, choose_folder  # noqa: F401 (el servidor lo importa desde aquí)
 
 
 AGENTS = ('claude', 'codex', 'antigravity', 'copilot', 'opencode')
@@ -14,7 +15,7 @@ LANGUAGES = ('es', 'en', 'auto')
 # De dónde saca el agente la respuesta: solo la carpeta, la carpeta y búsquedas web, o solo la web.
 SOURCES = ('folder', 'both', 'web')
 # Sin carpeta de contexto el agente trabaja en una carpeta vacía: no hay archivos que pueda leer.
-EMPTY = Path.home() / 'Library/Application Support/Sintonia/web'
+EMPTY = SUPPORT / 'web'
 
 # Permisos que la persona concede por sesión. Apagados por defecto: el panel avisa cuál hace falta en vez de
 # bloquear sin salida.
@@ -44,10 +45,11 @@ def escaping_link(workspace, ttl=None):
             continue
         for entry in entries:
             seen += 1
-            if entry.is_symlink():
+            # En Windows una unión de directorios («junction») lleva fuera igual que un enlace simbólico.
+            if entry.is_symlink() or getattr(entry, 'is_junction', bool)():
                 target = os.path.realpath(entry.path)
                 if target != root and not target.startswith(root + os.sep):
-                    found = os.path.relpath(entry.path, workspace)
+                    found = os.path.relpath(entry.path, workspace).replace(os.sep, '/')
                     break
             elif entry.is_dir(follow_symlinks=False):
                 pending.append(entry.path)
@@ -57,17 +59,23 @@ def escaping_link(workspace, ttl=None):
     return found
 
 
-SYSTEM = tuple(Path(folder) for folder in ('/etc', '/private/etc', '/System', '/Library', '/usr', '/bin', '/sbin',
-                                           '/private/var/db', '/private/var/root'))
+# Carpetas del sistema de macOS, Linux y Windows: ajustes, programas y datos de otras cuentas.
+SYSTEM = tuple(Path(folder) for folder in (
+    '/etc', '/private/etc', '/System', '/Library', '/usr', '/bin', '/sbin', '/private/var/db', '/private/var/root',
+    '/root', '/boot', '/proc', '/sys', '/dev', '/var/lib', '/var/log',
+    os.environ.get('SystemRoot') or 'C:/Windows', os.environ.get('ProgramData') or 'C:/ProgramData',
+    os.environ.get('ProgramFiles') or 'C:/Program Files', os.environ.get('ProgramFiles(x86)') or 'C:/Program Files (x86)'))
+# Dentro de la carpeta personal: ajustes y llaves de cada sistema (además de las que empiezan por punto).
+PRIVATE = ('library', 'appdata')
 
 
 def beyond_a_project(path, home):
     """La carpeta personal completa, el disco, y las carpetas de ajustes y llaves (~/.ssh, ~/Library, /etc)."""
-    if path == home or path in home.parents:
+    if path == home or path in home.parents or path == Path(path.anchor):
         return True
     if home in path.parents:
         first = path.relative_to(home).parts[0]
-        return first.startswith('.') or first == 'Library'
+        return first.startswith('.') or first.lower() in PRIVATE
     return any(path == folder or folder in path.parents for folder in SYSTEM)
 
 
@@ -150,14 +158,3 @@ class Context:
             return []
         main = [name for name in names if not any(name.startswith(other + '-') for other in names if other != name)]
         return main[:MAX_PROJECTS]
-
-
-def choose_folder():
-    script = ('try\n'
-              'POSIX path of (choose folder with prompt "Selecciona la carpeta de contexto de Meet Sintonía")\n'
-              'on error number -128\n'
-              'return ""\n'
-              'end try')
-    result = subprocess.run(['/usr/bin/osascript', '-e', script], capture_output=True,
-                            text=True, timeout=120, check=True)
-    return result.stdout.strip()

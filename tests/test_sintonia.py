@@ -1,6 +1,8 @@
 import io
 import json
+import os
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -25,6 +27,7 @@ from sintonia.parakeet import FILES, Parakeet
 from sintonia.questions import QuestionFragments, extract_questions
 from sintonia.server import serve
 from sintonia.sessions import Question, Session, SessionStore
+from sintonia import system
 from sintonia.transcriber import Transcriber
 from sintonia.transcription import Transcript
 from sintonia.whisper import VOCABULARY, Whisper, echoes_vocabulary, validate_wav
@@ -245,20 +248,62 @@ class SintoniaTest(unittest.TestCase):
         self.assertEqual(agent.interactive(context), ['claude'])
 
         # El agente de prueba guarda sus argumentos y su carpeta: así se comprueba el guion real.
-        fake = self.root / 'agente falso.sh'
-        fake.write_text('#!/bin/sh\nprintf "%s\\n" "$PWD" "$#" "$1" "$2" > "$(dirname "$0")/recibido.txt"\n')
-        fake.chmod(0o700)
+        fake = self.root / 'agente falso.py'
+        fake.write_text('import os, sys\nfrom pathlib import Path\n'
+                        "lines = [os.getcwd(), str(len(sys.argv) - 1), sys.argv[1], sys.argv[2]]\n"
+                        "Path(__file__).with_name('recibido.txt').write_text('\\n'.join(lines) + '\\n', encoding='utf-8')\n")
         message = opening_message(question, agent.name)
         opened = []
-        script = launch([fake, '--resume'], context.workspace, message, opener=lambda command, **_options: opened.append(command))
-        self.assertEqual(opened, [['/usr/bin/open', str(script)]])
-        subprocess.run([str(script)], check=True, cwd='/')
-        folder, count, first, rest = (self.root / 'recibido.txt').read_text().split('\n', 3)
+        script = launch([sys.executable, fake, '--resume'], context.workspace, message, opener=opened.append)
+        self.assertEqual(opened, [script])
+        # El guion real del sistema donde corre la prueba: sh en macOS y Linux, PowerShell en Windows.
+        runner = ['powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File'] if system.NAME == 'windows' else []
+        subprocess.run([*runner, str(script)], check=True, cwd=Path.home())
+        folder, count, first, rest = (self.root / 'recibido.txt').read_text(encoding='utf-8').split('\n', 3)
         self.assertEqual((Path(folder).resolve(), count, first), (self.root.resolve(), '2', '--resume'))
         self.assertEqual(rest.rstrip('\n'), message)
         self.assertIn('"$(touch pwned)"; $HOME', message)
         self.assertFalse((self.root / 'pwned').exists() or script.parent.exists())
         self.assertIn('Sintonía no obtuvo respuesta', opening_message(Question(1, '¿Y la ruta?', None, 'error'), 'Codex'))
+
+    def test_adapts_folders_programs_and_terminal_to_each_system(self):
+        home = self.root / 'casa'
+        self.assertEqual(system.support_folder('macos', home, {}), home / 'Library/Application Support/Sintonia')
+        self.assertEqual(system.support_folder('linux', home, {}), home / '.local/share/Sintonia')
+        self.assertEqual(system.support_folder('linux', home, {'XDG_DATA_HOME': str(self.root / 'datos')}), self.root / 'datos/Sintonia')
+        self.assertEqual(system.support_folder('windows', home, {'LOCALAPPDATA': str(self.root / 'local')}), self.root / 'local/Sintonia')
+
+        # En Windows solo vale un .exe: un atajo .cmd pasaría la pregunta por cmd.exe.
+        asked = []
+        which = lambda file: asked.append(file) or None
+        (self.root / 'codex.cmd').write_text('')
+        self.assertIsNone(system.find_program('codex', 'windows', which, [self.root]))
+        (self.root / 'codex.exe').write_text('')
+        self.assertEqual(system.find_program('codex', 'windows', which, [self.root]), str(self.root / 'codex.exe'))
+        self.assertEqual(asked, ['codex.exe', 'codex.exe'])
+        self.assertIsNone(system.find_program('codex', 'linux', which, [self.root]))
+
+        script = self.root / 'abrir.sh'
+        self.assertEqual(system.terminal_command(script, 'macos'), ['/usr/bin/open', str(script)])
+        self.assertEqual(system.terminal_command(script, 'windows')[-2:], ['-File', str(script)])
+        only = lambda program: '/usr/bin/konsole' if program == 'konsole' else None
+        self.assertEqual(system.terminal_command(script, 'linux', only), ['/usr/bin/konsole', '-e', str(script)])
+        with self.assertRaises(OSError):
+            system.terminal_command(script, 'linux', lambda _program: None)
+        with self.assertRaises(OSError):
+            system.choose_folder('linux', which=lambda _program: None)
+        ran = []
+        run = lambda command, **_options: ran.append(command) or subprocess.CompletedProcess(command, 1, '/tmp/elegida\n', '')
+        self.assertEqual(system.choose_folder('linux', run, lambda program: f'/usr/bin/{program}'), '/tmp/elegida')
+        self.assertEqual(ran[0][0], '/usr/bin/zenity')
+
+        # El guion de Windows lleva las rutas entre comillas simples dobladas y el mensaje nunca dentro del guion.
+        opened = []
+        script = launch(['C:/Program Files/agente.exe', "--nota=it's"], self.root, '"; Remove-Item C:\\ #', opened.append, 'windows')
+        text = script.read_text(encoding='utf-8-sig')
+        self.assertIn("& 'C:/Program Files/agente.exe' '--nota=it''s' $message", text)
+        self.assertNotIn('Remove-Item C:', text)
+        self.assertEqual((script.name, opened), ('abrir.ps1', [script]))
 
     def test_exports_a_session_as_markdown_from_the_first_question(self):
         session = Session.new('Daily  backend — piloto', Context.from_values(self.root, agent='codex'))
@@ -861,10 +906,11 @@ class SintoniaTest(unittest.TestCase):
 
         # Las carpetas de ajustes y llaves piden «Carpeta amplia»; la revisión de enlaces ve un enlace recién creado.
         home = (self.root / 'casa').resolve()
-        for name in ('Library', '.ssh', 'codigo'):
+        for name in ('Library', 'AppData', '.ssh', 'codigo'):
             (home / name).mkdir(parents=True)
         with patch.object(Path, 'home', return_value=home):  # Una carpeta personal de prueba: vale igual en macOS y Linux.
-            for folder in (home, home / 'Library', home / '.ssh', Path('/etc')):
+            reserved = Path(os.environ['SystemRoot']) if system.NAME == 'windows' else Path('/etc')
+            for folder in (home, home / 'Library', home / 'AppData', home / '.ssh', reserved):
                 with self.assertRaisesRegex(ValueError, 'Carpeta amplia'):
                     Context.from_values(folder)
             self.assertEqual(Context.from_values(home / 'codigo').name, 'codigo')

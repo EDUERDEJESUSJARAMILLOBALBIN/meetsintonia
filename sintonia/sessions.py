@@ -8,9 +8,9 @@ from typing import Optional
 
 from .answer import FIELDS, clean_tokens, spent
 from .context import Context
+from .system import SUPPORT
 
 
-SUPPORT = Path.home() / 'Library/Application Support/Sintonia'
 SESSIONS = SUPPORT / 'sessions.json'
 PROFILE = SUPPORT / 'project.json'
 STATUSES = ('detected', 'queued', 'processing', 'answered', 'no_answer', 'timeout', 'error')
@@ -160,12 +160,13 @@ class SessionStore:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         if self.path.parent.name == SUPPORT.name:
             self.path.parent.chmod(0o700)  # Guarda preguntas y respuestas de reuniones.
-        with tempfile.NamedTemporaryFile('w', dir=self.path.parent, delete=False) as handle:
-            path = Path(handle.name)
-            try:
+        path = None
+        try:
+            with tempfile.NamedTemporaryFile('w', dir=self.path.parent, delete=False) as handle:
+                path = Path(handle.name)
                 json.dump({'active': active, 'sessions': [session.stored() for session in sessions]},
                           handle, ensure_ascii=False)
-                handle.flush()
-                path.replace(self.path)
-            finally:
+            path.replace(self.path)  # Ya cerrado: Windows no deja renombrar un archivo abierto.
+        finally:
+            if path:
                 path.unlink(missing_ok=True)

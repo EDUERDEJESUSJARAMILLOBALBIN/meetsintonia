@@ -1,6 +1,5 @@
 import io
 import re
-import shutil
 import subprocess
 import tempfile
 import threading
@@ -9,9 +8,12 @@ import wave
 from difflib import SequenceMatcher
 from pathlib import Path
 
+from . import system
+from .system import SUPPORT
 
-MODELS = Path.home() / 'Library/Application Support/Sintonia/models'
-# small reconoce mejor el español técnico que base y transcribe una frase en cerca de 1 s en Apple Silicon.
+
+MODELS = SUPPORT / 'models'
+# small reconoce mejor el español técnico que base y transcribe una frase en cerca de 1 s en un portátil reciente.
 MODEL = next((path for path in (MODELS / 'ggml-small.bin', MODELS / 'ggml-base.bin') if path.is_file()),
              MODELS / 'ggml-small.bin')
 # Whisper usa este texto como contexto previo: mejora la ortografía de términos técnicos y la puntuación de preguntas.
@@ -31,9 +33,11 @@ RATE = 16000
 MAX_WAV_BYTES = RATE * 2 * 12 + 1024
 
 
-def find_program():
-    homebrew = Path('/opt/homebrew/bin/whisper-cli')
-    return shutil.which('whisper-cli') or (str(homebrew) if homebrew.is_file() else None)
+def find_program(folder=SUPPORT / 'whisper'):
+    """El programa instalado en el sistema o, como en Windows, el que se descomprimió en la carpeta de datos."""
+    file = 'whisper-cli.exe' if system.NAME == 'windows' else 'whisper-cli'
+    packaged = sorted(folder.glob(f'**/{file}')) if folder.is_dir() else []
+    return system.find_program('whisper-cli') or (str(packaged[-1]) if packaged else None)
 
 
 class Whisper:

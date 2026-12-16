@@ -1,8 +1,11 @@
-"""Abre el agente en Terminal con una pregunta del panel, para continuar la conversación a mano."""
+"""Abre el agente en una terminal con una pregunta del panel, para continuar la conversación a mano."""
+import re
 import shlex
 import subprocess
 import tempfile
 from pathlib import Path
+
+from . import system
 
 
 def opening_message(question, agent_name):
@@ -22,27 +25,53 @@ def opening_message(question, agent_name):
     return '\n'.join(lines)
 
 
-def launch(command, workspace, message, opener=subprocess.run):
-    """Abre una ventana de Terminal en `workspace` y ejecuta `command` con `message` como primer mensaje.
+def posix_script(command, workspace, prompt, script):
+    quote = lambda value: shlex.quote(str(value))
+    return '\n'.join([
+        '#!/bin/sh',
+        f'message=$(cat {quote(prompt)})',
+        f'rm -f {quote(prompt)} {quote(script)}',
+        f'rmdir {quote(script.parent)}',
+        f'cd {quote(workspace)} || exit 1',
+        f'exec {" ".join(map(quote, command))} "$message"', ''])
+
+
+def windows_script(command, workspace, prompt, script):
+    # Entre comillas simples PowerShell no interpreta nada; solo hay que doblar la propia comilla, y PowerShell
+    # también cierra la cadena con las comillas tipográficas.
+    quote = lambda value: "'" + re.sub("(['‘’‚‛])", r'\1\1', str(value)) + "'"
+    return '\r\n'.join([
+        f'$message = [System.IO.File]::ReadAllText({quote(prompt)}, [System.Text.Encoding]::UTF8)',
+        f'Remove-Item -LiteralPath {quote(prompt)}, {quote(script)}',
+        f'Remove-Item -LiteralPath {quote(script.parent)}',
+        f'Set-Location -LiteralPath {quote(workspace)}',
+        # Windows PowerShell 5.1 no protege las comillas dobles al llamar a un programa: partiría el mensaje.
+        "if ($PSNativeCommandArgumentPassing -ne 'Windows' -and $PSNativeCommandArgumentPassing -ne 'Standard') {",
+        "  $message = ($message -replace '(\\*)\"', '$1$1\\\"') -replace '(\\+)$', '$1$1'",
+        '}',
+        f'& {" ".join(map(quote, command))} $message', ''])
+
+
+def launch(command, workspace, message, opener=system.open_terminal, name=system.NAME):
+    """Abre una ventana de terminal en `workspace` y ejecuta `command` con `message` como primer mensaje.
 
     El mensaje trae texto transcrito y texto del agente, así que nunca se escribe dentro del guion:
-    va en un archivo aparte y el guion lo lee entre comillas, donde el shell no lo interpreta.
+    va en un archivo aparte y el guion lo lee a una variable, donde el intérprete no lo vuelve a interpretar.
     """
     try:
         folder = Path(tempfile.mkdtemp(prefix='sintonia-seguir-'))
-        prompt, script = folder / 'mensaje.txt', folder / 'abrir.command'
-        prompt.write_text(message)
-        quote = lambda value: shlex.quote(str(value))
-        script.write_text('\n'.join([
-            '#!/bin/sh',
-            f'message=$(cat {quote(prompt)})',
-            f'rm -f {quote(prompt)} {quote(script)}',
-            f'rmdir {quote(folder)}',
-            f'cd {quote(workspace)} || exit 1',
-            f'exec {" ".join(map(quote, command))} "$message"', '']))
-        script.chmod(0o700)
-        # macOS abre los archivos .command en Terminal sin pedir permiso de automatización.
-        opener(['/usr/bin/open', str(script)], check=True, capture_output=True, timeout=15)
+        prompt = folder / 'mensaje.txt'
+        prompt.write_text(message, encoding='utf-8')
+        if name == 'windows':
+            script = folder / 'abrir.ps1'
+            # Con la marca de orden de bytes, Windows PowerShell 5.1 lee el guion como UTF-8 y no como ANSI.
+            with open(script, 'w', encoding='utf-8-sig', newline='') as file:
+                file.write(windows_script(command, workspace, prompt, script))
+        else:
+            script = folder / ('abrir.command' if name == 'macos' else 'abrir.sh')
+            script.write_text(posix_script(command, workspace, prompt, script), encoding='utf-8')
+            script.chmod(0o700)
+        opener(script)
         return script
     except (OSError, subprocess.SubprocessError) as error:
-        raise RuntimeError('No se pudo abrir Terminal para continuar la pregunta.') from error
+        raise RuntimeError('No se pudo abrir una terminal para continuar la pregunta.') from error

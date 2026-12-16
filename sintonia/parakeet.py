@@ -1,12 +1,12 @@
 """Parakeet de NVIDIA, ejecutado en el equipo con sherpa-onnx."""
 import json
-import shutil
 import subprocess
 import tempfile
 import threading
 from pathlib import Path
 
-from .sessions import SUPPORT
+from . import system
+from .system import SUPPORT
 from .whisper import validate_wav
 
 
@@ -17,8 +17,9 @@ FILES = ('encoder.int8.onnx', 'decoder.int8.onnx', 'joiner.int8.onnx', 'tokens.t
 
 def find_program(folder=SHERPA):
     """El ejecutable que viene en el paquete de sherpa-onnx, o el que esté en el PATH."""
-    packaged = sorted(folder.glob('sherpa-onnx-*/bin/sherpa-onnx-offline'))
-    return str(packaged[-1]) if packaged else shutil.which('sherpa-onnx-offline')
+    file = 'sherpa-onnx-offline.exe' if system.NAME == 'windows' else 'sherpa-onnx-offline'
+    packaged = sorted(folder.glob(f'sherpa-onnx-*/bin/{file}'))
+    return str(packaged[-1]) if packaged else system.find_program('sherpa-onnx-offline')
 
 
 class Parakeet:

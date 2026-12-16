@@ -1,6 +1,6 @@
 import argparse
-import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 from sintonia.antigravity import Antigravity
@@ -11,20 +11,27 @@ from sintonia.copilot import Copilot
 from sintonia.meeting import Meeting
 from sintonia.opencode import OpenCode
 from sintonia.sessions import Session, SessionStore
+from sintonia.system import find_program, open_url
 from sintonia.server import serve
 from sintonia.transcriber import Transcriber
 
 
-# Carpetas donde los instaladores dejan los agentes y que pueden faltar en el PATH del panel.
-INSTALL_FOLDERS = (Path.home() / '.local/bin', Path('/opt/homebrew/bin'), Path('/usr/local/bin'))
+def in_utf8():
+    """En Windows, Python lee archivos y programas con la página de códigos regional salvo en modo UTF-8.
 
-
-def find_cli(name):
-    found = shutil.which(name)
-    return found or next((str(folder / name) for folder in INSTALL_FOLDERS if (folder / name).is_file()), None)
+    Las sesiones, los modelos y los agentes hablan UTF-8: sin ese modo, «¿Qué?» llegaría roto. El modo solo se
+    activa al arrancar, así que el panel se relanza una vez con él.
+    """
+    if sys.platform != 'win32' or sys.flags.utf8_mode:
+        return
+    try:
+        sys.exit(subprocess.run([sys.executable, '-X', 'utf8', *sys.argv]).returncode)
+    except KeyboardInterrupt:
+        sys.exit(0)
 
 
 def main():
+    in_utf8()
     parser = argparse.ArgumentParser(description='Panel local Meet Sintonía')
     parser.add_argument('--workspace', type=Path, help='Carpeta de contexto')
     parser.add_argument('--agent', choices=AGENTS, help='Agente que responde')
@@ -77,7 +84,7 @@ def main():
                                              ('antigravity', 'agy', Antigravity, options.antigravity_model),
                                              ('copilot', 'copilot', Copilot, options.copilot_model),
                                              ('opencode', 'opencode', OpenCode, options.opencode_model)):
-            executable = find_cli(program)
+            executable = find_program(program)
             if executable:
                 agents[key] = adapter(executable, model)
         return agents
@@ -92,7 +99,7 @@ def main():
             url = f'http://127.0.0.1:{server.server_port}'
             print(f'Meet Sintonía disponible en {url}. Pulsa Ctrl+C para cerrar.', flush=True)
             if options.open:
-                subprocess.run(['/usr/bin/open', url], check=False, timeout=5)
+                open_url(url)
             server.serve_forever()
     except KeyboardInterrupt:
         pass

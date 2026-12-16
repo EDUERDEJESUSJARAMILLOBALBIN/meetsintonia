@@ -4,6 +4,7 @@ import threading
 import time
 from collections import deque
 
+from . import system
 from .answer import NeedsPermission, Reply, redact, shown
 from .context import Context
 from .export import filename, markdown
@@ -82,6 +83,7 @@ class Meeting:
                 'agents': {key: agent.name for key, agent in self.agents.items()},
                 'unlinked': [key for key, agent in self.agents.items() if not getattr(agent, 'links', True)],
                 'web': [key for key, agent in self.agents.items() if getattr(agent, 'web', False)],
+                'system': system.NAME, 'arch': system.ARCH,
                 'transcriber': bool(self.transcript_path or self.capture.automatic)}
 
     @property

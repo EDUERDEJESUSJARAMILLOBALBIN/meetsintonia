@@ -295,6 +295,7 @@ function render() {
   // Otra sesión empieza por sus preguntas más recientes, no por la página que se veía en la anterior.
   if (questionHistory.session !== state.session) questionHistory.page = 0;
   questionHistory.session = state.session;
+  if (state.system) Object.assign(document.documentElement.dataset, { os: state.system, arch: state.arch });
   const replies = state.context?.reply && state.context.reply !== 'same' ? state.context.reply : state.context?.language;
   questionHistory.language = replies === 'en' ? 'en' : 'es';
   questionHistory.render(questions);

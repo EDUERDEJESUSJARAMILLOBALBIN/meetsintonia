@@ -18,6 +18,8 @@ jobs:
     name: Pruebas (${{ matrix.os }}, Python ${{ matrix.python }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
+    env:
+      PYTHONUTF8: "1"   # El panel se relanza así en Windows; las pruebas deben correr igual.
     strategy:
       fail-fast: false
       matrix:
@@ -25,6 +27,7 @@ jobs:
           - { os: ubuntu-22.04, python: "3.9" }    # La versión más antigua admitida (la que trae macOS); el Ubuntu más nuevo ya no la ofrece.
           - { os: ubuntu-latest, python: "3.13" }
           - { os: macos-latest, python: "3.13" }
+          - { os: windows-latest, python: "3.13" }
     steps:
       - uses: actions/checkout@v7
         with:

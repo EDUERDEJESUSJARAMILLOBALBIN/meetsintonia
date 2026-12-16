@@ -3,7 +3,7 @@
 <p align="center">
   <a href="https://github.com/EDUERDEJESUSJARAMILLOBALBIN/meetsintonia/actions/workflows/ci.yml"><img src="https://github.com/EDUERDEJESUSJARAMILLOBALBIN/meetsintonia/actions/workflows/ci.yml/badge.svg" alt="Estado del CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/licencia-MIT-54EAD1" alt="Licencia MIT"></a>
-  <img src="https://img.shields.io/badge/macOS-Apple%20Silicon-103546" alt="macOS con Apple Silicon">
+  <img src="https://img.shields.io/badge/macOS%20%C2%B7%20Linux%20%C2%B7%20Windows-103546" alt="macOS, Linux y Windows">
   <img src="https://img.shields.io/badge/dependencias-ninguna-103546" alt="Sin dependencias de terceros">
 </p>
 
@@ -24,9 +24,23 @@ Cómo protege tus datos y qué límites tiene está en [SECURITY.md](SECURITY.md
 
 ## Abrir el panel
 
-Ejecuta `python3 assistant.py --profile --open` en Terminal desde esta carpeta. El panel se abre en `http://127.0.0.1:8767/`. Úsalo en Chrome.
+Ejecuta `python3 assistant.py --profile --open` en una terminal desde esta carpeta (en Windows, `python assistant.py --profile --open` en PowerShell). El panel se abre en `http://127.0.0.1:8767/`. Úsalo en Chrome.
 
-La escucha requiere `whisper.cpp` y un modelo multilingüe en `~/Library/Application Support/Sintonia/models/`. En **Transcripción**, bajo los botones de escucha, eliges el motor igual que eliges el agente: **Whisper small** (`ggml-small.bin`, cerca de 0,6 s por frase) o **Whisper turbo** (`ggml-large-v3-turbo-q5_0.bin`, cerca de 1 s por frase, acierta más términos técnicos) o **Parakeet v3**, de NVIDIA (cerca de 0,7 s por frase con [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx), solo en Mac con Apple Silicon). Los tres corren en el Mac. Parakeet reconoce por sí solo si se habla en inglés o en español y devuelve vacío el ruido, pero no usa el **Vocabulario** de la sesión: los nombres propios mal oídos los corrige después el agente. El que no esté descargado aparece apagado con su guía, y la elección se recuerda al volver a abrir el panel. Para cambiarla, detén primero la escucha. Con `--whisper-model` el panel usa solo el modelo que indiques. [Fórmula de Homebrew](https://formulae.brew.sh/formula/whisper.cpp), [modelos de Whisper](https://github.com/ggml-org/whisper.cpp/tree/master/models)
+### Sistemas
+
+Funciona en macOS, Linux y Windows con Python 3.9 o posterior y sin instalar dependencias. El panel detecta el sistema y muestra las órdenes de instalación de cada agente y de cada motor de transcripción para ese sistema.
+
+| | macOS | Linux | Windows |
+| --- | --- | --- | --- |
+| Carpeta de datos | `~/Library/Application Support/Sintonia` | `~/.local/share/Sintonia` (o `$XDG_DATA_HOME/Sintonia`) | `%LOCALAPPDATA%\Sintonia` |
+| Elegir carpeta | Selector del sistema | `zenity` o `kdialog`; si faltan, escribe la ruta | Selector del sistema |
+| **Profundizar** abre | Terminal | El emulador de terminal instalado | PowerShell |
+
+En Windows el panel solo usa agentes instalados como programa `.exe`, que es lo que dejan los instaladores de las guías. Una instalación con `npm` deja un atajo `.cmd` que el panel no usa, porque pasaría el texto de la pregunta por `cmd.exe`.
+
+macOS es el sistema donde el panel se usa a diario. En Linux y Windows lo respaldan las pruebas automáticas de cada cambio; si algo falla ahí, abre un issue.
+
+La escucha requiere `whisper.cpp` y un modelo multilingüe en la subcarpeta `models` de la carpeta de datos. En **Transcripción**, bajo los botones de escucha, eliges el motor igual que eliges el agente: **Whisper small** (`ggml-small.bin`, cerca de 0,6 s por frase) o **Whisper turbo** (`ggml-large-v3-turbo-q5_0.bin`, cerca de 1 s por frase, acierta más términos técnicos) o **Parakeet v3**, de NVIDIA (cerca de 0,7 s por frase con [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx), solo en Mac con Apple Silicon). Los tres corren en el Mac. Parakeet reconoce por sí solo si se habla en inglés o en español y devuelve vacío el ruido, pero no usa el **Vocabulario** de la sesión: los nombres propios mal oídos los corrige después el agente. El que no esté descargado aparece apagado con su guía, y la elección se recuerda al volver a abrir el panel. Para cambiarla, detén primero la escucha. Con `--whisper-model` el panel usa solo el modelo que indiques. [Fórmula de Homebrew](https://formulae.brew.sh/formula/whisper.cpp), [modelos de Whisper](https://github.com/ggml-org/whisper.cpp/tree/master/models)
 
 Debajo de los botones de escucha, el panel dice con qué transcribe, qué modelo usa y si el detector de voz está activo. Si falta el programa o el modelo, lo indica ahí mismo y abre **Cómo activarlo** con los comandos; al terminar la instalación lo reconoce solo.
 
@@ -44,7 +58,7 @@ Una sesión reúne un nombre, una carpeta de contexto, el agente que responde y 
 5. **Permisos de la sesión** (apagados por defecto): **Archivos de secretos** deja al agente leer `.env`, llaves y credenciales y muestra la respuesta sin tachar; **Enlaces que salen de la carpeta** deja que OpenCode siga enlaces simbólicos hacia fuera; **Carpeta amplia** permite usar tu carpeta personal completa o el disco. Si una consulta necesita uno, el panel te dice cuál activar.
 6. En **Idioma de la reunión** elige **Español**, **English** o **Automático**. El idioma fija cómo transcribe Whisper y qué reglas detectan las preguntas. En **Idioma de las respuestas** eliges **Igual** (el de la reunión), **Español** o **English**: así puedes leer en español una reunión en inglés, o al revés. Cuando difieren, la tarjeta muestra la pregunta traducida y, debajo, la original tal como se oyó; vale para las preguntas nuevas, lo ya respondido no cambia. Automático reconoce el idioma de cada frase, pero falla más con frases cortas o que mezclan idiomas: si la reunión es en un solo idioma, elígelo. El panel en sí está en español.
 
-Las sesiones se guardan en `~/Library/Application Support/Sintonia/sessions.json` y siguen disponibles al volver a abrir el panel. Para cambiar de sesión o de contexto, detén primero la escucha.
+Las sesiones se guardan en `sessions.json`, dentro de la carpeta de datos, y siguen disponibles al volver a abrir el panel. Para cambiar de sesión o de contexto, detén primero la escucha.
 
 Cada consulta usa la CLI del agente con tu autenticación, en modo de solo lectura y desde la carpeta de la sesión. Si vinculaste una conversación, la consulta trabaja sobre una copia temporal y no modifica la original. Solo Claude Code y Codex copian una conversación; con Antigravity, Copilot y OpenCode ese campo queda desactivado. Antigravity suele tardar más por pregunta que los demás. OpenCode responde con el proveedor y el modelo que tengas configurados; sin ninguno usa un modelo gratuito de su propio servicio. Si el agente aún no está autenticado, ejecuta `claude auth login`, `codex login`, `agy login`, `copilot login` u `opencode auth login` en Terminal.
 
@@ -60,7 +74,7 @@ Whisper transcribe el audio en el Mac. Meet Sintonía descarta lo que no es una 
 
 Cada pregunta aparece en su propia tarjeta, de la más reciente a la más antigua, en páginas de cinco. La escucha no espera al agente: Meet Sintonía sigue detectando preguntas mientras consulta, procesa hasta dos a la vez y deja las demás en cola. Al detener la escucha, las preguntas recibidas siguen procesándose. El encabezado de una tarjeta la pliega o la despliega y la papelera la elimina.
 
-**Profundizar** abre el agente de la sesión en Terminal, en la carpeta de contexto, con la pregunta y su respuesta como primer mensaje. Desde ahí la conversación sigue a mano y con todas las herramientas del agente. Si la sesión tiene una conversación vinculada, se abre una copia de ella y la original no cambia. El botón también aparece en las preguntas sin respuesta.
+**Profundizar** abre el agente de la sesión en una terminal, en la carpeta de contexto, con la pregunta y su respuesta como primer mensaje. Desde ahí la conversación sigue a mano y con todas las herramientas del agente. Si la sesión tiene una conversación vinculada, se abre una copia de ella y la original no cambia. El botón también aparece en las preguntas sin respuesta.
 
 Cada tarjeta muestra los tokens que gastó su consulta y cada sesión muestra su total, que no baja al eliminar una pregunta. El total suma la entrada nueva, la entrada leída de caché y la salida; al pasar el cursor aparece el desglose. Una consulta que agota el tiempo no informa tokens.
 
@@ -68,7 +82,7 @@ El agente relee su contexto completo en cada paso de cada consulta, así que el 
 
 ## Meeting Transcriber
 
-Como alternativa a compartir el audio en Chrome, Meet Sintonía puede leer la transcripción en vivo de Meeting Transcriber. Inicia el panel con `--auto-capture`, o con `--transcript /ruta/al/archivo_live.jsonl` si la grabación ya está en marcha, y usa **Usar Meeting Transcriber**. [Exportación de transcripción](https://github.com/pasrom/meeting-transcriber/blob/main/docs/live-transcript.md), [API local](https://github.com/pasrom/meeting-transcriber/blob/main/docs/automation-api.md)
+Solo en macOS. Como alternativa a compartir el audio en Chrome, Meet Sintonía puede leer la transcripción en vivo de Meeting Transcriber. Inicia el panel con `--auto-capture`, o con `--transcript /ruta/al/archivo_live.jsonl` si la grabación ya está en marcha, y usa **Usar Meeting Transcriber**. [Exportación de transcripción](https://github.com/pasrom/meeting-transcriber/blob/main/docs/live-transcript.md), [API local](https://github.com/pasrom/meeting-transcriber/blob/main/docs/automation-api.md)
 
 ## Código y pruebas
 
@@ -78,8 +92,12 @@ Si deja de detectar preguntas, inicia el panel con `--log-phrases`: la terminal 
 
 Ejecuta `python3 -B -m unittest discover -s tests` y `node --test tests/microphone.test.cjs` desde esta carpeta. Las pruebas usan transcripciones y respuestas controladas.
 
-Cada push y cada pull request pasan por el flujo de [`.github/workflows/ci.yml`](.github/workflows/ci.yml): las pruebas en Linux y macOS, `ruff` para Python, la sintaxis del JavaScript y `gitleaks` sobre todo el historial. El panel solo funciona en macOS; las pruebas corren en los dos sistemas.
+Cada push y cada pull request pasan por el flujo de [`.github/workflows/ci.yml`](.github/workflows/ci.yml): las pruebas en Linux, macOS y Windows, `ruff` para Python, la sintaxis del JavaScript y `gitleaks` sobre todo el historial. El panel solo funciona en macOS; las pruebas corren en los dos sistemas.
 
 ## Marca y tipografía
 
 Los logos están en `brand/` con su guía de uso y colores (`brand/GUIA.txt`). El panel usa Red Hat Display, Red Hat Text y Red Hat Mono, servidas desde `fonts/` bajo la licencia SIL Open Font License 1.1 (`fonts/OFL.txt`); no se carga ninguna fuente ni recurso de terceros.
+
+## Marcas de terceros
+
+Claude Code, Codex, Antigravity, Copilot, OpenCode, Whisper, Parakeet y Chrome son marcas de sus respectivos dueños. Meet Sintonía los nombra solo para indicar con qué herramientas funciona: no está afiliado a esas empresas ni patrocinado o avalado por ellas, y no incluye ni distribuye sus logos ni su software.

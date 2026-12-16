@@ -54,8 +54,9 @@
               <summary>Claude Code no está instalado. <span>Cómo activarlo</span></summary>
               <p>Funciona con tu cuenta de Claude: es la misma de la aplicación de escritorio y de claude.ai.</p>
               <ol>
-                <li>Instálalo desde Terminal:
-                  <span class="command"><code>curl -fsSL https://claude.ai/install.sh | bash</code><button type="button" class="button secondary" data-copy>Copiar</button></span></li>
+                <li>Instálalo desde <span data-os="macos linux">la terminal</span><span data-os="windows">PowerShell</span>:
+                  <span class="command" data-os="macos linux"><code>curl -fsSL https://claude.ai/install.sh | bash</code><button type="button" class="button secondary" data-copy>Copiar</button></span>
+                  <span class="command" data-os="windows"><code>irm https://claude.ai/install.ps1 | iex</code><button type="button" class="button secondary" data-copy>Copiar</button></span></li>
                 <li>Inicia sesión con tu cuenta:
                   <span class="command"><code>claude auth login</code><button type="button" class="button secondary" data-copy>Copiar</button></span></li>
               </ol>
@@ -66,8 +67,10 @@
               <summary>Codex no está instalado. <span>Cómo activarlo</span></summary>
               <p>Funciona con tu cuenta de ChatGPT: es la misma de la aplicación y de chatgpt.com.</p>
               <ol>
-                <li>Instálalo desde Terminal:
-                  <span class="command"><code>brew install --cask codex</code><button type="button" class="button secondary" data-copy>Copiar</button></span></li>
+                <li>Instálalo desde <span data-os="macos linux">la terminal</span><span data-os="windows">PowerShell</span>:
+                  <span class="command" data-os="macos"><code>brew install --cask codex</code><button type="button" class="button secondary" data-copy>Copiar</button></span>
+                  <span class="command" data-os="linux"><code>curl -fsSL https://chatgpt.com/codex/install.sh | sh</code><button type="button" class="button secondary" data-copy>Copiar</button></span>
+                  <span class="command" data-os="windows"><code>powershell -ExecutionPolicy ByPass -c "irm https://chatgpt.com/codex/install.ps1 | iex"</code><button type="button" class="button secondary" data-copy>Copiar</button></span></li>
                 <li>Inicia sesión con tu cuenta:
                   <span class="command"><code>codex login</code><button type="button" class="button secondary" data-copy>Copiar</button></span></li>
               </ol>
@@ -78,20 +81,24 @@
               <summary>Antigravity no está instalado. <span>Cómo activarlo</span></summary>
               <p>Funciona con tu cuenta de Google: es la misma de la aplicación Antigravity.</p>
               <ol>
-                <li>Instálalo desde Terminal:
-                  <span class="command"><code>brew install --cask antigravity-cli</code><button type="button" class="button secondary" data-copy>Copiar</button></span></li>
+                <li>Instálalo desde <span data-os="macos linux">la terminal</span><span data-os="windows">PowerShell</span>:
+                  <span class="command" data-os="macos"><code>brew install --cask antigravity-cli</code><button type="button" class="button secondary" data-copy>Copiar</button></span>
+                  <span class="command" data-os="linux"><code>curl -fsSL https://antigravity.google/cli/install.sh | bash</code><button type="button" class="button secondary" data-copy>Copiar</button></span>
+                  <span class="command" data-os="windows"><code>irm https://antigravity.google/cli/install.ps1 | iex</code><button type="button" class="button secondary" data-copy>Copiar</button></span></li>
                 <li>Inicia sesión con tu cuenta:
                   <span class="command"><code>agy login</code><button type="button" class="button secondary" data-copy>Copiar</button></span></li>
               </ol>
               <p class="setup-actions"><button type="button" class="button secondary" data-detect>Comprobar de nuevo</button>
-                <a href="https://antigravity.google/docs/install" target="_blank" rel="noopener noreferrer">Guía oficial y planes</a></p>
+                <a href="https://antigravity.google/docs/cli/install" target="_blank" rel="noopener noreferrer">Guía oficial y planes</a></p>
             </details>
             <details class="setup" data-agent="copilot" hidden>
               <summary>Copilot no está instalado. <span>Cómo activarlo</span></summary>
               <p>Funciona con tu cuenta de GitHub que tenga Copilot.</p>
               <ol>
-                <li>Instálalo desde Terminal:
-                  <span class="command"><code>brew install --cask copilot-cli</code><button type="button" class="button secondary" data-copy>Copiar</button></span></li>
+                <li>Instálalo desde <span data-os="macos linux">la terminal</span><span data-os="windows">PowerShell</span>:
+                  <span class="command" data-os="macos"><code>brew install --cask copilot-cli</code><button type="button" class="button secondary" data-copy>Copiar</button></span>
+                  <span class="command" data-os="linux"><code>curl -fsSL https://gh.io/copilot-install | bash</code><button type="button" class="button secondary" data-copy>Copiar</button></span>
+                  <span class="command" data-os="windows"><code>winget install GitHub.Copilot</code><button type="button" class="button secondary" data-copy>Copiar</button></span></li>
                 <li>Inicia sesión con tu cuenta:
                   <span class="command"><code>copilot login</code><button type="button" class="button secondary" data-copy>Copiar</button></span></li>
               </ol>
@@ -102,8 +109,10 @@
               <summary>OpenCode no está instalado. <span>Cómo activarlo</span></summary>
               <p>Es de código abierto y se conecta al proveedor que elijas, incluidos modelos locales.</p>
               <ol>
-                <li>Instálalo desde Terminal:
-                  <span class="command"><code>brew install opencode</code><button type="button" class="button secondary" data-copy>Copiar</button></span></li>
+                <li>Instálalo desde <span data-os="macos linux">la terminal</span><span data-os="windows">PowerShell</span>:
+                  <span class="command" data-os="macos"><code>brew install opencode</code><button type="button" class="button secondary" data-copy>Copiar</button></span>
+                  <span class="command" data-os="linux"><code>curl -fsSL https://opencode.ai/v2/install | bash</code><button type="button" class="button secondary" data-copy>Copiar</button></span>
+                  <span class="command" data-os="windows"><code>mkdir -Force "$HOME\.opencode\bin" | Out-Null; curl.exe -L -o "$env:TEMP\opencode.zip" https://opencode.ai/update/api/latest/cli/opencode/opencode-windows-x64.zip; Expand-Archive -Force "$env:TEMP\opencode.zip" "$HOME\.opencode\bin"</code><button type="button" class="button secondary" data-copy>Copiar</button></span></li>
                 <li>Inicia sesión con tu cuenta:
                   <span class="command"><code>opencode auth login</code><button type="button" class="button secondary" data-copy>Copiar</button></span></li>
               </ol>
@@ -182,36 +191,48 @@
             <p class="engine-state" id="engine-state" role="status"></p>
             <details class="setup" data-engine="whisper-small" hidden>
               <summary>Whisper small no está instalado. <span>Cómo activarlo</span></summary>
-              <p>Modelo ligero de Whisper (487 MB): transcribe en tu Mac en menos de un segundo por frase, sin enviar el audio a ningún servicio.</p>
+              <p>Modelo ligero de Whisper (487 MB): transcribe en tu equipo en menos de un segundo por frase, sin enviar el audio a ningún servicio.</p>
               <ol>
-                <li data-needs="program">Instala el programa desde Terminal:
-                  <span class="command"><code>brew install whisper-cpp</code><button type="button" class="button secondary" data-copy>Copiar</button></span></li>
+                <li data-needs="program">Instala el programa desde <span data-os="macos linux">la terminal</span><span data-os="windows">PowerShell</span>:
+                  <span class="command" data-os="macos linux"><code>brew install whisper-cpp</code><button type="button" class="button secondary" data-copy>Copiar</button></span>
+                  <span class="command" data-os="windows"><code>mkdir -Force "$env:LOCALAPPDATA\Sintonia\whisper" | Out-Null; cd "$env:LOCALAPPDATA\Sintonia\whisper"; curl.exe -L -o whisper.zip https://github.com/ggml-org/whisper.cpp/releases/download/b5907/whisper-bin-x64.zip; Expand-Archive -Force whisper.zip .</code><button type="button" class="button secondary" data-copy>Copiar</button></span></li>
                 <li data-needs="modelFile">Descarga el modelo:
-                  <span class="command"><code>mkdir -p ~/Library/Application\ Support/Sintonia/models &amp;&amp; cd ~/Library/Application\ Support/Sintonia/models &amp;&amp; curl -L -O https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.bin -O https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v5.1.2.bin</code><button type="button" class="button secondary" data-copy>Copiar</button></span></li>
+                  <span class="command" data-os="macos"><code>mkdir -p ~/Library/Application\ Support/Sintonia/models &amp;&amp; cd ~/Library/Application\ Support/Sintonia/models &amp;&amp; curl -L -O https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.bin -O https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v5.1.2.bin</code><button type="button" class="button secondary" data-copy>Copiar</button></span>
+                  <span class="command" data-os="linux"><code>mkdir -p "${XDG_DATA_HOME:-$HOME/.local/share}/Sintonia/models" &amp;&amp; cd "${XDG_DATA_HOME:-$HOME/.local/share}/Sintonia/models" &amp;&amp; curl -L -O https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.bin -O https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v5.1.2.bin</code><button type="button" class="button secondary" data-copy>Copiar</button></span>
+                  <span class="command" data-os="windows"><code>mkdir -Force "$env:LOCALAPPDATA\Sintonia\models" | Out-Null; cd "$env:LOCALAPPDATA\Sintonia\models"; curl.exe -L -O https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.bin -O https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v5.1.2.bin</code><button type="button" class="button secondary" data-copy>Copiar</button></span></li>
               </ol>
               <p class="setup-actions"><button type="button" class="button secondary" data-check>Comprobar de nuevo</button>
                 <a href="https://github.com/ggml-org/whisper.cpp" target="_blank" rel="noopener noreferrer">Proyecto whisper.cpp</a></p>
             </details>
             <details class="setup" data-engine="whisper-turbo" hidden>
               <summary>Whisper turbo no está instalado. <span>Cómo activarlo</span></summary>
-              <p>Modelo grande de Whisper (574 MB): acierta más términos técnicos y nombres propios, y tarda cerca de un segundo por frase. También corre en tu Mac.</p>
+              <p>Modelo grande de Whisper (574 MB): acierta más términos técnicos y nombres propios, y tarda cerca de un segundo por frase. También corre en tu equipo.</p>
               <ol>
-                <li data-needs="program">Instala el programa desde Terminal:
-                  <span class="command"><code>brew install whisper-cpp</code><button type="button" class="button secondary" data-copy>Copiar</button></span></li>
+                <li data-needs="program">Instala el programa desde <span data-os="macos linux">la terminal</span><span data-os="windows">PowerShell</span>:
+                  <span class="command" data-os="macos linux"><code>brew install whisper-cpp</code><button type="button" class="button secondary" data-copy>Copiar</button></span>
+                  <span class="command" data-os="windows"><code>mkdir -Force "$env:LOCALAPPDATA\Sintonia\whisper" | Out-Null; cd "$env:LOCALAPPDATA\Sintonia\whisper"; curl.exe -L -o whisper.zip https://github.com/ggml-org/whisper.cpp/releases/download/b5907/whisper-bin-x64.zip; Expand-Archive -Force whisper.zip .</code><button type="button" class="button secondary" data-copy>Copiar</button></span></li>
                 <li data-needs="modelFile">Descarga el modelo:
-                  <span class="command"><code>mkdir -p ~/Library/Application\ Support/Sintonia/models &amp;&amp; cd ~/Library/Application\ Support/Sintonia/models &amp;&amp; curl -L -O https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin -O https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v5.1.2.bin</code><button type="button" class="button secondary" data-copy>Copiar</button></span></li>
+                  <span class="command" data-os="macos"><code>mkdir -p ~/Library/Application\ Support/Sintonia/models &amp;&amp; cd ~/Library/Application\ Support/Sintonia/models &amp;&amp; curl -L -O https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin -O https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v5.1.2.bin</code><button type="button" class="button secondary" data-copy>Copiar</button></span>
+                  <span class="command" data-os="linux"><code>mkdir -p "${XDG_DATA_HOME:-$HOME/.local/share}/Sintonia/models" &amp;&amp; cd "${XDG_DATA_HOME:-$HOME/.local/share}/Sintonia/models" &amp;&amp; curl -L -O https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin -O https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v5.1.2.bin</code><button type="button" class="button secondary" data-copy>Copiar</button></span>
+                  <span class="command" data-os="windows"><code>mkdir -Force "$env:LOCALAPPDATA\Sintonia\models" | Out-Null; cd "$env:LOCALAPPDATA\Sintonia\models"; curl.exe -L -O https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin -O https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v5.1.2.bin</code><button type="button" class="button secondary" data-copy>Copiar</button></span></li>
               </ol>
               <p class="setup-actions"><button type="button" class="button secondary" data-check>Comprobar de nuevo</button>
                 <a href="https://github.com/ggml-org/whisper.cpp" target="_blank" rel="noopener noreferrer">Proyecto whisper.cpp</a></p>
             </details>
             <details class="setup" data-engine="parakeet" hidden>
               <summary>Parakeet v3 no está instalado. <span>Cómo activarlo</span></summary>
-              <p>Modelo de NVIDIA (490 MB) que corre en tu Mac con sherpa-onnx: muy rápido, reconoce solo si hablan en inglés o en español y no usa el vocabulario de la sesión. Requiere un Mac con Apple Silicon.</p>
+              <p>Modelo de NVIDIA (490 MB) que corre en tu equipo con sherpa-onnx: muy rápido, reconoce solo si hablan en inglés o en español y no usa el vocabulario de la sesión.</p>
               <ol>
-                <li data-needs="program">Instala el programa desde Terminal:
-                  <span class="command"><code>mkdir -p ~/Library/Application\ Support/Sintonia/sherpa &amp;&amp; cd ~/Library/Application\ Support/Sintonia/sherpa &amp;&amp; curl -L https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.4/sherpa-onnx-v2.0.4-osx-arm64-shared-no-tts.tar.bz2 | tar xj</code><button type="button" class="button secondary" data-copy>Copiar</button></span></li>
+                <li data-needs="program">Instala el programa desde <span data-os="macos linux">la terminal</span><span data-os="windows">PowerShell</span>:
+                  <span class="command" data-os="macos" data-arch="arm64"><code>mkdir -p ~/Library/Application\ Support/Sintonia/sherpa &amp;&amp; cd ~/Library/Application\ Support/Sintonia/sherpa &amp;&amp; curl -L https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.4/sherpa-onnx-v2.0.4-osx-arm64-shared-no-tts.tar.bz2 | tar xj</code><button type="button" class="button secondary" data-copy>Copiar</button></span>
+                  <span class="command" data-os="macos" data-arch="x64"><code>mkdir -p ~/Library/Application\ Support/Sintonia/sherpa &amp;&amp; cd ~/Library/Application\ Support/Sintonia/sherpa &amp;&amp; curl -L https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.4/sherpa-onnx-v2.0.4-osx-x64-shared-no-tts.tar.bz2 | tar xj</code><button type="button" class="button secondary" data-copy>Copiar</button></span>
+                  <span class="command" data-os="linux" data-arch="x64"><code>mkdir -p "${XDG_DATA_HOME:-$HOME/.local/share}/Sintonia/sherpa" &amp;&amp; cd "${XDG_DATA_HOME:-$HOME/.local/share}/Sintonia/sherpa" &amp;&amp; curl -L https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.4/sherpa-onnx-v2.0.4-linux-x64-shared-no-tts.tar.bz2 | tar xj</code><button type="button" class="button secondary" data-copy>Copiar</button></span>
+                  <span class="command" data-os="linux" data-arch="arm64"><code>mkdir -p "${XDG_DATA_HOME:-$HOME/.local/share}/Sintonia/sherpa" &amp;&amp; cd "${XDG_DATA_HOME:-$HOME/.local/share}/Sintonia/sherpa" &amp;&amp; curl -L https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.4/sherpa-onnx-v2.0.4-linux-aarch64-shared-cpu.tar.bz2 | tar xj</code><button type="button" class="button secondary" data-copy>Copiar</button></span>
+                  <span class="command" data-os="windows"><code>mkdir -Force "$env:LOCALAPPDATA\Sintonia\sherpa" | Out-Null; cd "$env:LOCALAPPDATA\Sintonia\sherpa"; curl.exe -L -o sherpa.tar.bz2 https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.4/sherpa-onnx-v2.0.4-win-x64-shared-MT-Release-no-tts.tar.bz2; tar -xf sherpa.tar.bz2</code><button type="button" class="button secondary" data-copy>Copiar</button></span></li>
                 <li data-needs="modelFile">Descarga el modelo:
-                  <span class="command"><code>mkdir -p ~/Library/Application\ Support/Sintonia/sherpa &amp;&amp; cd ~/Library/Application\ Support/Sintonia/sherpa &amp;&amp; curl -L https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2 | tar xj</code><button type="button" class="button secondary" data-copy>Copiar</button></span></li>
+                  <span class="command" data-os="macos"><code>mkdir -p ~/Library/Application\ Support/Sintonia/sherpa &amp;&amp; cd ~/Library/Application\ Support/Sintonia/sherpa &amp;&amp; curl -L https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2 | tar xj</code><button type="button" class="button secondary" data-copy>Copiar</button></span>
+                  <span class="command" data-os="linux"><code>mkdir -p "${XDG_DATA_HOME:-$HOME/.local/share}/Sintonia/sherpa" &amp;&amp; cd "${XDG_DATA_HOME:-$HOME/.local/share}/Sintonia/sherpa" &amp;&amp; curl -L https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2 | tar xj</code><button type="button" class="button secondary" data-copy>Copiar</button></span>
+                  <span class="command" data-os="windows"><code>mkdir -Force "$env:LOCALAPPDATA\Sintonia\sherpa" | Out-Null; cd "$env:LOCALAPPDATA\Sintonia\sherpa"; curl.exe -L -o modelo.tar.bz2 https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2; tar -xf modelo.tar.bz2</code><button type="button" class="button secondary" data-copy>Copiar</button></span></li>
               </ol>
               <p class="setup-actions"><button type="button" class="button secondary" data-check>Comprobar de nuevo</button>
                 <a href="https://github.com/k2-fsa/sherpa-onnx" target="_blank" rel="noopener noreferrer">Proyecto sherpa-onnx</a></p>

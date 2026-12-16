@@ -71,12 +71,11 @@ class Transcriber:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with tempfile.NamedTemporaryFile('w', dir=self.path.parent, delete=False) as handle:
             temporary = Path(handle.name)
-            try:
-                json.dump({'engine': self.active}, handle)
-                handle.flush()
-                temporary.replace(self.path)
-            finally:
-                temporary.unlink(missing_ok=True)
+            json.dump({'engine': self.active}, handle)
+        try:
+            temporary.replace(self.path)  # Ya cerrado: Windows no deja renombrar un archivo abierto.
+        finally:
+            temporary.unlink(missing_ok=True)
 
 
 def missing(engine):

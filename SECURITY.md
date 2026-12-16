@@ -2,7 +2,7 @@
 
 ## Reportar una vulnerabilidad
 
-No abras un issue público. Usa **Security → Report a vulnerability** en este repositorio de GitHub para enviar un reporte privado. Incluye los pasos para reproducirla y la versión de macOS, Chrome y del agente que uses.
+No abras un issue público. Usa **Security → Report a vulnerability** en este repositorio de GitHub para enviar un reporte privado. Incluye los pasos para reproducirla y el sistema operativo y su versión, la de Chrome y del agente que uses.
 
 ## Qué protege Meet Sintonía
 
@@ -19,7 +19,9 @@ No abras un issue público. Usa **Security → Report a vulnerability** en este 
 - **La web es opcional y está apagada por defecto.** Solo cuando la sesión elige «Carpeta y web» o «Solo web», Claude Code recibe además su buscador (`WebSearch`). Nunca recibe `WebFetch`: no puede abrir una dirección armada con contenido de la carpeta, que es la vía habitual para sacar datos con una página maliciosa. Las instrucciones le prohíben copiar contenido de los archivos en las búsquedas, pero eso es una instrucción y no una barrera técnica: para un proyecto confidencial usa «Solo carpeta». En «Solo web» el agente no tiene herramientas de archivos y trabaja en una carpeta vacía.
 - **El audio no sale del equipo.** Whisper y Parakeet transcriben en local y cada archivo temporal de audio se borra después de transcribirlo.
 - **El agente responde en solo lectura.** Claude Code recibe únicamente las herramientas `Read`, `Glob` y `Grep` sin pedir permisos; Codex corre con `sandbox_mode="read-only"`; Antigravity recibe en cada consulta reglas que niegan escribir, ejecutar comandos, usar MCP y abrir la web, y corre fuera de su modo automático para no leer fuera de la carpeta de contexto; Copilot recibe reglas que niegan la terminal, la escritura, la memoria y la web; OpenCode usa una copia temporal de su configuración con reglas y políticas que niegan editar, ejecutar, abrir la web y leer fuera de la carpeta. Ninguna de estas reglas cambia la configuración del agente en tu equipo. Una conversación vinculada se consulta sobre una copia.
-- **Las sesiones se guardan solo para tu usuario**, en `~/Library/Application Support/Sintonia/sessions.json`.
+- **Las sesiones se guardan solo para tu usuario**, en `sessions.json` dentro de la carpeta de datos (`~/Library/Application Support/Sintonia` en macOS, `~/.local/share/Sintonia` en Linux, `%LOCALAPPDATA%\Sintonia` en Windows). En macOS y Linux la carpeta queda con permisos `700`; en Windows la protegen los permisos del perfil de usuario.
+- **En Windows solo se ejecutan programas `.exe`.** Un atajo `.cmd` o `.bat` pasa por `cmd.exe`, que volvería a interpretar el texto de la pregunta; por eso el panel no usa agentes instalados con `npm` en Windows.
+- **Las uniones de directorio de Windows cuentan como enlaces** que salen de la carpeta, con Python 3.12 o posterior; con versiones anteriores no se detectan.
 
 ## Qué debes tener en cuenta
 
@@ -46,9 +48,10 @@ Instala los agentes solo desde sus fuentes oficiales (las que enlaza cada guía)
 
 ## Límites conocidos
 
+- Las protecciones se probaron con agentes reales en macOS. En Linux y Windows corren las pruebas automáticas, pero el perfil de permisos de Codex, la configuración aislada de OpenCode y las reglas de cada agente no se han probado con los agentes reales de esos sistemas.
 - Las reglas de solo lectura y de secretos se probaron con Claude Code 2.1, Codex CLI 0.177, Copilot CLI 1.0, OpenCode 2.5 y Antigravity CLI 1.5. Otra versión puede comportarse distinto.
 - Codex a veces responde «sin evidencia» sin buscar: en las pruebas contestó bien 3 de 4 preguntas con respuesta en la carpeta.
 - Antigravity fue el menos constante: en una misma pregunta con respuesta en la carpeta contestó 3 de 7 veces y tardó entre 22 y 63 s. Su cuota gratuita se agota pronto; cuando pasa, la tarjeta lo dice.
 - El tachado de secretos reconoce formatos comunes; una contraseña corta sin dígitos o un formato propio puede pasar.
-- El panel no cifra `sessions.json`: lo protege el permiso de archivo de tu usuario y el cifrado de disco del sistema (FileVault).
+- El panel no cifra `sessions.json`: lo protege el permiso de archivo de tu usuario y el cifrado de disco del sistema (FileVault, LUKS o BitLocker).
 - No hay autenticación en el panel: cualquier programa que corra con tu usuario en este equipo puede hablar con `127.0.0.1`.
