@@ -3,7 +3,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from .answer import AS_JSON, INSTRUCTIONS, TIMEOUT, AgentError, Reply, parse_object, read_answer, request_for, spent
+from .answer import AS_JSON, INSTRUCTIONS, TIMEOUT, AgentError, parse_object, reply_from, request_for, spent
 
 
 # Copilot edita archivos y ejecuta comandos si se le permite. Las reglas de negación valen solo para la consulta
@@ -42,7 +42,7 @@ class Copilot:
         try:
             if run.returncode:
                 raise ValueError('Resultado inválido')
-            return Reply(read_answer(parse_object(final_message(run.stdout)), question), tokens)
+            return reply_from(parse_object(final_message(run.stdout)), question, tokens)
         except (KeyError, TypeError, AttributeError, ValueError) as error:
             raise AgentError(f'Copilot no respondió correctamente (código {run.returncode}, '
                              f'{type(error).__name__}: {error}). '

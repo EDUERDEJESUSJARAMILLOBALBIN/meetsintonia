@@ -28,11 +28,13 @@ class Question:
     tokens: Optional[dict] = None
     # Por qué no hubo consulta cuando falta un permiso de la sesión; la tarjeta lo muestra.
     note: str = ''
+    # La pregunta en el idioma de las respuestas cuando el agente no encontró evidencia; con respuesta va en ella.
+    translation: str = ''
 
     def public(self):
         return {'id': self.id, 'text': self.text, 'capturedAt': self.captured_at,
                 'status': self.status, 'suggestion': self.suggestion, 'agent': self.agent, 'tokens': self.tokens,
-                'note': self.note}
+                'note': self.note, 'translation': self.translation}
 
     @classmethod
     def from_stored(cls, data):
@@ -44,13 +46,16 @@ class Question:
         suggestion, captured = data.get('suggestion'), data.get('capturedAt')
         if not isinstance(suggestion, dict) or not all(isinstance(suggestion.get(key), str) for key in FIELDS):
             suggestion = None
+        if suggestion:  # Los datos de traducción son opcionales y, como el resto, solo texto.
+            suggestion = {key: value for key, value in suggestion.items()
+                          if key in FIELDS or (key in ('original', 'lang') and isinstance(value, str))}
         if status == 'answered' and not suggestion:
             status = 'error'
         if isinstance(captured, bool) or not isinstance(captured, (int, float)):
             captured = None
         return cls(int(data['id']), str(data['text']), captured, status,
                    suggestion, data.get('agent') or 'claude', clean_tokens(data.get('tokens')),
-                   str(data.get('note') or '')[:400])
+                   str(data.get('note') or '')[:400], str(data.get('translation') or '')[:1500])
 
 
 @dataclass
@@ -92,7 +97,7 @@ class Session:
                 context = Context.from_values(saved.get('workspace'), saved.get('session') or None,
                                               saved.get('project'), saved.get('agent'), saved.get('vocabulary'),
                                               saved.get('language'), saved.get('sources'),
-                                              allow=saved.get('allow'))
+                                              allow=saved.get('allow'), reply=saved.get('reply'))
             except ValueError:
                 context = None  # La carpeta se movió o se borró: la sesión conserva su historial.
         questions = []

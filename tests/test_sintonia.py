@@ -913,6 +913,48 @@ class SintoniaTest(unittest.TestCase):
             self.assertEqual([item['text'] for item in questions], ['¿Dónde se configura el tiempo de espera del cliente?'])
             self.wait_for(lambda: meeting.snapshot()['questions'][0]['status'] == 'timeout')
 
+    def test_answers_in_a_fixed_language_and_keeps_the_question_as_heard(self):
+        english = Context.from_values(self.root, language='en')
+        to_spanish = Context.from_values(self.root, language='en', reply='es')
+        self.assertEqual((english.reply, english.translates, to_spanish.translates), ('same', False, True))
+        self.assertFalse(Context.from_values(self.root, language='es', reply='es').translates)
+        self.assertIn('en inglés', request_for(english, 'Which job syncs users?'))
+        self.assertIn('traducida al español', request_for(to_spanish, 'Which job syncs users?'))
+        self.assertIn('traducida al inglés', request_for(Context.from_values(self.root, reply='en'), '¿Qué job sincroniza?'))
+        with self.assertRaisesRegex(ValueError, 'idioma de las respuestas'):
+            Context.from_values(self.root, reply='fr')
+
+        class Agent:
+            name = 'Claude Code'
+
+            def ask(self, _context, _question):
+                return Reply({'question': '¿Qué job sincroniza los usuarios?', 'answer': 'El job nocturno.',
+                              'source': 'jobs.py:3', 'excerpt': ''}, None)
+
+        store = SessionStore(self.root / 'sessions.json', self.root / 'project.json')
+        meeting = self.meeting(Agent(), save=store.save)
+        saved = meeting.save_context(str(self.root), language='en', reply='es')
+        self.assertEqual(saved['context']['reply'], 'es')
+        generation = meeting.command('start', 'microphone')['generation']
+        meeting.accept_mic_text(generation, 'Which job syncs the users?')
+        self.wait_for(lambda: [item['status'] for item in meeting.snapshot()['questions']] == ['answered'])
+        suggestion = meeting.snapshot()['questions'][0]['suggestion']
+        self.assertEqual((suggestion['question'], suggestion['original'], suggestion['lang']),
+                         ('¿Qué job sincroniza los usuarios?', 'Which job syncs the users?', 'es'))
+        meeting.command('stop', 'microphone')
+        session = store.read()[0][0]
+        self.assertEqual((session.context.reply, session.questions[1].suggestion['original']), ('es', 'Which job syncs the users?'))
+        self.assertIn('Pregunta traducida: ¿Qué job sincroniza los usuarios?', markdown(session))
+
+        # Sin evidencia también queda la pregunta en el idioma de las respuestas.
+        Agent.ask = lambda self, _context, _question: Reply(None, None, '¿Para qué se usa?')
+        generation = meeting.command('start', 'microphone')['generation']
+        meeting.accept_mic_text(generation, 'What is it being used for?')
+        self.wait_for(lambda: meeting.snapshot()['questions'][0]['status'] == 'no_answer')
+        unanswered = meeting.snapshot()['questions'][0]
+        self.assertEqual((unanswered['text'], unanswered['translation']), ('What is it being used for?', '¿Para qué se usa?'))
+        self.assertIn('Pregunta traducida: ¿Para qué se usa?', markdown(store.read()[0][0]))
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -95,6 +95,13 @@ HEARD = ('La pregunta se transcribió de voz. Primer paso: revisa cada palabra q
 # Las instrucciones están en español; sin esto el agente respondería en español a una reunión en inglés.
 REPLY_IN = {'en': 'La reunión es en inglés: escribe question, answer y source en inglés.',
             'auto': 'Escribe question, answer y source en el idioma en que está hecha la pregunta.'}
+# La persona eligió leer las respuestas en un idioma fijo, sea cual sea el de la reunión.
+REPLY_FIXED = {'es': 'Escribe question, answer y source en español aunque la pregunta esté en otro idioma: '
+                     'question es la pregunta corregida y traducida al español, también si indicas show=false. '
+                     'No traduzcas nombres de código ni rutas.',
+               'en': 'Escribe question, answer y source en inglés aunque la pregunta esté en otro idioma: '
+                     'question es la pregunta corregida y traducida al inglés, también si indicas show=false. '
+                     'No traduzcas nombres de código ni rutas.'}
 # El agente puede necesitar varias búsquedas en una carpeta con muchos proyectos.
 TIMEOUT = 180
 
@@ -104,6 +111,8 @@ class Reply(NamedTuple):
 
     answer: Optional[dict]
     tokens: Optional[dict] = None
+    # La pregunta como la escribió el agente (corregida o traducida) cuando no encontró evidencia.
+    question: str = ''
 
 
 class AgentError(RuntimeError):
@@ -148,8 +157,9 @@ def request_for(context, question):
                'vocabulario': context.vocabulary, 'pregunta': question}
     data = json.dumps({key: value for key, value in request.items() if value}, ensure_ascii=False)
     secrets = 'secrets' in getattr(context, 'allow', ())
+    reply = getattr(context, 'reply', 'same')
     notes = [HEARD, (CAN_READ_SECRETS if secrets else NO_SECRETS) if sources != 'web' else '', ALSO_WEB if sources == 'both' else '',
-             REPLY_IN.get(getattr(context, 'language', 'es'), '')]
+             REPLY_FIXED.get(reply) or REPLY_IN.get(getattr(context, 'language', 'es'), '')]
     return '\n'.join([*filter(None, notes), data])
 
 # Para los agentes que no aceptan un esquema: la respuesta llega como texto y debe ser solo el objeto.
@@ -163,6 +173,13 @@ def parse_object(text):
     if start < 0 or end < start:
         raise ValueError('El agente no devolvió un objeto JSON')
     return json.loads(text[start:end + 1])
+
+
+def reply_from(output, asked, tokens):
+    """La respuesta del agente con sus tokens; sin evidencia conserva la pregunta que el agente escribió."""
+    answer = read_answer(output, asked)
+    written = '' if answer else str(output.get('question') or '').strip()[:1500]
+    return Reply(answer, tokens, written)
 
 
 def read_answer(output, asked):

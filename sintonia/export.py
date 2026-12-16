@@ -45,8 +45,13 @@ def entry(number, question):
     parts = [f'## {number}. {one_line(question.text)}', f'{asked} · {agent}']
     answer = question.suggestion if question.status == 'answered' else None
     if not answer:
+        if question.translation:
+            parts.append(f'Pregunta traducida: {one_line(question.translation)}')
         parts.append(UNANSWERED.get(question.status, IN_PROGRESS).format(agent=agent))
         return parts
+    if answer.get('original'):
+        # La respuesta se pidió en otro idioma: el título es la pregunta oída y aquí va la traducida.
+        parts.append(f'Pregunta traducida: {one_line(answer["question"])}')
     parts.append(answer['answer'].strip())
     if answer.get('source'):
         parts.append(f'Fuente: {code(answer["source"])}')

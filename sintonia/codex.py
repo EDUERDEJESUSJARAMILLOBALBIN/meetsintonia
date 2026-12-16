@@ -3,7 +3,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from .answer import INSTRUCTIONS, SCHEMA, SECRET_FILES, TIMEOUT, AgentError, Reply, count, read_answer, request_for, spent
+from .answer import INSTRUCTIONS, SCHEMA, SECRET_FILES, TIMEOUT, AgentError, count, reply_from, request_for, spent
 
 
 # Codex a veces contesta show=false sin abrir ningún archivo; con esta línea busca antes de rendirse.
@@ -70,7 +70,7 @@ class Codex:
             try:
                 if run.returncode:
                     raise ValueError('Resultado inválido')
-                return Reply(read_answer(json.loads(answer.read_text()), question), tokens)
+                return reply_from(json.loads(answer.read_text()), question, tokens)
             except (OSError, KeyError, TypeError, AttributeError, ValueError) as error:
                 raise AgentError(f'Codex no respondió correctamente (código {run.returncode}, '
                                  f'{type(error).__name__}: {error}). '

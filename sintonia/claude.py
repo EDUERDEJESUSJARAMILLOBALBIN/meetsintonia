@@ -2,7 +2,7 @@ import json
 import os
 import subprocess
 
-from .answer import SCHEMA, SECRET_FILES, TIMEOUT, AgentError, Reply, count, instructions_for, read_answer, request_for, spent
+from .answer import SCHEMA, SECRET_FILES, TIMEOUT, AgentError, count, instructions_for, reply_from, request_for, spent
 
 
 # Herramientas según las fuentes de la sesión. La web es solo el buscador: sin WebFetch el agente no puede
@@ -55,7 +55,7 @@ class Claude:
             tokens = read_tokens(response)
             if run.returncode or response.get('is_error'):
                 raise ValueError('Resultado inválido')
-            return Reply(read_answer(response['structured_output'], question), tokens)
+            return reply_from(response['structured_output'], question, tokens)
         except (KeyError, TypeError, AttributeError, ValueError) as error:
             reason = response.get('subtype') if isinstance(response, dict) else None
             raise AgentError(f'Claude Code no respondió correctamente ({reason or "salida inválida"}, código {run.returncode}, '

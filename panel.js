@@ -6,6 +6,7 @@ const workspace = $('workspace');
 const session = $('session');
 const agentOptions = Array.from(document.querySelectorAll('input[name="agent"]'));
 const languageOptions = Array.from(document.querySelectorAll('input[name="language"]'));
+const replyOptions = Array.from(document.querySelectorAll('input[name="reply"]'));
 const sourceOptions = Array.from(document.querySelectorAll('input[name="sources"]'));
 const selectedSources = () => sourceOptions.find((option) => option.checked)?.value || 'folder';
 const sourceHints = {
@@ -173,6 +174,7 @@ function renderSessions(locked, listening) {
     for (const key of Object.keys(linkedByAgent)) delete linkedByAgent[key];
     for (const option of agentOptions) option.checked = option.value === agent;
     for (const option of languageOptions) option.checked = option.value === (state.context?.language || 'es');
+    for (const option of replyOptions) option.checked = option.value === (state.context?.reply || 'same');
     for (const option of sourceOptions) option.checked = option.value === (state.context?.sources || 'folder');
     for (const option of allowOptions) option.checked = (state.context?.allow || []).includes(option.value);
     lastForm = formKey;
@@ -180,6 +182,7 @@ function renderSessions(locked, listening) {
   for (const control of [workspace, session, $('vocabulary'), $('save-context'), $('new-session')]) control.disabled = locked;
   for (const option of agentOptions) option.disabled = locked || !(option.value in (state.agents || {}));
   for (const option of languageOptions) option.disabled = locked;
+  for (const option of replyOptions) option.disabled = locked;
   for (const option of allowOptions) option.disabled = locked;
   // Un agente que falta muestra cómo instalarlo; al detectarlo, la guía desaparece y su opción se activa.
   for (const setup of agentSetups) setup.hidden = !connected || setup.dataset.agent in (state.agents || {});
@@ -292,6 +295,8 @@ function render() {
   // Otra sesión empieza por sus preguntas más recientes, no por la página que se veía en la anterior.
   if (questionHistory.session !== state.session) questionHistory.page = 0;
   questionHistory.session = state.session;
+  const replies = state.context?.reply && state.context.reply !== 'same' ? state.context.reply : state.context?.language;
+  questionHistory.language = replies === 'en' ? 'en' : 'es';
   questionHistory.render(questions);
   $('empty').hidden = questions.length > 0;
   write('empty', state.message || (configured
@@ -449,6 +454,7 @@ function formContext() {
     workspace: web ? '' : workspace.value.trim(), session: web ? '' : session.value.trim(),
     vocabulary: $('vocabulary').value.trim(),
     language: languageOptions.find((option) => option.checked)?.value || 'es',
+    reply: replyOptions.find((option) => option.checked)?.value || 'same',
     allow: allowed()
   };
 }
@@ -458,7 +464,7 @@ async function saveFormIfChanged() {
   const form = formContext();
   if (!(form.workspace || form.sources === 'web') || !(form.agent in (state.agents || {}))) return;
   const saved = state.context;
-  const same = saved && ['sources', 'agent', 'workspace', 'session', 'vocabulary', 'language']
+  const same = saved && ['sources', 'agent', 'workspace', 'session', 'vocabulary', 'language', 'reply']
     .every((key) => (saved[key] || '') === form[key]) && (saved.allow || []).join() === form.allow.join();
   if (same) return;
   state = await api('/api/sessions', form);

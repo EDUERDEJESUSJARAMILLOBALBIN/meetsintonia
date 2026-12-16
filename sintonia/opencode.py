@@ -5,7 +5,7 @@ import tempfile
 from pathlib import Path
 
 from .context import escaping_link
-from .answer import AS_JSON, INSTRUCTIONS, TIMEOUT, AgentError, NeedsPermission, Reply, count, parse_object, read_answer, request_for, spent
+from .answer import AS_JSON, INSTRUCTIONS, TIMEOUT, AgentError, NeedsPermission, count, parse_object, reply_from, request_for, spent
 
 
 # OpenCode edita, ejecuta comandos y lee fuera de la carpeta si nada se lo impide, y solo acepta reglas desde
@@ -74,7 +74,7 @@ class OpenCode:
         try:
             if run.returncode:
                 raise ValueError('Resultado inválido')
-            return Reply(read_answer(parse_object(text), question), tokens)
+            return reply_from(parse_object(text), question, tokens)
         except (KeyError, TypeError, AttributeError, ValueError) as error:
             raise AgentError(f'OpenCode no respondió correctamente (código {run.returncode}, '
                              f'{type(error).__name__}: {error}). '

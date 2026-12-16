@@ -8,6 +8,17 @@ const questionStates = {
   timeout: ['Tiempo agotado', '{agente} tardó demasiado en esta consulta.'],
   error: ['Error de consulta', 'La consulta a {agente} falló.']
 };
+// Con las respuestas en inglés, el estado de cada tarjeta también: quien lee en inglés no debería tropezar con una
+// frase en español en medio. El resto del panel sigue en español.
+const questionStatesEn = {
+  detected: ['Detected', 'Save a folder or choose «Solo web» to ask {agente}.'],
+  queued: ['Queued', '{agente} will review this question as soon as the current one finishes.'],
+  processing: ['Asking {agente}…', "Looking for the answer in this session's sources."],
+  answered: ['Answered', ''],
+  no_answer: ['No evidence', '{agente} did not find enough evidence to answer.'],
+  timeout: ['Timed out', '{agente} took too long on this question.'],
+  error: ['Query error', 'The query to {agente} failed.']
+};
 
 const wholeNumber = new Intl.NumberFormat('es-CL');
 const shortNumber = new Intl.NumberFormat('es', { notation: 'compact', maximumFractionDigits: 1 });
@@ -71,6 +82,8 @@ class QuestionHistory {
     this.questions = [];
     this.cards = new Map();
     this.collapsed = new Set();
+    // Idioma de las respuestas de la sesión ('es' o 'en'): en él se escriben el estado y la nota de cada tarjeta.
+    this.language = 'es';
     this.clock = new Intl.DateTimeFormat('es-CO', { hour: '2-digit', minute: '2-digit' });
     pager.addEventListener('click', (event) => {
       const step = Number(event.target.closest('button')?.dataset.step);
@@ -142,15 +155,18 @@ class QuestionHistory {
   }
 
   update(card, question) {
-    if (card.question?.status === question.status) return;
+    if (card.question?.status === question.status && card.language === this.language) return;
     card.question = question;
+    card.language = this.language;
+    const english = this.language === 'en';
     const element = card.element;
     const status = element.querySelector('.question-status');
     const note = element.querySelector('.question-note');
     const time = element.querySelector('time');
-    const [label, message] = questionStates[question.status].map((text) => text.replace('{agente}', agentNames[question.agent] || 'el agente'));
+    const [label, message] = (english ? questionStatesEn : questionStates)[question.status]
+      .map((text) => text.replace('{agente}', agentNames[question.agent] || (english ? 'the agent' : 'el agente')));
     element.dataset.state = question.status;
-    status.textContent = (question.note || '').includes('Permisos de la sesión') ? 'Falta un permiso' : label;
+    status.textContent = (question.note || '').includes('Permisos de la sesión') ? (english ? 'Permission needed' : 'Falta un permiso') : label;
     status.classList.toggle('processing', question.status === 'processing');
     // Solo una consulta fallida trae nota propia; una respondida después no arrastra la anterior.
     const detail = question.status === 'error' ? question.note : '';
@@ -168,7 +184,17 @@ class QuestionHistory {
       spent.title = tokenDetail(question.tokens);
     }
     const suggestion = question.suggestion;
-    element.querySelector('h3').textContent = suggestion?.question || question.text;
+    const title = element.querySelector('h3');
+    title.textContent = suggestion?.question || question.translation || question.text;
+    // Con un idioma de respuestas distinto al de la reunión, la pregunta se lee traducida y la que se oyó queda debajo.
+    const original = element.querySelector('.question-original');
+    const heard = suggestion?.original || (!suggestion && question.translation ? question.text : '');
+    original.hidden = !heard;
+    original.textContent = heard ? `Original: ${heard}` : '';
+    for (const part of [title, element.querySelector('.answer-content')]) {
+      if (suggestion?.lang) part.lang = suggestion.lang;
+      else part.removeAttribute('lang');
+    }
     // Una pregunta terminada se puede continuar en el agente, tenga respuesta o no.
     element.querySelector('.answer-tools').hidden = !['answered', 'no_answer', 'timeout', 'error'].includes(question.status);
     element.querySelector('.evidence').hidden = element.querySelector('.copy').hidden = !suggestion;

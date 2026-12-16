@@ -4,7 +4,7 @@ import threading
 import time
 from collections import deque
 
-from .answer import NeedsPermission, Reply, shown
+from .answer import NeedsPermission, Reply, redact, shown
 from .context import Context
 from .export import filename, markdown
 from .questions import QuestionFragments, extract_questions
@@ -125,11 +125,11 @@ class Meeting:
             return self.snapshot_locked()
 
     def save_context(self, workspace, agent=None, agent_session=None, vocabulary=None, language=None, sources=None,
-                     allow=None):
+                     allow=None, reply=None):
         with self.lock:
             self.require_idle_locked()
             context = Context.from_values(workspace, agent_session, agent=agent, vocabulary=vocabulary,
-                                          language=language, sources=sources, allow=allow)
+                                          language=language, sources=sources, allow=allow, reply=reply)
             if context.agent not in self.agents:
                 raise ValueError('Ese agente no está instalado en este equipo.')
             agent = self.agents[context.agent]
@@ -349,12 +349,17 @@ class Meeting:
 
     def review(self, question, session, context):
         suggestion = tokens = None
-        status, note, error_seen = 'error', '', None
+        status, note, error_seen, translation = 'error', '', None, ''
         try:
             reply = self.agents[context.agent].ask(context, question.text)
             # Un agente puede devolver solo la respuesta, sin el conteo de tokens.
-            suggestion, tokens = reply if isinstance(reply, Reply) else (reply, None)
+            suggestion, tokens, written = reply if isinstance(reply, Reply) else (reply, None, '')
+            if not suggestion and written and context.translates:
+                translation = redact(written)
             suggestion = shown(suggestion, context)
+            if suggestion and context.translates:
+                # La tarjeta muestra la pregunta traducida y, debajo, la que se oyó.
+                suggestion = {**suggestion, 'original': question.text, 'lang': context.reply}
             status = 'answered' if suggestion else 'no_answer'
         except (RuntimeError, OSError, subprocess.TimeoutExpired) as error:
             error_seen = error
@@ -371,6 +376,7 @@ class Meeting:
                     question.context = context
                     question.status = status
                     question.note = note
+                    question.translation = translation
                     if isinstance(error_seen, NeedsPermission):
                         self.message = note
                     question.suggestion = suggestion

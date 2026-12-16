@@ -1,7 +1,7 @@
 import json
 import subprocess
 
-from .answer import INSTRUCTIONS, SCHEMA, TIMEOUT, AgentError, Reply, count, read_answer, request_for, spent
+from .answer import INSTRUCTIONS, SCHEMA, TIMEOUT, AgentError, count, reply_from, request_for, spent
 
 
 # Antigravity escribe archivos y ejecuta comandos si nada se lo impide. Estas reglas valen solo para la consulta
@@ -46,7 +46,7 @@ class Antigravity:
             tokens = read_tokens(response)
             if run.returncode or response.get('status') != 'SUCCESS':
                 raise ValueError(response.get('error') or 'Resultado inválido')
-            return Reply(read_answer(response['structured_output'], question), tokens)
+            return reply_from(response['structured_output'], question, tokens)
         except (KeyError, TypeError, AttributeError, ValueError) as error:
             status = response.get('status') if isinstance(response, dict) else None
             detail = str(response.get('error') or '') if isinstance(response, dict) else ''

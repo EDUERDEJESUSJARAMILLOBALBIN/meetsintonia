@@ -118,7 +118,16 @@
               <label><input type="radio" name="language" value="en" disabled><span>English</span></label>
               <label><input type="radio" name="language" value="auto" disabled><span>Automático</span></label>
             </div>
-            <p class="hint">Fija la transcripción, la detección de preguntas y el idioma de la respuesta. Automático acierta menos si se mezclan idiomas en una frase.</p>
+            <p class="hint">Fija cómo se transcribe y cómo se detectan las preguntas. Automático acierta menos si se mezclan idiomas en una frase.</p>
+          </fieldset>
+          <fieldset class="field language">
+            <legend>Idioma de las respuestas</legend>
+            <div class="segmented">
+              <label><input type="radio" name="reply" value="same" checked disabled><span>Igual</span></label>
+              <label><input type="radio" name="reply" value="es" disabled><span>Español</span></label>
+              <label><input type="radio" name="reply" value="en" disabled><span>English</span></label>
+            </div>
+            <p class="hint">Igual sigue el idioma de la reunión. Se aplica a las preguntas nuevas; lo ya respondido no cambia.</p>
           </fieldset>
           <div class="field">
             <label for="session">Conversación vinculada <span class="optional">Opcional</span></label>
@@ -271,6 +280,7 @@
         <summary>
           <span class="history-meta"><time></time><span class="tokens" hidden></span><span class="source-tag question-status" role="status"></span></span>
           <h3></h3>
+          <p class="question-original" hidden></p>
         </summary>
         <div class="card-body">
           <div class="answer-content"></div>

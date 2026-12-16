@@ -18,6 +18,8 @@ EMPTY = Path.home() / 'Library/Application Support/Sintonia/web'
 
 # Permisos que la persona concede por sesión. Apagados por defecto: el panel avisa cuál hace falta en vez de
 # bloquear sin salida.
+# Idioma de las respuestas: el de la reunión o uno fijo, para leer en español una reunión en inglés (o al revés).
+REPLIES = ('same', 'es', 'en')
 PERMISSIONS = ('secrets', 'links', 'broad')
 # Límite al revisar enlaces: una carpeta mayor no se puede comprobar a tiempo antes de cada consulta.
 MAX_ENTRIES = 300_000
@@ -79,10 +81,13 @@ class Context:
     language: str = 'es'
     sources: str = 'folder'
     allow: tuple = ()
+    reply: str = 'same'
 
     @classmethod
     def from_values(cls, workspace, session=None, name=None, agent=None, vocabulary=None, language=None,
-                    sources=None, empty=EMPTY, allow=None):
+                    sources=None, empty=EMPTY, allow=None, reply=None):
+        if reply is not None and reply not in REPLIES:
+            raise ValueError('Elige el idioma de las respuestas: igual que la reunión, español o inglés.')
         if allow is not None and (not isinstance(allow, (list, tuple)) or any(key not in PERMISSIONS for key in allow)):
             raise ValueError('Permiso de sesión desconocido.')
         allow = tuple(key for key in PERMISSIONS if key in (allow or ()))
@@ -115,12 +120,18 @@ class Context:
             raise ValueError('Elige español, inglés o automático como idioma.')
         session_name = session.strip() if session else ''
         terms = ' '.join((vocabulary or '').split())[:MAX_VOCABULARY]
-        return cls(path, session_name or None, name or path.name, agent or AGENTS[0], terms, language or LANGUAGES[0], sources, allow)
+        return cls(path, session_name or None, name or path.name, agent or AGENTS[0], terms, language or LANGUAGES[0], sources, allow,
+                   reply or REPLIES[0])
 
     def public(self):
         return {'workspace': '' if self.sources == 'web' else str(self.workspace), 'session': self.session or '',
                 'project': self.name, 'agent': self.agent, 'vocabulary': self.vocabulary, 'language': self.language,
-                'sources': self.sources, 'allow': list(self.allow)}
+                'sources': self.sources, 'allow': list(self.allow), 'reply': self.reply}
+
+    @property
+    def translates(self):
+        """La respuesta se pide en un idioma fijo distinto al de la reunión."""
+        return self.reply != 'same' and self.reply != self.language
 
     def projects(self):
         """Subcarpetas principales del contexto, sin las copias de trabajo `<proyecto>-<rama>`.

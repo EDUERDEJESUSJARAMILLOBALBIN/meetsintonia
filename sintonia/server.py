@@ -179,7 +179,7 @@ def handler_for(meeting, whisper, log_phrases=False):
             if action == 'context':
                 return meeting.save_context(values.get('workspace'), values.get('agent'), values.get('session'),
                                             values.get('vocabulary'), values.get('language'),
-                                            values.get('sources'), values.get('allow'))
+                                            values.get('sources'), values.get('allow'), values.get('reply'))
             raise ValueError('Solicitud inválida.')
 
         def transcribe_audio(self, count):
