@@ -74,6 +74,8 @@ Whisper transcribe el audio en el Mac. Meet Sintonía descarta lo que no es una 
 
 Cada pregunta aparece en su propia tarjeta, de la más reciente a la más antigua, en páginas de cinco. La escucha no espera al agente: Meet Sintonía sigue detectando preguntas mientras consulta, procesa hasta dos a la vez y deja las demás en cola. Al detener la escucha, las preguntas recibidas siguen procesándose. El encabezado de una tarjeta la pliega o la despliega y la papelera la elimina.
 
+Una muletilla o una pregunta que no nombra nada que buscar («¿No es cierto?», «¿Para qué se está usando?») no gasta una consulta: queda como **Sin consultar**, con un botón **Consultar** por si quieres la respuesta. Una pregunta repetida muestra la respuesta que ya está en la sesión; si no hubo evidencia, el agente no vuelve a recibirla hasta pasados diez minutos.
+
 **Profundizar** abre el agente de la sesión en una terminal, en la carpeta de contexto, con la pregunta y su respuesta como primer mensaje. Desde ahí la conversación sigue a mano y con todas las herramientas del agente. Si la sesión tiene una conversación vinculada, se abre una copia de ella y la original no cambia. El botón también aparece en las preguntas sin respuesta.
 
 Cada tarjeta muestra los tokens que gastó su consulta y cada sesión muestra su total, que no baja al eliminar una pregunta. El total suma la entrada nueva, la entrada leída de caché y la salida; al pasar el cursor aparece el desglose. Una consulta que agota el tiempo no informa tokens.

@@ -1,6 +1,7 @@
 const agentNames = { claude: 'Claude Code', codex: 'Codex', antigravity: 'Antigravity', copilot: 'Copilot', opencode: 'OpenCode' };
 const questionStates = {
   detected: ['Detectada', 'Guarda una carpeta o elige «Solo web» para consultar a {agente}.'],
+  held: ['Sin consultar', 'Parece una muletilla o le falta el tema, así que no se consultó a {agente}.'],
   queued: ['En cola', 'En cuanto termine una consulta, {agente} revisará esta pregunta.'],
   processing: ['Consultando a {agente}…', 'Buscando la respuesta en las fuentes de esta sesión.'],
   answered: ['Respondida', ''],
@@ -12,6 +13,7 @@ const questionStates = {
 // frase en español en medio. El resto del panel sigue en español.
 const questionStatesEn = {
   detected: ['Detected', 'Save a folder or choose «Solo web» to ask {agente}.'],
+  held: ['Not asked', 'It sounds like a filler or has no subject, so {agente} was not asked.'],
   queued: ['Queued', '{agente} will review this question as soon as the current one finishes.'],
   processing: ['Asking {agente}…', "Looking for the answer in this session's sources."],
   answered: ['Answered', ''],
@@ -71,12 +73,13 @@ function renderAnswer(container, text) {
 }
 
 class QuestionHistory {
-  constructor({ list, template, pager, onDelete, onFollow, pageSize = 5 }) {
+  constructor({ list, template, pager, onDelete, onFollow, onAsk, pageSize = 5 }) {
     this.list = list;
     this.template = template;
     this.pager = pager;
     this.onDelete = onDelete;
     this.onFollow = onFollow;
+    this.onAsk = onAsk;
     this.pageSize = pageSize;
     this.page = 0;
     this.questions = [];
@@ -134,6 +137,14 @@ class QuestionHistory {
       else this.collapsed.add(id);
     });
     element.querySelector('.delete').addEventListener('click', () => this.onDelete(id));
+    const ask = element.querySelector('.ask');
+    ask.addEventListener('click', async () => {
+      ask.disabled = true;
+      const failure = await this.onAsk(id);
+      feedback.textContent = failure || '';
+      feedback.hidden = !failure;
+      ask.disabled = false;
+    });
     const follow = element.querySelector('.follow');
     follow.addEventListener('click', async () => {
       follow.disabled = true;
@@ -195,8 +206,11 @@ class QuestionHistory {
       if (suggestion?.lang) part.lang = suggestion.lang;
       else part.removeAttribute('lang');
     }
-    // Una pregunta terminada se puede continuar en el agente, tenga respuesta o no.
-    element.querySelector('.answer-tools').hidden = !['answered', 'no_answer', 'timeout', 'error'].includes(question.status);
+    // Una pregunta terminada se puede continuar en el agente, tenga respuesta o no; una sin consultar, consultarse.
+    const waiting = ['held', 'detected'].includes(question.status);
+    element.querySelector('.answer-tools').hidden = !waiting && !['answered', 'no_answer', 'timeout', 'error'].includes(question.status);
+    element.querySelector('.ask').hidden = !waiting;
+    element.querySelector('.follow').hidden = waiting;
     element.querySelector('.evidence').hidden = element.querySelector('.copy').hidden = !suggestion;
     if (suggestion) {
       renderAnswer(element.querySelector('.answer-content'), suggestion.answer);

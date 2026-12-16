@@ -1,5 +1,6 @@
 import re
 import time
+import unicodedata
 
 
 SENTENCE_END = re.compile(r'(?<=[.!?])\s+|\n+')
@@ -177,3 +178,34 @@ def fragments(text):
             fragment = ' '.join(fragment.split())
             if fragment and any(letter.isalpha() for letter in fragment):
                 yield fragment, bool(index)
+
+
+# Palabras que no nombran nada que un agente pueda buscar: interrogativos, artículos, pronombres, demostrativos,
+# verbos comodín y coletillas, en español y en inglés. Una pregunta hecha solo con ellas («¿No es cierto?»,
+# «¿Para qué se está usando?», «Does that make sense?») es una muletilla o le falta el tema.
+EMPTY_WORDS = frozenset("""
+que cual cuales quien quienes como cuando donde cuanto cuanta cuantos cuantas por para porque
+el la los las lo un una unos unas este esta esto estos estas ese esa eso esos esas aquel aquello aqui ahi alli asi
+se me te nos le les ello ellos ella ellas yo tu usted ustedes nosotros mi su sus
+de del al a en con sin sobre y o pero si no ya mas muy tambien entonces pues bueno
+es son era fue ser sera seria esta estan estaba estar estamos hay habia haber ha han he va van voy vamos iba ir
+hace hacen hacer hacemos haciendo hizo pasa pasan paso pasar pasando puede pueden podria podemos poder
+tiene tienen tener tenemos sirve sirven funciona funcionan usa usan usando usar usamos dice dicen decir
+quiere quieren significa debe deben toca queda
+cosa cosas tema algo nada todo tipo parte forma manera caso alguna alguno alguien pregunta preguntas duda dudas
+cierto verdad claro acuerdo vale ok okay bien entiende entienden explico escuchan escucha oyen oye seguro serio parece
+what which who whom whose how when where why is are was were be been being am do does did done doing
+have has had it this that these those there here they them he she we you i me us my your our their
+the an of to in on for with at by from and or but so then not yes just also too very really
+can could would should will shall may might must go going goes gonna get gets got make makes
+use uses used using work works happen happens happened happening mean means
+thing things stuff something anything everything one ones way kind sort about like any question questions
+right sure clear sense hear listening isn t s
+""".split())
+
+
+def lacks_a_subject(question):
+    """Indica si la pregunta no nombra nada que buscar: consultarla gastaría una consulta sin respuesta posible."""
+    letters = unicodedata.normalize('NFD', question.casefold())
+    words = re.sub(r'[^a-z0-9]+', ' ', ''.join(letter for letter in letters if not unicodedata.combining(letter))).split()
+    return all(word in EMPTY_WORDS for word in words)

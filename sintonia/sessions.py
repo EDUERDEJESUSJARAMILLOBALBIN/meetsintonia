@@ -13,7 +13,7 @@ from .system import SUPPORT
 
 SESSIONS = SUPPORT / 'sessions.json'
 PROFILE = SUPPORT / 'project.json'
-STATUSES = ('detected', 'queued', 'processing', 'answered', 'no_answer', 'timeout', 'error')
+STATUSES = ('detected', 'held', 'queued', 'processing', 'answered', 'no_answer', 'timeout', 'error')
 MAX_NAME = 80
 
 

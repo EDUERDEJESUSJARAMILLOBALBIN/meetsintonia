@@ -24,7 +24,7 @@ from sintonia.followup import launch, opening_message
 from sintonia.meeting import Meeting
 from sintonia.opencode import OpenCode, prepare
 from sintonia.parakeet import FILES, Parakeet
-from sintonia.questions import QuestionFragments, extract_questions
+from sintonia.questions import QuestionFragments, extract_questions, lacks_a_subject
 from sintonia.server import serve
 from sintonia.sessions import Question, Session, SessionStore
 from sintonia import system
@@ -283,6 +283,48 @@ class SintoniaTest(unittest.TestCase):
         self.assertIn('"$(touch pwned)"; $HOME', message)
         self.assertFalse((self.root / 'pwned').exists() or bool(script and script.parent.exists()))
         self.assertIn('Sintonía no obtuvo respuesta', opening_message(Question(1, '¿Y la ruta?', None, 'error'), 'Codex'))
+
+    def test_holds_fillers_for_a_manual_query_and_reuses_a_recent_no_answer(self):
+        for filler in ('¿No es cierto?', '¿Para qué se está usando?', '¿Cómo funciona eso?', 'Does that make sense?',
+                       'What is it being used for?', 'Any questions?'):
+            self.assertTrue(lacks_a_subject(filler), filler)
+        for question in ('¿Qué job sincroniza los usuarios?', '¿Y la ruta?', '¿Qué es CI?', 'What does the retry job do?',
+                         '¿Cuál es el puerto 8767?'):
+            self.assertFalse(lacks_a_subject(question), question)
+
+        asked = []
+
+        class Agent:
+            name = 'Claude Code'
+
+            def ask(self, _context, question):
+                asked.append(question)
+                return Reply(None, spent(100, 10))
+
+        meeting = Meeting({'claude': Agent()}, [Session.new('Daily', Context.from_values(self.root))])
+        self.addCleanup(meeting.close)
+        generation = meeting.command('start', 'microphone')['generation']
+        meeting.accept_mic_text(generation, '¿No es cierto?')
+        self.wait_for(lambda: meeting.snapshot()['questions'])
+        held = meeting.snapshot()['questions'][0]
+        self.assertEqual((held['status'], asked), ('held', []))
+
+        # A mano sí se consulta; y una vez consultada ya no está pendiente.
+        meeting.ask(held['id'])
+        self.wait_for(lambda: meeting.snapshot()['questions'][0]['status'] == 'no_answer')
+        self.assertEqual(asked, ['¿No es cierto?'])
+        with self.assertRaisesRegex(ValueError, 'pendiente'):
+            meeting.ask(held['id'])
+
+        # La misma pregunta sin evidencia no vuelve al agente mientras la respuesta sea reciente.
+        meeting.accept_mic_text(generation, '¿Qué job sincroniza los usuarios?')
+        self.wait_for(lambda: meeting.snapshot()['questions'][0]['status'] == 'no_answer' and len(asked) == 2)
+        meeting.accept_mic_text(generation, '¿Qué job sincroniza los usuarios?')
+        self.wait_for(lambda: len(meeting.snapshot()['questions']) == 3)
+        self.assertEqual((meeting.snapshot()['questions'][0]['status'], len(asked)), ('no_answer', 2))
+        with patch('sintonia.meeting.NO_ANSWER_LASTS', 0):
+            meeting.accept_mic_text(generation, '¿Qué job sincroniza los usuarios?')
+            self.wait_for(lambda: len(asked) == 3)
 
     def test_adapts_folders_programs_and_terminal_to_each_system(self):
         home = self.root / 'casa'
@@ -1008,13 +1050,13 @@ class SintoniaTest(unittest.TestCase):
         self.assertIn('Pregunta traducida: ¿Qué job sincroniza los usuarios?', markdown(session))
 
         # Sin evidencia también queda la pregunta en el idioma de las respuestas.
-        Agent.ask = lambda self, _context, _question: Reply(None, None, '¿Para qué se usa?')
+        Agent.ask = lambda self, _context, _question: Reply(None, None, '¿Para qué se usa el job de reintentos?')
         generation = meeting.command('start', 'microphone')['generation']
-        meeting.accept_mic_text(generation, 'What is it being used for?')
+        meeting.accept_mic_text(generation, 'What is the retry job used for?')
         self.wait_for(lambda: meeting.snapshot()['questions'][0]['status'] == 'no_answer')
         unanswered = meeting.snapshot()['questions'][0]
-        self.assertEqual((unanswered['text'], unanswered['translation']), ('What is it being used for?', '¿Para qué se usa?'))
-        self.assertIn('Pregunta traducida: ¿Para qué se usa?', markdown(store.read()[0][0]))
+        self.assertEqual((unanswered['text'], unanswered['translation']), ('What is the retry job used for?', '¿Para qué se usa el job de reintentos?'))
+        self.assertIn('Pregunta traducida: ¿Para qué se usa el job de reintentos?', markdown(store.read()[0][0]))
 
 
 if __name__ == '__main__':

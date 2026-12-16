@@ -118,6 +118,15 @@ const questionHistory = new QuestionHistory({
       return error.message;
     }
   },
+  onAsk: async (id) => {
+    try {
+      state = await api('/api/questions', { action: 'ask', id });
+      render();
+      return '';
+    } catch (error) {
+      return error.message;
+    }
+  },
   onDelete: (id) => {
     // Al borrar, la tarjeta siguiente sube bajo el cursor: un doble clic no debe borrarla también.
     if (performance.now() - lastDelete < 500) return;

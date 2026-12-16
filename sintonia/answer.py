@@ -90,8 +90,6 @@ def redact(text):
 
 CAN_READ_SECRETS = ('La persona activó el permiso «Archivos de secretos» en esta sesión: puedes leer .env, llaves y '
                     'credenciales de la carpeta y citar su valor si la pregunta lo pide.')
-HEARD = ('La pregunta se transcribió de voz. Primer paso: revisa cada palabra que no encaje en una reunión técnica de este '
-         'proyecto y cámbiala por el término de vocabulario o de proyectos que suene parecido. No busques la palabra mal oída.')
 # Las instrucciones están en español; sin esto el agente respondería en español a una reunión en inglés.
 REPLY_IN = {'en': 'La reunión es en inglés: escribe question, answer y source en inglés.',
             'auto': 'Escribe question, answer y source en el idioma en que está hecha la pregunta.'}
@@ -158,7 +156,7 @@ def request_for(context, question):
     data = json.dumps({key: value for key, value in request.items() if value}, ensure_ascii=False)
     secrets = 'secrets' in getattr(context, 'allow', ())
     reply = getattr(context, 'reply', 'same')
-    notes = [HEARD, (CAN_READ_SECRETS if secrets else NO_SECRETS) if sources != 'web' else '', ALSO_WEB if sources == 'both' else '',
+    notes = [(CAN_READ_SECRETS if secrets else NO_SECRETS) if sources != 'web' else '', ALSO_WEB if sources == 'both' else '',
              REPLY_FIXED.get(reply) or REPLY_IN.get(getattr(context, 'language', 'es'), '')]
     return '\n'.join([*filter(None, notes), data])
 

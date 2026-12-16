@@ -128,12 +128,14 @@ def handler_for(meeting, whisper, log_phrases=False):
                     self.json_reply(self.change_sessions(values))
                 elif self.path == '/api/questions':
                     action = values.get('action')
-                    if action not in ('delete', 'open') or not isinstance(values.get('id'), int):
+                    if action not in ('delete', 'open', 'ask') or not isinstance(values.get('id'), int):
                         raise ValueError('Solicitud inválida.')
                     if action == 'open':
                         agent, context, question = meeting.follow_up(values['id'])
                         launch(agent.interactive(context), context.workspace, opening_message(question, agent.name))
                         self.json_reply({'opened': agent.name})
+                    elif action == 'ask':
+                        self.json_reply(meeting.ask(values['id']))
                     else:
                         self.json_reply(meeting.delete_question(values['id']))
                 elif self.path == '/api/transcription':

@@ -8,7 +8,7 @@ from . import system
 from .answer import NeedsPermission, Reply, redact, shown
 from .context import Context
 from .export import filename, markdown
-from .questions import QuestionFragments, extract_questions
+from .questions import QuestionFragments, extract_questions, lacks_a_subject
 from .whisper import plain
 from .sessions import Question, Session, clean_name
 from .transcription import Capture, Transcript
@@ -20,6 +20,9 @@ NO_AGENT = ('El agente de esta sesión no está instalado en este equipo. Las pr
 NO_CONTEXT = ('Esta sesión no tiene contexto guardado: las preguntas se detectan pero no se responden. '
               'Detén la escucha, elige una carpeta o «Solo web», y guarda la sesión.')
 
+
+# Segundos durante los que un «sin evidencia» se reutiliza para la misma pregunta en el mismo contexto.
+NO_ANSWER_LASTS = 600
 
 class Meeting:
     """Estado de la escucha y de las sesiones. Cada sesión conserva su contexto y su historial."""
@@ -178,6 +181,19 @@ class Meeting:
                 raise ValueError('La sesión ya no existe.')
             return filename(session), markdown(session)
 
+    def ask(self, question_id):
+        """Consulta a mano una pregunta que el panel dejó sin consultar."""
+        with self.lock:
+            question = self.questions.get(question_id)
+            if not question or question.status not in ('held', 'detected'):
+                raise ValueError('Esa pregunta ya no está pendiente de consulta.')
+            if not self.agent_locked():
+                raise ValueError(self.missing_locked())
+            question.status, question.agent = 'queued', self.context.agent
+            self.pending.append((question, self.session))
+            self.persist_locked()
+            return self.snapshot_locked()
+
     def follow_up(self, question_id):
         """Devuelve el agente, el contexto y la pregunta para continuarla fuera del panel."""
         with self.lock:
@@ -331,17 +347,23 @@ class Meeting:
             return
         self.last_text = text
         ready = bool(self.agent_locked())
-        question = Question(self.next_question, text, time.time(), 'queued' if ready else 'detected',
+        # Una muletilla o una pregunta sin tema no se consulta sola: queda en la lista con su botón «Consultar».
+        held = lacks_a_subject(text)
+        question = Question(self.next_question, text, time.time(), 'held' if held else 'queued' if ready else 'detected',
                             agent=self.context.agent if self.context else 'claude')
         self.next_question += 1
         self.questions[question.id] = question
         # Una pregunta repetida muestra la respuesta que ya está en el historial, sin otra consulta.
         # Solo si salió de este mismo contexto: otra carpeta u otros permisos darían otra respuesta.
-        answered = next((earlier for earlier in reversed(same) if earlier.status == 'answered'
-                         and getattr(earlier, 'context', None) == self.context), None)
-        if answered:
-            question.status, question.suggestion, question.agent = 'answered', answered.suggestion, answered.agent
-            question.context = self.context
+        # Un «sin evidencia» también vale, pero solo unos minutos: la respuesta puede aparecer después.
+        known = next((earlier for earlier in reversed(same) if getattr(earlier, 'context', None) == self.context
+                      and (earlier.status == 'answered' or earlier.status == 'no_answer'
+                           and question.captured_at - (earlier.captured_at or 0) < NO_ANSWER_LASTS)), None)
+        if known:
+            question.status, question.suggestion, question.agent = known.status, known.suggestion, known.agent
+            question.translation, question.context = known.translation, self.context
+        elif held:
+            pass
         elif ready:
             self.message = ''
             self.pending.append((question, self.session))
