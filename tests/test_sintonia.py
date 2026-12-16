@@ -51,6 +51,12 @@ class SintoniaTest(unittest.TestCase):
             fake.start()
             self.addCleanup(fake.stop)
 
+    def serving(self, server):
+        """Atiende en otro hilo y, al cerrar, espera a que ese hilo termine: Windows falla si el socket se cierra antes."""
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        close = server.server_close
+        server.server_close = lambda: (server.shutdown(), close())
+
     def wait_for(self, condition):
         end = time.monotonic() + 3
         while not condition():
@@ -339,7 +345,7 @@ class SintoniaTest(unittest.TestCase):
     def test_serves_the_summary_as_a_download_and_rejects_an_unknown_session(self):
         meeting = self.meeting(Claude('claude'))
         with serve(meeting, 0, Whisper()) as server:
-            threading.Thread(target=server.serve_forever, daemon=True).start()
+            self.serving(server)
             self.addCleanup(server.shutdown)
             host = f'127.0.0.1:{server.server_port}'
             with urlopen(f'http://{host}/api/export?session={meeting.session.id}') as response:
@@ -352,7 +358,7 @@ class SintoniaTest(unittest.TestCase):
 
     def test_rejects_other_sites_and_forbids_embedding_the_panel(self):
         with serve(self.meeting(Claude('claude')), 0, Whisper()) as server:
-            threading.Thread(target=server.serve_forever, daemon=True).start()
+            self.serving(server)
             self.addCleanup(server.shutdown)
             host = f'127.0.0.1:{server.server_port}'
             with urlopen(f'http://{host}/') as response:
@@ -374,7 +380,7 @@ class SintoniaTest(unittest.TestCase):
         meeting = Meeting({'claude': Claude('claude')}, detect=lambda: dict(installed))
         self.addCleanup(meeting.close)
         with serve(meeting, 0, Whisper()) as server:
-            threading.Thread(target=server.serve_forever, daemon=True).start()
+            self.serving(server)
             self.addCleanup(server.shutdown)
             host = f'127.0.0.1:{server.server_port}'
 
@@ -496,7 +502,7 @@ class SintoniaTest(unittest.TestCase):
         self.assertEqual((transcriber.active, transcriber.transcribe(b'')), ('rapido', 'uno'))
         meeting = self.meeting(Claude('claude'))
         with serve(meeting, 0, transcriber) as server:
-            threading.Thread(target=server.serve_forever, daemon=True).start()
+            self.serving(server)
             self.addCleanup(server.shutdown)
             host = f'127.0.0.1:{server.server_port}'
 
@@ -707,7 +713,7 @@ class SintoniaTest(unittest.TestCase):
 
     def test_refuses_api_reads_that_come_from_another_site(self):
         server = serve(self.meeting(Claude('claude')), 0, Whisper(self.root / 'modelo.bin', None))
-        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.serving(server)
         self.addCleanup(server.server_close)
         self.addCleanup(server.shutdown)
         def get(path, site=None):
