@@ -44,11 +44,23 @@ En Windows el panel solo usa agentes instalados como programa `.exe`, que es lo 
 
 macOS es el sistema donde el panel se usa a diario. En Linux y Windows lo respaldan las pruebas automáticas de cada cambio; si algo falla ahí, abre un issue.
 
-La escucha requiere `whisper.cpp` y un modelo multilingüe en la subcarpeta `models` de la carpeta de datos. En **Transcripción**, bajo los botones de escucha, eliges el motor igual que eliges el agente: **Whisper small** (`ggml-small.bin`, cerca de 0,6 s por frase) o **Whisper turbo** (`ggml-large-v3-turbo-q5_0.bin`, cerca de 1 s por frase, acierta más términos técnicos) o **Parakeet v3**, de NVIDIA (cerca de 0,7 s por frase con [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx), solo en Mac con Apple Silicon). Los tres corren en el Mac. Parakeet reconoce por sí solo si se habla en inglés o en español y devuelve vacío el ruido, pero no usa el **Vocabulario** de la sesión: los nombres propios mal oídos los corrige después el agente. El que no esté descargado aparece apagado con su guía, y la elección se recuerda al volver a abrir el panel. Para cambiarla, detén primero la escucha. Con `--whisper-model` el panel usa solo el modelo que indiques. [Fórmula de Homebrew](https://formulae.brew.sh/formula/whisper.cpp), [modelos de Whisper](https://github.com/ggml-org/whisper.cpp/tree/master/models)
+La escucha requiere `whisper.cpp` y un modelo multilingüe en la subcarpeta `models` de la carpeta de datos. En **Transcripción**, bajo los botones de escucha, eliges el motor igual que eliges el agente: **Whisper small** (`ggml-small.bin`, cerca de 0,6 s por frase) o **Whisper turbo** (`ggml-large-v3-turbo-q5_0.bin`, cerca de 1 s por frase, acierta más términos técnicos) o **Parakeet v3**, de NVIDIA (cerca de 0,7 s por frase con [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx), solo en Mac con Apple Silicon). Los tres corren en tu equipo. Parakeet reconoce por sí solo si se habla en inglés o en español y devuelve vacío el ruido, pero no usa el **Vocabulario** de la sesión: los nombres propios mal oídos los corrige después el agente. El que no esté descargado aparece apagado con su guía, y la elección se recuerda al volver a abrir el panel. Para cambiarla, detén primero la escucha. Con `--whisper-model` el panel usa solo el modelo que indiques. [Fórmula de Homebrew](https://formulae.brew.sh/formula/whisper.cpp), [modelos de Whisper](https://github.com/ggml-org/whisper.cpp/tree/master/models)
 
 Debajo de los botones de escucha, el panel dice con qué transcribe, qué modelo usa y si el detector de voz está activo. Si falta el programa o el modelo, lo indica ahí mismo y abre **Cómo activarlo** con los comandos; al terminar la instalación lo reconoce solo.
 
 Con el detector de voz `ggml-silero-v5.1.2.bin` en esa misma carpeta, Whisper devuelve vacío un fragmento de ruido en vez de inventar una frase. Se descarga de `https://huggingface.co/ggml-org/whisper-vad` (SHA-256 `29940d98d42b91fbd05ce489f3ecf7c72f0a42f027e4875919a28fb4c04ea2cf`). Sin ese archivo, Meet Sintonía transcribe igual, con más frases falsas cuando hay ruido de fondo.
+
+### Por qué no hay Docker
+
+Es una decisión de diseño. Meet Sintonía no es un servicio: es un panel que usa lo que ya hay en tu equipo.
+
+- **Los agentes son los tuyos.** Cada consulta lanza la CLI que tienes instalada, con tu sesión. Un contenedor obligaría a instalarlas dentro y a iniciar sesión de nuevo, o a montar tus credenciales en él.
+- **Usa funciones del sistema:** el selector de carpetas, la terminal que abre **Profundizar** y el navegador.
+- **La transcripción aprovecha tu hardware.** En macOS y Windows, Docker corre en una máquina virtual Linux sin esa aceleración.
+- **La seguridad depende del equipo real.** El panel solo escucha en `127.0.0.1` y cada agente tiene sus permisos por consulta; en un contenedor habría que abrir el puerto y montar la carpeta de contexto, lo que protege menos y aparenta más.
+- **No hay dependencias que empaquetar:** es Python de la biblioteca estándar.
+
+Docker se usa donde aporta: `gitleaks` corre desde su imagen en el CI.
 
 ## Sesiones
 
@@ -72,7 +84,7 @@ Cada consulta usa la CLI del agente con tu autenticación, en modo de solo lectu
 
 **Escuchar micrófono** capta solo tu voz. Sirve para probar o para hacer preguntas propias.
 
-Whisper transcribe el audio en el Mac. Meet Sintonía descarta lo que no es una pregunta y solo envía las preguntas al agente. Una pausa de hasta 1,7 s al empezar a hablar no corta la pregunta; si la pregunta llega en dos partes, Meet Sintonía las une antes de enviarla.
+El audio se transcribe en tu equipo. Meet Sintonía descarta lo que no es una pregunta y solo envía las preguntas al agente. Una pausa de hasta 1,7 s al empezar a hablar no corta la pregunta; si la pregunta llega en dos partes, Meet Sintonía las une antes de enviarla.
 
 ## Preguntas y respuestas
 
@@ -98,7 +110,9 @@ Si deja de detectar preguntas, inicia el panel con `--log-phrases`: la terminal 
 
 Ejecuta `python3 -B -m unittest discover -s tests` y `node --test tests/microphone.test.cjs` desde esta carpeta. Las pruebas usan transcripciones y respuestas controladas.
 
-Cada push y cada pull request pasan por el flujo de [`.github/workflows/ci.yml`](.github/workflows/ci.yml): las pruebas en Linux, macOS y Windows, `ruff` para Python, la sintaxis del JavaScript y `gitleaks` sobre todo el historial. El panel solo funciona en macOS; las pruebas corren en los dos sistemas.
+Cada push y cada pull request pasan por el flujo de [`.github/workflows/ci.yml`](.github/workflows/ci.yml): las pruebas en Linux, macOS y Windows, `ruff` para Python, la sintaxis del JavaScript y `gitleaks` sobre todo el historial.
+
+Para proponer un cambio, mira [CONTRIBUTING.md](CONTRIBUTING.md). Los cambios de cada versión están en [CHANGELOG.md](CHANGELOG.md).
 
 ## Marca y tipografía
 
