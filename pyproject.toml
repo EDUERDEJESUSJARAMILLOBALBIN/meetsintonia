@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "meetsintonia"
+dynamic = ["version"]
+description = "Panel local que escucha una reunión, detecta las preguntas y las responde con tu agente de código en solo lectura."
+readme = "README.md"
+requires-python = ">=3.9"
+license = "MIT"
+license-files = ["LICENSE", "sintonia/panel/fonts/OFL.txt"]
+keywords = ["reuniones", "transcripción", "whisper", "agentes", "local"]
+classifiers = [
+    "Environment :: Web Environment",
+    "Operating System :: MacOS",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Natural Language :: Spanish",
+]
+# Sin dependencias: solo la biblioteca estándar.
+dependencies = []
+
+[project.urls]
+Repositorio = "https://github.com/EDUERDEJESUSJARAMILLOBALBIN/meetsintonia"
+Seguridad = "https://github.com/EDUERDEJESUSJARAMILLOBALBIN/meetsintonia/blob/main/SECURITY.md"
+Cambios = "https://github.com/EDUERDEJESUSJARAMILLOBALBIN/meetsintonia/blob/main/CHANGELOG.md"
+
+[project.scripts]
+meetsintonia = "sintonia.cli:main"
+
+[tool.setuptools]
+packages = ["sintonia"]
+
+[tool.setuptools.dynamic]
+version = { attr = "sintonia.__version__" }
+
+[tool.setuptools.package-data]
+sintonia = ["panel/*.html", "panel/*.css", "panel/*.js", "panel/brand/*.svg", "panel/fonts/*.ttf"]

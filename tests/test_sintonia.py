@@ -1206,5 +1206,16 @@ class SintoniaTest(unittest.TestCase):
         self.assertIn('Pregunta traducida: ¿Para qué se usa el job de reintentos?', markdown(store.read()[0][0]))
 
 
+class PackageTest(unittest.TestCase):
+    def test_every_panel_file_exists_and_travels_in_the_package(self):
+        from fnmatch import fnmatch
+        from sintonia.server import ASSETS, ROOT
+        declared = Path(__file__).resolve().parent.parent.joinpath('pyproject.toml').read_text(encoding='utf-8')
+        patterns = [part for part in declared.split('"') if part.startswith('panel/')]
+        for name, _kind in ASSETS.values():
+            self.assertTrue((ROOT / name).is_file(), name)
+            self.assertTrue(any(fnmatch(f'panel/{name}', pattern) for pattern in patterns), name)
+
+
 if __name__ == '__main__':
     unittest.main()

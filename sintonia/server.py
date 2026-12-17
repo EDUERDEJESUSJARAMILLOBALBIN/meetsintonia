@@ -14,7 +14,8 @@ from .followup import launch, opening_message
 from .whisper import MAX_WAV_BYTES
 
 
-ROOT = Path(__file__).resolve().parent.parent
+# El panel viaja dentro del paquete: así también está cuando se instala con pipx o uvx.
+ROOT = Path(__file__).resolve().parent / 'panel'
 ASSETS = {'/': ('index.html', 'text/html'), '/panel.css': ('panel.css', 'text/css'),
           '/panel.js': ('panel.js', 'text/javascript'), '/history.js': ('history.js', 'text/javascript'),
           '/microphone.js': ('microphone.js', 'text/javascript'),

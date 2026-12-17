@@ -40,6 +40,8 @@ python3 assistant.py --profile --open
 
 En Windows, desde PowerShell, la orden es `python assistant.py --profile --open`.
 
+Si lo instalaste con `pipx` o `uvx` (mira el README), la orden es `meetsintonia --profile --open` desde cualquier carpeta.
+
 El panel queda en `http://127.0.0.1:8767/`. La primera vez ábrelo con el enlace completo que muestra Terminal: da a Chrome la clave de acceso de tu equipo. Cada enlace sirve una sola vez; si se abrió en otro navegador, copia en Chrome el enlace nuevo que Terminal muestra debajo. Para cerrarlo, pulsa Ctrl+C en Terminal.
 
 En macOS también puedes hacer doble clic en `Abrir Meet Sintonía.command`. Si macOS lo bloquea por venir de un archivo descargado, usa el comando de Terminal.

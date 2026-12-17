@@ -9,3 +9,6 @@ transcription.json
 .env.*
 *.pem
 *.key
+build/
+dist/
+*.egg-info/

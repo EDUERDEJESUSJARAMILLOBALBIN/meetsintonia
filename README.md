@@ -1,4 +1,4 @@
-<p align="center"><img src="brand/meet-sintonia.svg" alt="Meet Sintonía" width="520"></p>
+<p align="center"><img src="sintonia/panel/brand/meet-sintonia.svg" alt="Meet Sintonía" width="520"></p>
 
 <p align="center">
   <a href="https://github.com/EDUERDEJESUSJARAMILLOBALBIN/meetsintonia/actions/workflows/ci.yml"><img src="https://github.com/EDUERDEJESUSJARAMILLOBALBIN/meetsintonia/actions/workflows/ci.yml/badge.svg" alt="Estado del CI"></a>
@@ -29,6 +29,21 @@ Cómo protege tus datos y qué límites tiene está en [SECURITY.md](SECURITY.md
 ## Abrir el panel
 
 Ejecuta `python3 assistant.py --profile --open` en una terminal desde esta carpeta (en Windows, `python assistant.py --profile --open` en PowerShell). El panel se abre en `http://127.0.0.1:8767/`. Úsalo en Chrome. La terminal muestra un enlace de entrada: la primera vez entra con él (`--open` lo hace por ti) y Chrome guarda la clave de acceso de tu equipo. El enlace sirve una sola vez; al usarlo, la terminal muestra otro por si quieres entrar desde otro navegador.
+
+### Instalarlo como orden
+
+Si prefieres no depender de la carpeta, instálalo con [pipx](https://pipx.pypa.io/) o pruébalo con [uv](https://docs.astral.sh/uv/) y tendrás la orden `meetsintonia` en cualquier terminal:
+
+```sh
+pipx install git+https://github.com/EDUERDEJESUSJARAMILLOBALBIN/meetsintonia.git
+meetsintonia --profile --open
+```
+
+```sh
+uvx --from git+https://github.com/EDUERDEJESUSJARAMILLOBALBIN/meetsintonia.git meetsintonia --profile --open
+```
+
+Desde una copia del repositorio sirve `pipx install .`. El paquete no instala nada más: Meet Sintonía solo usa la biblioteca estándar de Python. Aún no está en PyPI.
 
 ### Sistemas
 
@@ -104,7 +119,7 @@ Solo en macOS. Como alternativa a compartir el audio en Chrome, Meet Sintonía p
 
 ## Código y pruebas
 
-`assistant.py` inicia la aplicación. `sintonia/` reúne los motores de transcripción (`transcriber.py`, `whisper.py`, `parakeet.py`), el estado de escucha (`meeting.py`), las sesiones guardadas (`sessions.py`), el resumen en Markdown (`export.py`), el detector de preguntas, Whisper, los adaptadores de cada agente (`claude.py`, `codex.py`, `antigravity.py`, `copilot.py`, `opencode.py`), y la API local. En el navegador, `microphone.js` capta el audio y lo agrupa en frases, `history.js` muestra las tarjetas y `panel.js` coordina el panel. El servidor elimina cada archivo temporal de audio después de transcribirlo.
+`assistant.py` inicia la aplicación desde la carpeta y `pyproject.toml` declara la orden `meetsintonia`; las dos llaman a `sintonia/cli.py`. `sintonia/` reúne los motores de transcripción (`transcriber.py`, `whisper.py`, `parakeet.py`), el estado de escucha (`meeting.py`), las sesiones guardadas (`sessions.py`), el resumen en Markdown (`export.py`), el detector de preguntas, Whisper, los adaptadores de cada agente (`claude.py`, `codex.py`, `antigravity.py`, `copilot.py`, `opencode.py`), y la API local. El panel está en `sintonia/panel/`: `microphone.js` capta el audio y lo agrupa en frases, `history.js` muestra las tarjetas y `panel.js` coordina el panel. El servidor elimina cada archivo temporal de audio después de transcribirlo.
 
 Si deja de detectar preguntas, inicia el panel con `--log-phrases`: la terminal muestra cada frase transcrita, su duración y si se detectó una pregunta.
 
@@ -116,7 +131,7 @@ Para proponer un cambio, mira [CONTRIBUTING.md](CONTRIBUTING.md). Los cambios de
 
 ## Marca y tipografía
 
-Los logos están en `brand/` con su guía de uso y colores (`brand/GUIA.txt`). El panel usa Red Hat Display, Red Hat Text y Red Hat Mono, servidas desde `fonts/` bajo la licencia SIL Open Font License 1.1 (`fonts/OFL.txt`); no se carga ninguna fuente ni recurso de terceros.
+Los logos están en `sintonia/panel/brand/` con su guía de uso y colores (`GUIA.txt`). El panel usa Red Hat Display, Red Hat Text y Red Hat Mono, servidas desde `sintonia/panel/fonts/` bajo la licencia SIL Open Font License 1.1 (`OFL.txt`); no se carga ninguna fuente ni recurso de terceros.
 
 ## Marcas de terceros
 

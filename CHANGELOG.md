@@ -2,6 +2,12 @@
 
 Las versiones siguen [SemVer](https://semver.org/lang/es/). Mientras sea 0.x, una versión menor puede cambiar el comportamiento.
 
+## 0.2.0 — 2026-12-17
+
+- Se instala con `pipx` o `uvx` y deja la orden `meetsintonia`; `python3 assistant.py` sigue funcionando desde la carpeta.
+- El panel (HTML, CSS, JavaScript, tipografías y logos) pasa a `sintonia/panel/` para viajar dentro del paquete.
+- `--version` muestra la versión.
+
 ## 0.1.0 — 2026-12-17
 
 Primera versión etiquetada.

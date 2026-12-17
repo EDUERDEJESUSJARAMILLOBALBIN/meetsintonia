@@ -4,7 +4,7 @@ Gracias por querer mejorarlo. El proyecto es pequeño a propósito: Python de la
 
 ## Preparar el entorno
 
-Necesitas Python 3.9 o posterior y, para las pruebas del micrófono, Node 22. No hay nada que instalar con `pip` ni con `npm`.
+Necesitas Python 3.9 o posterior y, para las pruebas del micrófono, Node 22. No hay nada que instalar con `pip` ni con `npm`: el panel arranca desde la carpeta.
 
 ```sh
 git clone https://github.com/EDUERDEJESUSJARAMILLOBALBIN/meetsintonia.git
@@ -20,7 +20,7 @@ node --test tests/microphone.test.cjs
 ruff check .
 ```
 
-`ruff` es lo único externo (`pip install ruff`), y solo para revisar el estilo. El CI repite estas órdenes en macOS, Linux y Windows y busca credenciales con `gitleaks`.
+`ruff` es lo único externo (`pip install ruff`), y solo para revisar el estilo. Si tocas `pyproject.toml` o añades un archivo al panel, comprueba también que el paquete se instala: `pip install .` en un entorno virtual y `meetsintonia --version`. El CI repite estas órdenes en macOS, Linux y Windows y busca credenciales con `gitleaks`.
 
 ## Criterios
 
