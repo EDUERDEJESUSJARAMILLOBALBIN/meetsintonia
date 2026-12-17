@@ -1,4 +1,4 @@
-"""Parakeet de NVIDIA, ejecutado en el equipo con sherpa-onnx."""
+"""NVIDIA Parakeet, run on this computer with sherpa-onnx."""
 import json
 import subprocess
 import tempfile
@@ -6,6 +6,7 @@ import threading
 from pathlib import Path
 
 from . import system
+from .i18n import t
 from .system import SUPPORT
 from .whisper import validate_wav
 
@@ -16,16 +17,16 @@ FILES = ('encoder.int8.onnx', 'decoder.int8.onnx', 'joiner.int8.onnx', 'tokens.t
 
 
 def find_program(folder=SHERPA):
-    """El ejecutable que viene en el paquete de sherpa-onnx, o el que esté en el PATH."""
+    """The executable that comes in the sherpa-onnx package, or the one on the PATH."""
     file = 'sherpa-onnx-offline.exe' if system.NAME == 'windows' else 'sherpa-onnx-offline'
     packaged = sorted(folder.glob(f'sherpa-onnx-*/bin/{file}'))
     return str(packaged[-1]) if packaged else system.find_program('sherpa-onnx-offline')
 
 
 class Parakeet:
-    """Reconoce el idioma por sí solo (inglés y español entre otros) y devuelve vacío el ruido.
+    """Recognizes the language on its own (English and Spanish among others) and returns noise as empty.
 
-    No acepta pista de vocabulario: los nombres propios los corrige después el agente.
+    It takes no vocabulary hint: the agent corrects proper names afterwards.
     """
 
     def __init__(self, model=MODEL, executable=None):
@@ -39,7 +40,7 @@ class Parakeet:
 
     @property
     def ready(self):
-        # Mientras falte, se busca de nuevo: así el panel reconoce una instalación sin reiniciar.
+        # While it is missing, it is looked for again: that way the panel recognizes an installation without restarting.
         self.executable = self.executable or find_program()
         return bool(self.executable and self.model_ready)
 
@@ -50,13 +51,13 @@ class Parakeet:
 
     def transcribe(self, data, vocabulary='', language='es'):
         if not self.ready:
-            raise RuntimeError('Parakeet necesita el programa sherpa-onnx y su modelo.')
+            raise RuntimeError(t('Parakeet needs the sherpa-onnx program and its model.'))
         validate_wav(data)
         if not self.lock.acquire(blocking=False):
-            raise RuntimeError('Parakeet sigue procesando la frase anterior.')
+            raise RuntimeError(t('Parakeet is still processing the previous phrase.'))
         try:
             with tempfile.TemporaryDirectory(prefix='sintonia-audio-') as directory:
-                wav = Path(directory) / 'entrada.wav'
+                wav = Path(directory) / 'input.wav'
                 wav.write_bytes(data)
                 command = [self.executable, f'--encoder={self.model / FILES[0]}', f'--decoder={self.model / FILES[1]}',
                            f'--joiner={self.model / FILES[2]}', f'--tokens={self.model / FILES[3]}',
@@ -64,13 +65,13 @@ class Parakeet:
                 run = subprocess.run(command, check=True, capture_output=True, text=True, timeout=25)
             return read_text(run.stdout)[:1500]
         except (OSError, subprocess.SubprocessError) as error:
-            raise RuntimeError('Parakeet no pudo transcribir el último fragmento de audio.') from error
+            raise RuntimeError(t('Parakeet could not transcribe the last audio chunk.')) from error
         finally:
             self.lock.release()
 
 
 def read_text(output):
-    """sherpa-onnx escribe el resultado como un objeto JSON en una línea, entre sus mensajes de diagnóstico."""
+    """sherpa-onnx writes the result as a JSON object on one line, among its diagnostic messages."""
     for line in reversed(output.splitlines()):
         if line.startswith('{'):
             try:

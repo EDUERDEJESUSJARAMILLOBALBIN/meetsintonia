@@ -8,24 +8,25 @@ from . import system
 from .answer import NeedsPermission, Reply, redact, shown
 from .context import Context
 from .export import filename, markdown
+from .i18n import N_, t
 from .questions import QuestionFragments, extract_questions, lacks_a_subject
 from .whisper import plain
 from .sessions import Question, Session, clean_name
 from .transcription import Capture, Transcript
 
 
-# Sin carpeta no hay agente que consulte: las preguntas se detectan y quedan sin respuesta.
-NO_AGENT = ('El agente de esta sesión no está instalado en este equipo. Las preguntas se detectan, pero no se '
-            'responden: elige otro agente y guarda el contexto.')
-NO_CONTEXT = ('Esta sesión no tiene contexto guardado: las preguntas se detectan pero no se responden. '
-              'Detén la escucha, elige una carpeta o «Solo web», y guarda la sesión.')
+# Without a folder there is no agent to ask: questions are detected and stay unanswered.
+NO_AGENT = N_('The agent of this session is not installed on this computer. Questions are detected but not '
+              'answered: choose another agent and save the context.')
+NO_CONTEXT = N_('This session has no saved context: questions are detected but not answered. '
+                'Stop listening, choose a folder or "Web only", and save the session.')
 
 
-# Segundos durante los que un «sin evidencia» se reutiliza para la misma pregunta en el mismo contexto.
+# Seconds during which a "no evidence" is reused for the same question in the same context.
 NO_ANSWER_LASTS = 600
 
 class Meeting:
-    """Estado de la escucha y de las sesiones. Cada sesión conserva su contexto y su historial."""
+    """State of the listening and of the sessions. Each session keeps its context and its history."""
 
     def __init__(self, agents, sessions=(), active=None, save=None, transcript_path=None,
                  auto_capture=False, detect=None):
@@ -33,7 +34,7 @@ class Meeting:
         self.detect = detect
         self.sessions = {session.id: session for session in sessions}
         if not self.sessions:
-            session = Session.new('Sesión 1')
+            session = Session.new(t('Session {number}', number=1))
             self.sessions[session.id] = session
         self.session = self.sessions.get(active) or next(reversed(self.sessions.values()))
         self.save = save
@@ -94,10 +95,10 @@ class Meeting:
         return self.context.language if self.context else 'es'
 
     def detect_agents(self):
-        """Busca de nuevo los agentes, para reconocer uno recién instalado sin reiniciar el panel."""
+        """Looks for the agents again, to recognize one just installed without restarting the panel."""
         found = self.detect() if self.detect else {}
         with self.lock:
-            # Un agente ya detectado se conserva: puede tener una consulta en curso.
+            # An agent already detected is kept: it may have a query in progress.
             self.agents = {**found, **self.agents}
         return self.snapshot()
 
@@ -106,9 +107,9 @@ class Meeting:
             self.require_idle_locked()
             number = len(self.sessions) + 1
             names = {session.name for session in self.sessions.values()}
-            while not name and f'Sesión {number}' in names:
+            while not name and t('Session {number}', number=number) in names:
                 number += 1
-            session = Session.new(name or f'Sesión {number}')
+            session = Session.new(name or t('Session {number}', number=number))
             self.sessions[session.id] = session
             self.activate_locked(session)
             return self.snapshot_locked()
@@ -117,14 +118,14 @@ class Meeting:
         with self.lock:
             self.require_idle_locked()
             if session_id not in self.sessions:
-                raise ValueError('La sesión ya no existe.')
+                raise ValueError(t('The session no longer exists.'))
             self.activate_locked(self.sessions[session_id])
             return self.snapshot_locked()
 
     def rename_session(self, session_id, name):
         with self.lock:
             if session_id not in self.sessions:
-                raise ValueError('La sesión ya no existe.')
+                raise ValueError(t('The session no longer exists.'))
             self.sessions[session_id].name = clean_name(name)
             self.persist_locked()
             return self.snapshot_locked()
@@ -136,14 +137,14 @@ class Meeting:
             context = Context.from_values(workspace, agent_session, agent=agent, vocabulary=vocabulary,
                                           language=language, sources=sources, allow=allow, reply=reply)
             if context.agent not in self.agents:
-                raise ValueError('Ese agente no está instalado en este equipo.')
+                raise ValueError(t('That agent is not installed on this computer.'))
             agent = self.agents[context.agent]
             if context.session and not getattr(agent, 'links', True):
-                raise ValueError(f'{agent.name} no puede consultar una conversación sin modificarla. '
-                                 'Deja vacía la conversación vinculada.')
+                raise ValueError(t('{agent} cannot query a conversation without changing it. '
+                                   'Leave the linked conversation empty.', agent=agent.name))
             if context.sources != 'folder' and not getattr(agent, 'web', False):
-                raise ValueError(f'{agent.name} todavía no puede buscar en la web desde el panel. '
-                                 'Elige «Solo carpeta» u otro agente.')
+                raise ValueError(t('{agent} cannot search the web from the panel yet. '
+                                   'Choose "Folder only" or another agent.', agent=agent.name))
             self.session.context = context
             self.message = ''
             self.persist_locked()
@@ -154,10 +155,10 @@ class Meeting:
             self.require_idle_locked()
             session = self.sessions.pop(session_id, None)
             if not session:
-                raise ValueError('La sesión ya no existe.')
+                raise ValueError(t('The session no longer exists.'))
             self.pending = deque(item for item in self.pending if item[1] is not session)
             if not self.sessions:
-                replacement = Session.new('Sesión 1')
+                replacement = Session.new(t('Session {number}', number=1))
                 self.sessions[replacement.id] = replacement
             if session is self.session:
                 self.activate_locked(next(reversed(self.sessions.values())))
@@ -174,19 +175,19 @@ class Meeting:
             return self.snapshot_locked()
 
     def export(self, session_id):
-        """Devuelve el nombre de archivo y el resumen en Markdown de una sesión."""
+        """Returns the file name and the Markdown summary of a session."""
         with self.lock:
             session = self.sessions.get(session_id)
             if not session:
-                raise ValueError('La sesión ya no existe.')
+                raise ValueError(t('The session no longer exists.'))
             return filename(session), markdown(session)
 
     def ask(self, question_id):
-        """Consulta a mano una pregunta que el panel dejó sin consultar."""
+        """Asks by hand a question the panel left unasked."""
         with self.lock:
             question = self.questions.get(question_id)
             if not question or question.status not in ('held', 'detected'):
-                raise ValueError('Esa pregunta ya no está pendiente de consulta.')
+                raise ValueError(t('That question is no longer waiting to be asked.'))
             if not self.agent_locked():
                 raise ValueError(self.missing_locked())
             question.status, question.agent = 'queued', self.context.agent
@@ -195,19 +196,19 @@ class Meeting:
             return self.snapshot_locked()
 
     def follow_up(self, question_id):
-        """Devuelve el agente, el contexto y la pregunta para continuarla fuera del panel."""
+        """Returns the agent, the context and the question to continue it outside the panel."""
         with self.lock:
             question = self.questions.get(question_id)
             agent = self.agent_locked()
             if not question:
-                raise ValueError('Esa pregunta ya no está en la sesión.')
+                raise ValueError(t('That question is no longer in the session.'))
             if not agent:
-                raise ValueError('Guarda una carpeta de contexto para abrir el agente.')
+                raise ValueError(t('Save a context folder to open the agent.'))
             return agent, self.context, question
 
     def require_idle_locked(self):
         if self.state != 'idle':
-            raise ValueError('Detén la escucha antes de cambiar de sesión.')
+            raise ValueError(t('Stop listening before changing sessions.'))
 
     def activate_locked(self, session):
         self.session = session
@@ -222,29 +223,29 @@ class Meeting:
         try:
             self.save(list(self.sessions.values()), self.session.id)
         except OSError:
-            self.message = 'No se pudieron guardar las sesiones en el disco.'
+            self.message = t('The sessions could not be saved to disk.')
 
     def agent_locked(self):
         return self.agents.get(self.context.agent) if self.context else None
 
     def missing_locked(self):
-        """Por qué no hay quién responda: falta el contexto o el agente guardado no está en este equipo."""
-        return NO_AGENT if self.context else NO_CONTEXT
+        """Why there is nobody to answer: the context is missing or the saved agent is not on this computer."""
+        return t(NO_AGENT if self.context else NO_CONTEXT)
 
     def command(self, action, source='meeting'):
         with self.lock:
             if action == 'start' and source == 'meeting' and not self.agent_locked():
-                raise ValueError('Elige una carpeta y comprueba que el agente esté disponible en Terminal.')
+                raise ValueError(t('Choose a folder and check that the agent is available in the terminal.'))
             if action == 'start' and self.state == 'idle':
                 self.start_locked(source)
             elif action == 'pause' and self.state == 'running':
-                self.pause_locked('Análisis en pausa.')
+                self.pause_locked(t('Analysis paused.'))
             elif action == 'resume' and self.state == 'paused':
                 self.started = time.monotonic()
                 self.state = 'running'
-                self.message = 'Escuchando de nuevo.'
+                self.message = t('Listening again.')
             elif action == 'stop' and self.state != 'idle':
-                self.finish_locked('Escucha detenida.')
+                self.finish_locked(t('Listening stopped.'))
             return self.snapshot_locked()
 
     def start_locked(self, source):
@@ -257,18 +258,18 @@ class Meeting:
         self.state = 'running'
         if source == 'meeting':
             if self.transcript_path:
-                # Al detener y volver a escuchar, el archivo sigue donde quedó: releerlo duplicaría el historial.
+                # After stopping and listening again, the file is still where it was: rereading it would duplicate the history.
                 self.file_transcript = self.file_transcript or Transcript(time.time_ns(), self.transcript_path)
             self.transcript = self.file_transcript or Transcript(time.time_ns())
             if self.transcript_path:
-                self.message = 'Esperando nuevas frases del archivo de transcripción.'
+                self.message = t('Waiting for new phrases from the transcript file.')
             else:
                 ready, self.message = self.capture.start()
                 if not ready:
                     self.finish_locked(self.message)
         else:
             self.transcript = None
-            self.message = 'Esperando una pregunta.' if self.agent_locked() else self.missing_locked()
+            self.message = t('Waiting for a question.') if self.agent_locked() else self.missing_locked()
 
     def accept_mic_text(self, generation, text):
         with self.lock:
@@ -284,7 +285,7 @@ class Meeting:
 
     def check_microphone_locked(self, generation):
         if self.state != 'running' or self.source != 'microphone' or generation != self.generation:
-            raise ValueError('La escucha de audio ya no está activa.')
+            raise ValueError(t('Audio listening is no longer active.'))
 
     def pause_locked(self, message):
         self.seconds += time.monotonic() - self.started
@@ -296,7 +297,7 @@ class Meeting:
     def finish_locked(self, message):
         if self.state == 'running':
             self.seconds += time.monotonic() - self.started
-            # Una pregunta oída justo antes de detener todavía espera en la bandeja: no se pierde.
+            # A question heard right before stopping still waits in the inbox: it is not lost.
             for event in self.inbox:
                 if event.get('type') == 'question' and isinstance(event.get('text'), str):
                     self.enqueue_locked(event['text'])
@@ -307,16 +308,16 @@ class Meeting:
         try:
             self.capture.stop()
         except (OSError, ValueError):
-            self.message += ' Revisa la grabación en Meeting Transcriber.'
+            self.message += ' ' + t('Check the recording in Meeting Transcriber.')
 
     def follow(self):
         while not self.closed.wait(.3):
             with self.lock:
                 if self.state != 'idle':
                     self.read_questions_locked()
-                # Lo ya oído se consulta aunque la escucha esté en pausa: la pausa deja de oír, no de responder.
+                # What was already heard is asked even while listening is paused: the pause stops hearing, not answering.
                 while self.pending and len(self.reviewing) < 2:
-                    # Con el contexto de cuando se oyó: un cambio posterior de carpeta, agente o permisos no le aplica.
+                    # With the context it was heard with: a later change of folder, agent or permissions does not apply to it.
                     question, session, context = self.pending.pop()
                     question.status = 'processing'
                     self.reviewing.add(question.id)
@@ -327,13 +328,13 @@ class Meeting:
         try:
             events = self.transcript.read() if self.transcript else list(self.inbox)
         except OSError:
-            self.finish_locked('La transcripción dejó de estar disponible.')
+            self.finish_locked(t('The transcript is no longer available.'))
             return
         self.inbox.clear()
         for event in events:
             kind = event.get('type')
             if kind == 'end':
-                self.finish_locked('La reunión terminó.')
+                self.finish_locked(t('The meeting ended.'))
                 break
             text = event.get('text')
             if self.state == 'paused' or not isinstance(text, str) or kind not in ('final', 'question'):
@@ -343,21 +344,21 @@ class Meeting:
 
     def enqueue_locked(self, text):
         same = [question for question in self.questions.values() if plain(question.text) == plain(text)]
-        # Una pregunta que ya espera su consulta o su botón «Consultar» no suma otra tarjeta al repetirse.
+        # A question already waiting for its query or its "Ask" button does not add another card when repeated.
         if any(question.status in ('queued', 'processing', 'held') for question in same):
             return
         self.last_text = text
         ready = bool(self.agent_locked())
-        # Una muletilla o una pregunta sin tema no se consulta sola: queda en la lista con su botón «Consultar».
+        # A filler or a question without a subject is not asked on its own: it stays in the list with its "Ask" button.
         held = lacks_a_subject(text)
         question = Question(self.next_question, text, time.time(), 'held' if held else 'queued' if ready else 'detected',
                             agent=self.context.agent if self.context else 'claude')
         self.next_question += 1
         self.questions[question.id] = question
-        # Una pregunta repetida muestra la respuesta que ya está en el historial, sin otra consulta.
-        # Solo si salió de este mismo contexto: otra carpeta u otros permisos darían otra respuesta.
-        # Un «sin evidencia» también vale, pero solo unos minutos: la respuesta puede aparecer después.
-        # El plazo corre desde la consulta real, no desde la última vez que se repitió la pregunta.
+        # A repeated question shows the answer already in the history, without another query.
+        # Only if it came from this same context: another folder or other permissions would give another answer.
+        # A "no evidence" counts too, but only for a few minutes: the answer may show up later.
+        # The time runs from the real query, not from the last time the question was repeated.
         origin = self.context.public() if self.context else None
         known = next((earlier for earlier in reversed(same) if origin and earlier.origin == origin
                       and (earlier.status == 'answered' or earlier.status == 'no_answer'
@@ -379,14 +380,14 @@ class Meeting:
         status, note, error_seen, translation = 'error', '', None, ''
         try:
             reply = self.agents[context.agent].ask(context, question.text)
-            # Un agente puede devolver solo la respuesta, sin el conteo de tokens.
+            # An agent may return the answer alone, without the token count.
             suggestion, tokens, written = reply if isinstance(reply, Reply) else (reply, None, '')
             if not suggestion and written and context.translates:
                 translation = redact(written)
             suggestion = shown(suggestion, context)
             if suggestion and context.translates:
                 suggestion = {**suggestion, 'lang': context.reply}
-                # La tarjeta muestra la pregunta traducida y, debajo, la que se oyó, si de verdad cambió.
+                # The card shows the translated question and, below it, the one heard, if it really changed.
                 if plain(suggestion['question']) != plain(question.text):
                     suggestion['original'] = question.text
             status = 'answered' if suggestion else 'no_answer'
@@ -394,9 +395,9 @@ class Meeting:
             error_seen = error
             status = 'timeout' if isinstance(error, subprocess.TimeoutExpired) else 'error'
             tokens = getattr(error, 'tokens', None)
-            print(f'Pregunta {question.id} sin respuesta: {error}', file=sys.stderr, flush=True)
+            print(t('Question {id} got no answer: {error}', id=question.id, error=error), file=sys.stderr, flush=True)
             if isinstance(error, RuntimeError):
-                note = str(error)[:400]  # La tarjeta dice qué pasó (permiso que falta, cuota, sesión) en vez de fallar en silencio.
+                note = str(error)[:400]  # The card says what happened (missing permission, quota, login) instead of failing silently.
         finally:
             with self.lock:
                 self.reviewing.discard(question.id)
@@ -405,6 +406,7 @@ class Meeting:
                     question.origin, question.checked = context.public(), time.time()
                     question.status = status
                     question.note = note
+                    question.needs_permission = isinstance(error_seen, NeedsPermission)
                     question.translation = translation
                     if isinstance(error_seen, NeedsPermission):
                         self.message = note
@@ -415,4 +417,4 @@ class Meeting:
     def close(self):
         self.closed.set()
         with self.lock:
-            self.finish_locked('Escucha detenida.')
+            self.finish_locked(t('Listening stopped.'))

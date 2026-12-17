@@ -21,6 +21,7 @@ from sintonia.context import LINK_CHECKS, Context, beyond_a_project, escaping_li
 from sintonia.copilot import Copilot
 from sintonia.export import filename, markdown
 from sintonia.followup import launch, opening_message
+from sintonia import i18n
 from sintonia.meeting import Meeting
 from sintonia.opencode import OpenCode, environment, prepare
 from sintonia.parakeet import FILES, Parakeet
@@ -39,11 +40,12 @@ ANSWER = {'question': '¿Qué cubre la flag?', 'answer': 'Solo las acciones del 
 
 class SintoniaTest(unittest.TestCase):
     def setUp(self):
+        i18n.use('en')
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         self.root = Path(directory.name)
         if system.NAME == 'windows':
-            # La carpeta temporal de Windows está en ~/AppData, que pide «Carpeta amplia»: la prueba usa otra casa.
+            # The Windows temporary folder is in ~/AppData, which asks for "Broad folder": the test uses another home.
             home = self.root.parent / f'{self.root.name}-casa'
             home.mkdir()
             self.addCleanup(home.rmdir)
@@ -51,8 +53,11 @@ class SintoniaTest(unittest.TestCase):
             fake.start()
             self.addCleanup(fake.stop)
 
+    def tearDown(self):
+        i18n.use('en')  # A test that speaks Spanish does not leave it on for the next one.
+
     def serving(self, server):
-        """Atiende en otro hilo y, al cerrar, espera a que ese hilo termine: Windows falla si el socket se cierra antes."""
+        """Serves in another thread and, on close, waits for that thread to end: Windows fails if the socket closes first."""
         threading.Thread(target=server.serve_forever, daemon=True).start()
         close = server.server_close
         server.server_close = lambda: (server.shutdown(), close())
@@ -61,7 +66,7 @@ class SintoniaTest(unittest.TestCase):
         end = time.monotonic() + 3
         while not condition():
             if time.monotonic() >= end:
-                self.fail('El proceso local no alcanzó el estado esperado.')
+                self.fail('The local process did not reach the expected state.')
             time.sleep(.03)
 
     def meeting(self, claude, **options):
@@ -88,7 +93,7 @@ class SintoniaTest(unittest.TestCase):
                 meeting.create_session('Otra')
             meeting.command('stop')
         second = meeting.create_session()
-        self.assertEqual((second['name'], second['questions'], second['context']), ('Sesión 2', [], None))
+        self.assertEqual((second['name'], second['questions'], second['context']), ('Session 2', [], None))
         meeting.rename_session(second['session'], 'Planning frontend')
         meeting.save_context(str(self.root), 'codex')
         self.assertEqual(meeting.select_session(first)['questions'][0]['suggestion'], ANSWER)
@@ -132,14 +137,14 @@ class SintoniaTest(unittest.TestCase):
             self.assertEqual(result, Reply(ANSWER, spent(300, 600, 40)))
             command = run.call_args.args[0]
             self.assertEqual(command[:2], ['codex', 'exec'])
-            # Solo lectura y solo la carpeta: el perfil niega la carpeta personal y los archivos de secretos.
+            # Read only and the folder only: the profile denies the home folder and the secret files.
             profile = command[command.index('default_permissions="sintonia"') + 2]
             self.assertIn('--ignore-user-config', command)
             self.assertNotIn('sandbox_mode="read-only"', command)
             self.assertTrue(profile.startswith('permissions.sintonia={extends=":read-only"'))
             self.assertIn(f'{json.dumps(str(Path.home()))}="deny"', profile)
             self.assertIn('"**/.env"="deny"', profile)
-            # Tampoco lee temporales ni discos ajenos, salvo la parte que sea la carpeta de contexto o la contenga.
+            # It does not read temporary files or other disks either, except the part that is the context folder or contains it.
             context = Context.from_values(self.root, agent='codex')
             places = [context.workspace.parent / 'otro-disco', context.workspace, context.workspace.parent]
             self.assertIn(f'{json.dumps(str(places[0]))}="deny"', permissions(context, places))
@@ -174,8 +179,8 @@ class SintoniaTest(unittest.TestCase):
         with patch('sintonia.context.MAX_PROJECTS', 3):
             self.assertEqual(context.projects(), ['backend', 'frontend'])
             request = json.loads(request_for(context, '¿Qué hace PanelAI?').rpartition('\n')[2])
-        self.assertEqual(request, {'carpeta': self.root.name, 'proyectos': ['backend', 'frontend'],
-                                   'vocabulario': 'Acme AI, frontend', 'pregunta': '¿Qué hace PanelAI?'})
+        self.assertEqual(request, {'folder': self.root.name, 'projects': ['backend', 'frontend'],
+                                   'vocabulary': 'Acme AI, frontend', 'question': '¿Qué hace PanelAI?'})
         self.assertEqual(Session.from_stored(Session.new('Daily', context).stored()).context.vocabulary, 'Acme AI, frontend')
         self.assertTrue(echoes_vocabulary('Acme AI, frontend', 'Reunión técnica. Acme AI, frontend'))
 
@@ -222,7 +227,7 @@ class SintoniaTest(unittest.TestCase):
             self.assertEqual(ask.call_count, 1)
             self.assertEqual(snapshot['sessions'][0]['tokens'], spent(100, 900, 20))
 
-            # Tras reiniciar el panel la respuesta sigue valiendo: cada pregunta guarda con qué contexto se consultó.
+            # After the panel restarts the answer still holds: each question stores the context it was asked with.
             meeting.command('stop')
             restored = Meeting({'claude': claude}, [Session.from_stored(json.loads(json.dumps(meeting.session.stored())))])
             self.addCleanup(restored.close)
@@ -300,7 +305,7 @@ class SintoniaTest(unittest.TestCase):
         self.assertEqual(Codex('codex').interactive(linked), ['codex', 'fork', 'arquitectura', '-s', 'read-only', '-a', 'on-request'])
         self.assertEqual(agent.interactive(context), ['claude', '--permission-mode', 'default'])
 
-        # El agente de prueba guarda sus argumentos y su carpeta: así se comprueba el guion real.
+        # The test agent stores its arguments and its folder: that way the real script is checked.
         fake = self.root / 'agente falso.py'
         fake.write_text('import os, sys\nfrom pathlib import Path\n'
                         "lines = [os.getcwd(), str(len(sys.argv) - 1), sys.argv[1], sys.argv[2]]\n"
@@ -310,7 +315,7 @@ class SintoniaTest(unittest.TestCase):
         script = launch([sys.executable, fake, '--resume'], context.workspace, message,
                         opener=lambda *arguments: opened.append(arguments))
         if system.NAME == 'windows':
-            # Sin guion: la orden completa del agente y su carpeta, que aquí se ejecutan de verdad.
+            # No script: the full command of the agent and its folder, which really run here.
             self.assertEqual(opened, [([sys.executable, str(fake), '--resume', message], context.workspace)])
             subprocess.run(opened[0][0], check=True, cwd=opened[0][1])
         else:
@@ -321,7 +326,10 @@ class SintoniaTest(unittest.TestCase):
         self.assertEqual(rest.rstrip('\n'), message)
         self.assertIn('"$(touch pwned)"; $HOME', message)
         self.assertFalse((self.root / 'pwned').exists() or bool(script and script.parent.exists()))
-        self.assertIn('Sintonía no obtuvo respuesta', opening_message(Question(1, '¿Y la ruta?', None, 'error'), 'Codex'))
+        self.assertIn('Sintonía got no answer', opening_message(Question(1, '¿Y la ruta?', None, 'error'), 'Codex'))
+        self.assertIn('Answer given by Claude Code:', message)
+        i18n.use('es')  # The opening message is what the person says: it goes in their language.
+        self.assertIn('Respuesta que dio Claude Code:', opening_message(question, agent.name))
 
     def test_holds_fillers_for_a_manual_query_and_reuses_a_recent_no_answer(self):
         for filler in ('¿No es cierto?', '¿Para qué se está usando?', '¿Cómo funciona eso?', 'Does that make sense?',
@@ -345,26 +353,26 @@ class SintoniaTest(unittest.TestCase):
         generation = meeting.command('start', 'microphone')['generation']
         meeting.accept_mic_text(generation, '¿No es cierto?')
         self.wait_for(lambda: meeting.snapshot()['questions'])
-        meeting.accept_mic_text(generation, '¿No es cierto?')  # Repetida mientras espera, no suma otra tarjeta.
+        meeting.accept_mic_text(generation, '¿No es cierto?')  # Repeated while it waits, it adds no other card.
         time.sleep(.5)
         self.assertEqual(len(meeting.snapshot()['questions']), 1)
         held = meeting.snapshot()['questions'][0]
         self.assertEqual((held['status'], asked), ('held', []))
 
-        # A mano sí se consulta; y una vez consultada ya no está pendiente.
+        # By hand it is asked; and once asked it is no longer waiting.
         meeting.ask(held['id'])
         self.wait_for(lambda: meeting.snapshot()['questions'][0]['status'] == 'no_answer')
         self.assertEqual(asked, ['¿No es cierto?'])
-        with self.assertRaisesRegex(ValueError, 'pendiente'):
+        with self.assertRaisesRegex(ValueError, 'no longer waiting'):
             meeting.ask(held['id'])
 
-        # La misma pregunta sin evidencia no vuelve al agente mientras la respuesta sea reciente.
+        # The same question without evidence does not go back to the agent while the answer is recent.
         meeting.accept_mic_text(generation, '¿Qué job sincroniza los usuarios?')
         self.wait_for(lambda: meeting.snapshot()['questions'][0]['status'] == 'no_answer' and len(asked) == 2)
         meeting.accept_mic_text(generation, '¿Qué job sincroniza los usuarios?')
         self.wait_for(lambda: len(meeting.snapshot()['questions']) == 3)
         self.assertEqual((meeting.snapshot()['questions'][0]['status'], len(asked)), ('no_answer', 2))
-        # El plazo corre desde la consulta real: la copia no lo renueva.
+        # The time runs from the real query: the copy does not renew it.
         first, copy = list(meeting.questions.values())[-2:]
         self.assertEqual(copy.checked, first.checked)
         with patch('sintonia.meeting.NO_ANSWER_LASTS', 0):
@@ -378,7 +386,7 @@ class SintoniaTest(unittest.TestCase):
         self.assertEqual(system.support_folder('linux', home, {'XDG_DATA_HOME': str(self.root / 'datos')}), self.root / 'datos/Sintonia')
         self.assertEqual(system.support_folder('windows', home, {'LOCALAPPDATA': str(self.root / 'local')}), self.root / 'local/Sintonia')
 
-        # En Windows solo vale un .exe: un atajo .cmd pasaría la pregunta por cmd.exe.
+        # On Windows only an .exe counts: a .cmd shim would pass the question through cmd.exe.
         asked = []
         which = lambda file: asked.append(file) or None
         (self.root / 'codex.cmd').write_text('')
@@ -387,14 +395,14 @@ class SintoniaTest(unittest.TestCase):
         self.assertEqual(system.find_program('codex', 'windows', which, [self.root]), str(self.root / 'codex.exe'))
         self.assertEqual(asked, ['codex.exe', 'codex.exe'])
         self.assertIsNone(system.find_program('codex', 'linux', which, [self.root]))
-        # La clave de acceso se crea una vez, solo para el usuario, y es la misma al reiniciar.
+        # The access key is created once, for the user only, and is the same after a restart.
         key = system.access_key(self.root / 'datos')
         self.assertGreaterEqual(len(key), 32)
         self.assertEqual(system.access_key(self.root / 'datos'), key)
         if system.NAME != 'windows':
             self.assertEqual((self.root / 'datos/access-key').stat().st_mode & 0o777, 0o600)
 
-        # Un programa hallado en la carpeta desde la que se abrió el panel no vale: Windows busca ahí primero.
+        # A program found in the folder the panel was opened from does not count: Windows looks there first.
         self.assertIsNone(system.find_program('codex', 'windows', lambda file: f'.\\{file}', []))
         self.assertEqual(system.find_program('codex', 'linux', lambda file: str(self.root / file), []), str(self.root / 'codex'))
 
@@ -411,7 +419,7 @@ class SintoniaTest(unittest.TestCase):
         self.assertEqual(system.choose_folder('linux', run, lambda program: f'/usr/bin/{program}'), '/tmp/elegida')
         self.assertEqual(ran[0][0], '/usr/bin/zenity')
 
-        # En Windows no hay guion: el mensaje viaja como un argumento más de la orden del agente.
+        # On Windows there is no script: the message travels as one more argument of the agent command.
         opened = []
         hostile = '"; Remove-Item C:\\ & del #'
         self.assertIsNone(launch(['C:/agente.exe', '--resume'], self.root, hostile, lambda *arguments: opened.append(arguments), 'windows'))
@@ -428,18 +436,57 @@ class SintoniaTest(unittest.TestCase):
             11: Question(11, '¿Y sin carpeta?', None, 'detected'),
         }
         text = markdown(session, now=0)
-        self.assertIn('No se consultó: la sesión no tenía agente o carpeta.', text)
+        self.assertIn('Not asked: the session had no agent or folder.', text)
         self.assertEqual(filename(session, now=0), f'sintonia-daily-backend-piloto-{time.strftime("%Y-%m-%d", time.localtime(0))}.md')
-        self.assertTrue(text.startswith('# Daily backend — piloto\n\nDescargado el '))
-        self.assertIn(f'Codex en `{self.root.name}` · 4 preguntas · 1 con respuesta · 1.545 tokens', text)
+        self.assertTrue(text.startswith('# Daily backend — piloto\n\nDownloaded on '))
+        self.assertIn(f'Codex in `{self.root.name}` · 4 questions · 1 answered · 1,545 tokens', text)
         first, second, third, _fourth = text.split('\n\n## ')[1:]
-        self.assertTrue(first.startswith('1. ¿Qué cubre la flag?\n\n'))
-        self.assertIn('Claude Code\n\nSolo las acciones del piloto.\n\nFuente: `docs/decisiones.md:8`', first)
+        self.assertTrue(first.startswith(f'1. ¿Qué cubre la flag?\n\n{time.strftime("%Y-%m-%d %H:%M", time.localtime(86400))} · '))
+        self.assertIn('Claude Code\n\nSolo las acciones del piloto.\n\nSource: `docs/decisiones.md:8`', first)
         self.assertTrue(first.endswith(f'````\n{excerpt}\n````'))
-        self.assertEqual(second, '2. ¿Y el catálogo?\n\nSin hora registrada · Codex\n\nCodex tardó demasiado en esta consulta.')
-        self.assertIn('seguía en curso', third)
-        self.assertIn('todavía no tiene preguntas', markdown(Session.new('Vacía')))
+        self.assertEqual(second, '2. ¿Y el catálogo?\n\nNo time recorded · Codex\n\nCodex took too long on this query.')
+        self.assertIn('was still running', third)
+        self.assertIn('has no questions yet', markdown(Session.new('Vacía')))
+        self.assertEqual(filename(Session.new('¿?'), now=0)[:17], 'sintonia-session-')
+        self.assertIn('1 question', markdown(Session('a', 'Una', questions={1: Question(1, '¿Y la ruta?', None, 'held')})))
+
+    def test_exports_the_summary_in_the_language_in_use(self):
+        session = Session.new('Daily', Context.from_values(self.root, agent='codex'))
+        session.spend(spent(1200, 300, 45))
+        session.questions = {3: Question(3, '¿Qué cubre la flag?', 86400.0, 'answered', dict(ANSWER)),
+                             7: Question(7, '¿Y el catálogo?', None, 'timeout', agent='codex')}
+        self.assertIn('2 questions · 1 answered · 1,545 tokens', markdown(session, now=0))
+        i18n.use('es')
+        text = markdown(session, now=0)
+        self.assertTrue(text.startswith('# Daily\n\nDescargado el '))
+        self.assertIn(f'Codex en `{self.root.name}` · 2 preguntas · 1 con respuesta · 1.545 tokens', text)
+        self.assertIn(f'{time.strftime("%d/%m/%Y %H:%M", time.localtime(86400))} · Claude Code', text)
+        self.assertIn('Fuente: `docs/decisiones.md:8`', text)
+        self.assertIn('Sin hora registrada · Codex\n\nCodex tardó demasiado en esta consulta.', text)
         self.assertEqual(filename(Session.new('¿?'), now=0)[:16], 'sintonia-sesion-')
+
+    def test_answers_api_errors_in_the_language_the_panel_asks_for(self):
+        meeting = self.meeting(Claude('claude'))
+        with serve(meeting, 0, Whisper()) as server:
+            self.serving(server)
+            self.addCleanup(server.shutdown)
+            host = f'127.0.0.1:{server.server_port}'
+
+            def refused(body, language=None):
+                headers = {'Content-Type': 'application/json', 'Origin': f'http://{host}'}
+                if language:
+                    headers['X-Sintonia-Language'] = language
+                with self.assertRaises(HTTPError) as failure:
+                    urlopen(Request(f'http://{host}/api/sessions', json.dumps(body).encode(), headers))
+                return failure.exception.code, json.load(failure.exception)['error']
+
+            gone = {'action': 'select', 'id': 'otra'}
+            self.assertEqual(refused(gone), (400, 'The session no longer exists.'))
+            self.assertEqual(refused(gone, 'es'), (400, 'La sesión ya no existe.'))
+            self.assertEqual(refused({'action': 'context', 'workspace': ''}, 'es'), (400, 'Elige una carpeta de contexto.'))
+            # A language the panel does not have keeps the one in use; the next request sets its own.
+            self.assertEqual(refused(gone, 'fr'), (400, 'La sesión ya no existe.'))
+            self.assertEqual(refused({'action': 'otra'}, 'en'), (400, 'Invalid request.'))
 
     def test_serves_the_summary_as_a_download_and_rejects_an_unknown_session(self):
         meeting = self.meeting(Claude('claude'))
@@ -473,7 +520,7 @@ class SintoniaTest(unittest.TestCase):
                 with self.assertRaises(HTTPError) as refused:
                     urlopen(attempt)
                 self.assertEqual(refused.exception.code, 403)
-                # La página de error también prohíbe incrustarla.
+                # The error page also forbids embedding it.
                 self.assertIn("frame-ancestors 'none'", refused.exception.headers['Content-Security-Policy'])
 
     def test_asks_other_programs_of_the_computer_for_the_access_key(self):
@@ -486,7 +533,7 @@ class SintoniaTest(unittest.TestCase):
             host = f'127.0.0.1:{server.server_port}'
             origin = {'Content-Type': 'application/json', 'Origin': f'http://{host}'}
             body = json.dumps({'action': 'create', 'name': 'Ajena'}).encode()
-            # Otro programa falsifica `Origin`, pero no conoce la clave: ni lee ni cambia nada.
+            # Another program fakes `Origin`, but does not know the key: it neither reads nor changes anything.
             for attempt in (Request(f'http://{host}/api/status'),
                             Request(f'http://{host}/api/status', headers={'X-Sintonia-Key': 'otra'}),
                             Request(f'http://{host}/api/export?session={meeting.session.id}'),
@@ -496,10 +543,10 @@ class SintoniaTest(unittest.TestCase):
                 with self.assertRaises(HTTPError) as refused:
                     urlopen(attempt)
                 self.assertEqual(refused.exception.code, 401)
-                self.assertIn('enlace', json.load(refused.exception)['error'])
+                self.assertIn('with the link', json.load(refused.exception)['error'])
             self.assertEqual(len(meeting.snapshot()['sessions']), 1)
 
-            with urlopen(f'http://{host}/') as page:  # La página no lleva datos: se sirve sin clave.
+            with urlopen(f'http://{host}/') as page:  # The page carries no data: it is served without the key.
                 self.assertEqual(page.status, 200)
             known = {'X-Sintonia-Key': 'clave-de-este-equipo'}
             with urlopen(Request(f'http://{host}/api/status', headers=known)) as response:
@@ -507,7 +554,7 @@ class SintoniaTest(unittest.TestCase):
             with urlopen(Request(f'http://{host}/api/export?session={meeting.session.id}', headers=known)) as response:
                 self.assertEqual(response.headers.get_content_type(), 'text/markdown')
 
-            # El enlace de arranque trae un código que se cambia por la clave una sola vez; después hay otro enlace.
+            # The start link carries a code that is exchanged for the key only once; after that there is another link.
             def enter(code):
                 return urlopen(Request(f'http://{host}/api/enter', json.dumps({'code': code}).encode(), origin))
 
@@ -520,7 +567,7 @@ class SintoniaTest(unittest.TestCase):
             self.assertEqual(announced, [entry.code])
             with self.assertRaises(HTTPError) as refused:
                 enter(first)
-            self.assertIn('ya se usó', json.load(refused.exception)['error'])
+            self.assertIn('already used', json.load(refused.exception)['error'])
             with urlopen(Request(f'http://{host}/api/sessions', body, {**origin, **known})) as response:
                 self.assertEqual(len(json.load(response)['sessions']), 2)
 
@@ -559,18 +606,18 @@ class SintoniaTest(unittest.TestCase):
         self.assertNotIn('--dangerously-skip-permissions', command)
         self.assertEqual((options['stdin'], options['cwd']), (subprocess.DEVNULL, self.root.resolve()))
         self.assertEqual((result.answer['answer'], result.tokens), ('Corre a las 06:00.', spent(900, 8000, 100)))
-        # Un permiso negado deja la consulta sin respuesta aunque el estado sea correcto.
+        # A denied permission leaves the query without an answer even if the status is correct.
         denied = subprocess.CompletedProcess([], 0, json.dumps({'status': 'SUCCESS', 'response': '', 'usage': usage}), '')
         with patch('sintonia.antigravity.subprocess.run', return_value=denied):
             with self.assertRaises(AgentError) as failure:
                 Antigravity('agy').ask(Context.from_values(self.root), '¿Y la ruta?')
-        self.assertIn('permiso', str(failure.exception))
+        self.assertIn('asked for a permission', str(failure.exception))
         self.assertEqual(failure.exception.tokens, spent(900, 8000, 100))
 
     def test_refuses_a_linked_conversation_for_an_agent_that_cannot_copy_it(self):
         meeting = Meeting({'antigravity': Antigravity('agy')})
         self.addCleanup(meeting.close)
-        with self.assertRaisesRegex(ValueError, 'Antigravity no puede consultar una conversación'):
+        with self.assertRaisesRegex(ValueError, 'Antigravity cannot query a conversation'):
             meeting.save_context(str(self.root), 'antigravity', 'arquitectura')
         saved = meeting.save_context(str(self.root), 'antigravity')
         self.assertEqual((saved['context']['agent'], saved['unlinked']), ('antigravity', ['antigravity']))
@@ -612,7 +659,7 @@ class SintoniaTest(unittest.TestCase):
         home.mkdir()
         prepare(home, source)
         settings = json.loads((home / 'opencode/opencode.json').read_text())
-        # OpenCode admite comentarios y comas finales en su configuración: no se pierde el modelo por eso.
+        # OpenCode accepts comments and trailing commas in its settings: the model is not lost because of that.
         commented, second = self.root / 'comentada', self.root / 'home2'
         commented.mkdir()
         second.mkdir()
@@ -622,14 +669,14 @@ class SintoniaTest(unittest.TestCase):
         kept = json.loads((second / 'opencode/opencode.json').read_text())
         self.assertEqual((kept['model'], kept['url']), ('local/modelo', 'http://127.0.0.1:1234/v1'))
         self.assertEqual(settings['model'], 'local/modelo')
-        # La negación va después del permiso del usuario y además como política, que la carpeta no puede anular.
+        # The denial goes after the permission of the user and also as a policy, which the folder cannot override.
         self.assertEqual(settings['permissions'][0]['effect'], 'allow')
         for action in ('edit', 'shell', 'external_directory', 'webfetch'):
             self.assertIn({'action': action, 'resource': '*', 'effect': 'deny'}, settings['permissions'][1:])
             self.assertIn({'action': 'tool.use', 'resource': f'{action}:*', 'effect': 'deny'}, settings['policies'])
         self.assertTrue((home / 'opencode/agents').is_symlink())
         self.assertEqual(json.loads((source / 'opencode.json').read_text())['permissions'][0]['effect'], 'allow')
-        # La carpeta de contexto no aporta configuración ni complementos, y nada heredado sustituye las reglas.
+        # The context folder brings no settings or plugins, and nothing inherited replaces the rules.
         self.assertEqual(environment('casa', {'PATH': '/bin', 'OPENCODE_CONFIG': 'otra.json', 'OPENCODE_CONFIG_CONTENT': '{}',
                                               'OPENCODE_CONFIG_PROJECT_DISABLE': '0'}),
                          {'PATH': '/bin', 'XDG_CONFIG_HOME': 'casa', 'OPENCODE_CONFIG_PROJECT_DISABLE': '1',
@@ -687,7 +734,7 @@ class SintoniaTest(unittest.TestCase):
                 select('rapido')
             self.assertEqual(failure.exception.code, 400)
         self.assertEqual((transcriber.transcribe(b''), Transcriber(engines, choice).active), ('dos', 'preciso'))
-        # Si el motor recordado ya no está disponible, se usa el primero que sí.
+        # If the remembered engine is no longer available, the first one that is gets used.
         engines['preciso'][1].ready = False
         self.assertEqual(Transcriber(engines, choice).active, 'rapido')
 
@@ -701,28 +748,31 @@ class SintoniaTest(unittest.TestCase):
         for statement in ('When we deploy, the job runs again.', 'What we need is a retry on the sync job.',
                           'The nightly sync finished without errors.', 'What?', 'I think that is fine.'):
             self.assertEqual(ask(statement), [], statement)
-        # Una pausa parte la pregunta en dos frases o en dos fragmentos de audio.
+        # A pause splits the question into two sentences or two audio chunks.
         detector = QuestionFragments()
         self.assertEqual(detector.scan('What happens when', 'en'), [])
         self.assertEqual(detector.scan('the flag is enabled in the backend?', 'en'), ['What happens when the flag is enabled in the backend?'])
         self.assertEqual(QuestionFragments().scan('What could it affect? The enrollment feature flag?', 'en'),
                          ['What could it affect the enrollment feature flag?'])
-        # En automático cada texto usa las reglas y la escritura de su idioma.
+        # In automatic each text uses the rules and the writing of its language.
         self.assertEqual(ask('How does the sync job handle retries?', 'auto'), ['How does the sync job handle retries?'])
         self.assertEqual(ask('Bueno, como afecta la flag al backend', 'auto'), ['¿Como afecta la flag al backend?'])
         self.assertEqual(ask('¿Qué pasa con el deploy?', 'auto'), ['¿Qué pasa con el deploy?'])
         self.assertEqual(ask('does anyone know which job syncs the routes', 'auto'), ['Does anyone know which job syncs the routes?'])
-        # El español sigue igual cuando la sesión está en español.
+        # Spanish stays the same when the session is in Spanish.
         self.assertEqual(ask('How does the sync job handle retries?', 'es'), ['¿How does the sync job handle retries?'])
 
     def test_keeps_the_meeting_language_and_uses_it_to_transcribe_and_to_answer(self):
-        with self.assertRaisesRegex(ValueError, 'idioma'):
+        with self.assertRaisesRegex(ValueError, 'as the language'):
             Context.from_values(self.root, language='fr')
         context = Context.from_values(self.root, language='en')
         self.assertEqual((Context.from_values(self.root).language, context.public()['language']), ('es', 'en'))
         self.assertEqual(Session.from_stored(Session.new('Daily', context).stored()).context.language, 'en')
-        self.assertIn('en inglés', request_for(context, 'How does it work?'))
-        self.assertNotIn('inglés', request_for(Context.from_values(self.root), '¿Cómo funciona?'))
+        self.assertIn('answer and source in English', request_for(context, 'How does it work?'))
+        # The instructions are in English: a meeting in Spanish says so too, and never mentions English.
+        self.assertIn('answer and source in Spanish', request_for(Context.from_values(self.root), '¿Cómo funciona?'))
+        self.assertNotIn('English', request_for(Context.from_values(self.root), '¿Cómo funciona?'))
+        self.assertIn('the language the question is asked in', request_for(Context.from_values(self.root, language='auto'), 'How?'))
         meeting = self.meeting(Claude('claude'))
         self.assertEqual(meeting.save_context(str(self.root), 'claude', language='en')['context']['language'], 'en')
         active = meeting.command('start', 'microphone')
@@ -774,20 +824,20 @@ class SintoniaTest(unittest.TestCase):
 
     def test_answers_from_the_web_only_when_the_session_asks_for_it(self):
         empty = self.root / 'vacia'
-        with self.assertRaisesRegex(ValueError, 'De dónde|de dónde'):
+        with self.assertRaisesRegex(ValueError, 'where the answer comes from'):
             Context.from_values(self.root, sources='todo')
-        with self.assertRaisesRegex(ValueError, 'carpeta'):
+        with self.assertRaisesRegex(ValueError, 'context folder'):
             Context.from_values('', sources='both')
-        with self.assertRaisesRegex(ValueError, 'vinculada'):
+        with self.assertRaisesRegex(ValueError, 'linked conversation'):
             Context.from_values('', 'charla', sources='web', empty=empty)
         folder = Context.from_values(self.root)
         both = Context.from_values(self.root, sources='both')
         web = Context.from_values('', sources='web', empty=empty)
         self.assertEqual((folder.sources, web.workspace, web.public()['workspace'], web.projects()),
                          ('folder', empty.resolve(), '', []))
-        self.assertIn('buscar en la web', request_for(both, '¿Qué versión usa?'))
+        self.assertIn('search the web', request_for(both, '¿Qué versión usa?'))
         self.assertNotIn('web', request_for(folder, '¿Qué versión usa?'))
-        self.assertNotIn('carpeta', request_for(web, '¿Qué versión usa?').split('\n')[-1])
+        self.assertNotIn('folder', request_for(web, '¿Qué versión usa?').split('\n')[-1])
 
         answer = json.dumps({'structured_output': {'show': True, 'question': 'q', 'answer': 'a', 'source': 's', 'excerpt': 'e'}})
         commands = {}
@@ -800,27 +850,27 @@ class SintoniaTest(unittest.TestCase):
         self.assertNotIn('--allowedTools=WebSearch', commands['folder'][0])
         self.assertIn('--allowedTools=WebSearch', commands['both'][0])
         self.assertEqual(commands['web'][1], empty.resolve())
-        self.assertIn('No tienes archivos de proyecto', ' '.join(commands['web'][0]))
+        self.assertIn('You have no project files', ' '.join(commands['web'][0]))
         for command, _cwd in commands.values():
             self.assertNotIn('WebFetch', ' '.join(command))
 
-        # Solo un agente que sabe buscar acepta la web; los demás siguen con la carpeta.
+        # Only an agent that can search accepts the web; the others stay with the folder.
         meeting = self.meeting(Claude('claude'))
         self.assertEqual(meeting.snapshot()['web'], ['claude'])
         self.assertEqual(meeting.save_context(str(self.root), 'claude', sources='both')['context']['sources'], 'both')
         meeting.agents['copilot'] = Copilot('copilot')
-        with self.assertRaisesRegex(ValueError, 'todavía no puede buscar en la web'):
+        with self.assertRaisesRegex(ValueError, 'cannot search the web from the panel yet'):
             meeting.save_context(str(self.root), 'copilot', sources='both')
 
     def test_keeps_secrets_and_broad_folders_away_from_the_agent_and_the_screen(self):
-        # Lo que parece una credencial se tacha antes de llegar al panel; el texto normal queda intacto.
-        self.assertEqual(redact('API_KEY=sk-ant-abcdefghijklmnopqrstuvwxyz'), 'API_KEY=[oculto]')
-        self.assertEqual(redact('El valor de CLAVE_PRUEBA es `valor-falso-12345`.'), 'El valor de CLAVE_PRUEBA es `[oculto]`.')
-        self.assertEqual(redact('postgres://admin:hunter22@db.local/app'), '[oculto]db.local/app')
+        # What looks like a credential is hidden before it reaches the panel; normal text stays intact.
+        self.assertEqual(redact('API_KEY=sk-ant-abcdefghijklmnopqrstuvwxyz'), 'API_KEY=[hidden]')
+        self.assertEqual(redact('El valor de CLAVE_PRUEBA es `valor-falso-12345`.'), 'El valor de CLAVE_PRUEBA es `[hidden]`.')
+        self.assertEqual(redact('postgres://admin:hunter22@db.local/app'), '[hidden]db.local/app')
         self.assertNotIn('ghp_', redact('usa ghp_abcdefghijklmnopqrstuvwxyz0123456789'))
         for secret in ('DB_PASSWORD=supersecretpass', 'MYSQL_ROOT_PASSWORD: rootroot', 'ADMIN_PASS=letmeinnow',
                        'api_key: abcdefghijklmn', 'password: correcthorse'):
-            self.assertTrue(redact(secret).endswith('[oculto]'), secret)
+            self.assertTrue(redact(secret).endswith('[hidden]'), secret)
         for text in ('El token es generado por TokenService y la clave es obligatoria.',
                      'El secret_key: settings/base.py:12 lo define', 'refresh_token → services/auth2.py',
                      'El token: expira en una hora',
@@ -828,16 +878,17 @@ class SintoniaTest(unittest.TestCase):
             self.assertEqual(redact(text), text)
         closed, open_ = Context.from_values(self.root), Context.from_values(self.root, allow=['secrets'])
         answer = {'question': 'q', 'answer': 'password: hunter2secret', 'source': '.env:1', 'excerpt': ''}
-        self.assertEqual(shown(answer, closed)['answer'], 'password: [oculto]')
-        self.assertIn('Nunca escribas el valor', request_for(closed, '¿Cuál es la clave?'))
-        # Con el permiso de la sesión, el agente lee los secretos y la respuesta llega sin tachar.
+        self.assertEqual(shown(answer, closed)['answer'], 'password: [hidden]')
+        self.assertIn('Never write the value', request_for(closed, '¿Cuál es la clave?'))
+        self.assertIn('the "Secret files" permission of the session is off', request_for(closed, '¿Cuál es la clave?'))
+        # With the session permission, the agent reads the secrets and the answer arrives unhidden.
         self.assertEqual((shown(answer, open_)['answer'], open_.public()['allow']), ('password: hunter2secret', ['secrets']))
-        self.assertNotIn('Nunca escribas el valor', request_for(open_, '¿Cuál es la clave?'))
+        self.assertNotIn('Never write the value', request_for(open_, '¿Cuál es la clave?'))
         self.assertEqual(Session.from_stored(Session.new('Daily', open_).stored()).context.allow, ('secrets',))
-        with self.assertRaisesRegex(ValueError, 'Permiso'):
+        with self.assertRaisesRegex(ValueError, 'Unknown session permission'):
             Context.from_values(self.root, allow=['todo'])
 
-        # Claude Code no puede abrir ni buscar dentro de archivos de secretos de la carpeta.
+        # Claude Code cannot open or search inside the secret files of the folder.
         answer = json.dumps({'structured_output': {'show': True, 'question': 'q', 'answer': 'a', 'source': 's', 'excerpt': 'e'}})
         with patch('sintonia.claude.subprocess.run', return_value=subprocess.CompletedProcess([], 0, answer, '')) as call:
             Claude('claude').ask(Context.from_values(self.root), '¿Cuál es la clave?')
@@ -849,9 +900,9 @@ class SintoniaTest(unittest.TestCase):
             Claude('claude').ask(Context.from_values(self.root, allow=['secrets']), '¿Cuál es la clave?')
         self.assertNotIn('--settings', call.call_args.args[0])
 
-        # La carpeta personal completa o el disco piden su permiso en vez de quedar prohibidos.
+        # The whole home folder or the disk ask for their permission instead of being forbidden.
         for folder in (Path.home(), Path('/')):
-            with self.assertRaisesRegex(ValueError, 'Carpeta amplia'):
+            with self.assertRaisesRegex(ValueError, 'Broad folder'):
                 Context.from_values(folder)
         self.assertEqual(Context.from_values(Path.home(), allow=['broad']).workspace, Path.home().resolve())
 
@@ -867,10 +918,10 @@ class SintoniaTest(unittest.TestCase):
         LINK_CHECKS.clear()
         self.assertEqual(escaping_link(project.resolve()), 'sub/enlace.txt')
         with patch('sintonia.opencode.subprocess.run') as call:
-            with self.assertRaisesRegex(NeedsPermission, 'Enlaces que salen de la carpeta'):
+            with self.assertRaisesRegex(NeedsPermission, 'Links that leave the folder'):
                 OpenCode('opencode').ask(Context.from_values(project), '¿Qué dice?')
             call.assert_not_called()
-        # Con el permiso de la sesión, la consulta sí se hace.
+        # With the session permission, the query is made.
         events = json.dumps({'type': 'text', 'part': {'text': json.dumps({'show': False, 'question': '', 'answer': '', 'source': '', 'excerpt': ''})}})
         with patch('sintonia.opencode.subprocess.run', return_value=subprocess.CompletedProcess([], 0, events, '')) as call:
             try:
@@ -905,7 +956,7 @@ class SintoniaTest(unittest.TestCase):
         reply = subprocess.CompletedProcess([], 0, json.dumps({'subtype': 'success', 'structured_output': output}))
         with patch('sintonia.claude.subprocess.run', return_value=reply):
             result = Claude('claude').ask(Context.from_values(self.root), '¿A qué hora corre?').answer
-        self.assertEqual((result['question'], result['source']), ('¿A qué hora corre?', 'Sin fuente citada'))
+        self.assertEqual((result['question'], result['source']), ('¿A qué hora corre?', 'No source cited'))
 
     def test_reads_complete_lines_and_recognizes_the_end_event(self):
         path = self.root / 'demo_live.jsonl'
@@ -923,7 +974,7 @@ class SintoniaTest(unittest.TestCase):
         meeting = self.meeting(Claude('claude'), transcript_path=path)
         meeting.command('start')
         self.wait_for(lambda: meeting.snapshot()['state'] == 'idle')
-        self.assertEqual(meeting.snapshot()['message'], 'La reunión terminó.')
+        self.assertEqual(meeting.snapshot()['message'], 'The meeting ended.')
 
     def test_joins_a_continuation_that_whisper_marks_as_a_question(self):
         detector = QuestionFragments()
@@ -1008,6 +1059,22 @@ class SintoniaTest(unittest.TestCase):
             self.assertEqual(status['state'], 'running')
             self.assertEqual(status['questions'][0]['status'], 'timeout')
 
+    def test_a_refusal_for_lack_of_permission_is_marked_whatever_the_language_of_its_note(self):
+        claude = Claude('claude')
+        meeting = self.meeting(claude)
+        with patch.object(claude, 'ask', side_effect=NeedsPermission('Turn it on in Session permissions.')):
+            active = meeting.command('start', 'microphone')
+            meeting.accept_mic_text(active['generation'], '¿Qué cubre la flag?')
+            self.wait_for(lambda: [item['status'] for item in meeting.snapshot()['questions']] == ['error'])
+        question = meeting.snapshot()['questions'][0]
+        self.assertTrue(question['needsPermission'])
+        self.assertTrue(Question.from_stored(question).needs_permission)
+        # A session saved before the mark existed said it only in its Spanish note.
+        legacy = {**question, 'note': 'Actívalo en Permisos de la sesión.'}
+        del legacy['needsPermission']
+        self.assertTrue(Question.from_stored(legacy).needs_permission)
+        self.assertFalse(Question.from_stored({**legacy, 'note': 'Sin cuota.'}).needs_permission)
+
     def test_questions_stay_newest_first_and_finish_in_parallel(self):
         claude = Claude('claude')
         meeting = self.meeting(claude)
@@ -1018,7 +1085,7 @@ class SintoniaTest(unittest.TestCase):
 
         def respond(_context, question):
             if not releases[question].wait(5):
-                raise RuntimeError('No se liberó la consulta de prueba.')
+                raise RuntimeError('The test query was not released.')
             return {**ANSWER, 'question': question}
 
         def statuses():
@@ -1054,7 +1121,7 @@ class SintoniaTest(unittest.TestCase):
 
     def test_keeps_the_defects_found_in_qa_fixed(self):
         scan = lambda *texts, language='en': [QuestionFragments().scan(text, language) for text in texts][-1]
-        # En inglés una pregunta puede terminar en preposición; las órdenes y despedidas no son preguntas.
+        # In English a question may end in a preposition; orders and goodbyes are not questions.
         self.assertEqual(scan('What is this flag for?'), ['What is this flag for?'])
         self.assertEqual(scan('How do we fix that?'), ['How do we fix that?'])
         for order in ('Have a nice day everyone.', 'Do the migration first.'):
@@ -1065,18 +1132,18 @@ class SintoniaTest(unittest.TestCase):
         self.assertEqual(fragments.scan('¿Qué pasa?'), [])
         self.assertEqual(fragments.scan('Cuando se activa la flag del backend.'), ['¿Qué pasa cuando se activa la flag del backend?'])
 
-        # El tachado cubre JSON y cabeceras, y deja en paz las citas de archivo y los números.
-        for text, expected in (('"password": "hunter2abc"', '"password": "[oculto]"'),
-                               ("{'api_key': 'abc123def456ghi'}", "{'api_key': '[oculto]'}"),
-                               ('Authorization: Bearer abcdef1234567890abcd', 'Authorization: Bearer [oculto]'),
-                               ('authorization: bearer abcdef1234567890abcd', 'authorization: bearer [oculto]'),
-                               ('Authorization: Basic dXN1YXJpbzpjbGF2ZQ==', 'Authorization: Basic [oculto]'),
-                               ('DB_PASS=Sup3rSecreta99', 'DB_PASS=[oculto]'),
-                               ('pwd = "Xk92mfLq0aZ"', 'pwd = "[oculto]"'),
-                               ('STRIPE_KEY=sk_live_51HxAbCdEfGhIjKl', 'STRIPE_KEY=[oculto]'),
-                               ('usa sk_test_51HxAbCdEfGhIjKl aquí', 'usa [oculto] aquí'),
-                               ('glpat-AbCdEfGhIjKlMnOpQrSt', '[oculto]'),
-                               ('https://hooks.slack.com/services/T000/B000/XXXXXXXX', 'https://[oculto]'),
+        # The hiding covers JSON and headers, and leaves file citations and numbers alone.
+        for text, expected in (('"password": "hunter2abc"', '"password": "[hidden]"'),
+                               ("{'api_key': 'abc123def456ghi'}", "{'api_key': '[hidden]'}"),
+                               ('Authorization: Bearer abcdef1234567890abcd', 'Authorization: Bearer [hidden]'),
+                               ('authorization: bearer abcdef1234567890abcd', 'authorization: bearer [hidden]'),
+                               ('Authorization: Basic dXN1YXJpbzpjbGF2ZQ==', 'Authorization: Basic [hidden]'),
+                               ('DB_PASS=Sup3rSecreta99', 'DB_PASS=[hidden]'),
+                               ('pwd = "Xk92mfLq0aZ"', 'pwd = "[hidden]"'),
+                               ('STRIPE_KEY=sk_live_51HxAbCdEfGhIjKl', 'STRIPE_KEY=[hidden]'),
+                               ('usa sk_test_51HxAbCdEfGhIjKl aquí', 'usa [hidden] aquí'),
+                               ('glpat-AbCdEfGhIjKlMnOpQrSt', '[hidden]'),
+                               ('https://hooks.slack.com/services/T000/B000/XXXXXXXX', 'https://[hidden]'),
                                ('La llave de caché: usuario42', 'La llave de caché: usuario42'),
                                ('primary key: user_id2', 'primary key: user_id2'),
                                ('sintonia/tokens.py:120-135', 'sintonia/tokens.py:120-135'),
@@ -1084,7 +1151,7 @@ class SintoniaTest(unittest.TestCase):
                                ('La clave es sincronizacion_nocturna_job', 'La clave es sincronizacion_nocturna_job')):
             self.assertEqual(redact(text), expected)
 
-        # Un historial con entradas ilegibles conserva lo demás, y un archivo ilegible deja copia antes de guardarse encima.
+        # A history with unreadable entries keeps the rest, and an unreadable file leaves a copy before it is saved over.
         stored = self.root / 'sessions.json'
         stored.write_text(json.dumps({'active': 'a', 'sessions': [{'id': 'a', 'name': 'Buena', 'questions': [
             {'id': 1, 'text': '¿Uno?', 'status': 'skipped'}, {'text': 'sin id'},
@@ -1093,21 +1160,21 @@ class SintoniaTest(unittest.TestCase):
         self.assertEqual([(item.id, item.status, item.suggestion, item.captured_at) for item in sessions[0].questions.values()],
                          [(1, 'error', None, None), (2, 'error', None, None)])
         stored.write_text('{"sessions": [{"name": 3}]}')
-        with self.assertRaisesRegex(ValueError, 'copia'):
+        with self.assertRaisesRegex(ValueError, 'A copy was left in sessions.unreadable-'):
             SessionStore(stored, self.root / 'project.json').read()
-        self.assertEqual(len(list(self.root.glob('sessions.ilegible-*.json'))), 1)
+        self.assertEqual(len(list(self.root.glob('sessions.unreadable-*.json'))), 1)
 
-        # Las carpetas de ajustes y llaves piden «Carpeta amplia»; la revisión de enlaces ve un enlace recién creado.
+        # The folders of settings and keys ask for "Broad folder"; the link check sees a link just created.
         home = (self.root / 'casa').resolve()
         for name in ('Library', 'AppData', '.ssh', 'codigo'):
             (home / name).mkdir(parents=True)
-        with patch.object(Path, 'home', return_value=home):  # Una carpeta personal de prueba: vale igual en macOS y Linux.
+        with patch.object(Path, 'home', return_value=home):  # A test home folder: it works the same on macOS and Linux.
             reserved = Path(os.environ['SystemRoot']) if system.NAME == 'windows' else Path('/etc')
             for folder in (home, home / 'Library', home / 'AppData', home / '.ssh', reserved):
-                with self.assertRaisesRegex(ValueError, 'Carpeta amplia'):
+                with self.assertRaisesRegex(ValueError, 'Broad folder'):
                     Context.from_values(folder)
             self.assertEqual(Context.from_values(home / 'codigo').name, 'codigo')
-            # Una carpeta que contiene a una del sistema también es amplia: `/private` contiene `/private/etc`.
+            # A folder that contains a system one is broad too: `/private` contains `/private/etc`.
             disk = self.root / 'disco'
             with patch('sintonia.context.SYSTEM', (disk / 'sistema/ajustes',)):
                 (disk / 'sistema/ajustes/red').mkdir(parents=True)
@@ -1115,8 +1182,8 @@ class SintoniaTest(unittest.TestCase):
                                   ('sistema', 'sistema/ajustes', 'sistema/ajustes/red', 'sistema/ajustes/nueva', 'otra')],
                                  [True, True, True, True, False])
             shouted = Path(str(home / 'Library').upper())
-            if shouted.is_dir():  # macOS y Windows no distinguen mayúsculas: `~/LIBRARY` es la misma carpeta.
-                with self.assertRaisesRegex(ValueError, 'Carpeta amplia'):
+            if shouted.is_dir():  # macOS and Windows ignore case: `~/LIBRARY` is the same folder.
+                with self.assertRaisesRegex(ValueError, 'Broad folder'):
                     Context.from_values(shouted)
         project = self.root / 'proyecto'
         project.mkdir()
@@ -1145,7 +1212,7 @@ class SintoniaTest(unittest.TestCase):
         meeting.command('stop')
         meeting.command('start')
         time.sleep(0.4)
-        self.assertEqual(len(meeting.snapshot()['questions']), 1)  # Volver a escuchar no relee el archivo.
+        self.assertEqual(len(meeting.snapshot()['questions']), 1)  # Listening again does not reread the file.
         meeting.command('stop')
         meeting.save_context(str(other))
         with transcript.open('a') as handle:
@@ -1168,10 +1235,11 @@ class SintoniaTest(unittest.TestCase):
         to_spanish = Context.from_values(self.root, language='en', reply='es')
         self.assertEqual((english.reply, english.translates, to_spanish.translates), ('same', False, True))
         self.assertFalse(Context.from_values(self.root, language='es', reply='es').translates)
-        self.assertIn('en inglés', request_for(english, 'Which job syncs users?'))
-        self.assertIn('traducida al español', request_for(to_spanish, 'Which job syncs users?'))
-        self.assertIn('traducida al inglés', request_for(Context.from_values(self.root, reply='en'), '¿Qué job sincroniza?'))
-        with self.assertRaisesRegex(ValueError, 'idioma de las respuestas'):
+        self.assertIn('The meeting is in English', request_for(english, 'Which job syncs users?'))
+        self.assertIn('translated into Spanish', request_for(to_spanish, 'Which job syncs users?'))
+        self.assertNotIn('The meeting is in', request_for(to_spanish, 'Which job syncs users?'))
+        self.assertIn('translated into English', request_for(Context.from_values(self.root, reply='en'), '¿Qué job sincroniza?'))
+        with self.assertRaisesRegex(ValueError, 'reply language'):
             Context.from_values(self.root, reply='fr')
 
         class Agent:
@@ -1194,16 +1262,16 @@ class SintoniaTest(unittest.TestCase):
         meeting.command('stop', 'microphone')
         session = store.read()[0][0]
         self.assertEqual((session.context.reply, session.questions[1].suggestion['original']), ('es', 'Which job syncs the users?'))
-        self.assertIn('Pregunta traducida: ¿Qué job sincroniza los usuarios?', markdown(session))
+        self.assertIn('Translated question: ¿Qué job sincroniza los usuarios?', markdown(session))
 
-        # Sin evidencia también queda la pregunta en el idioma de las respuestas.
+        # Without evidence the question is also kept in the reply language.
         Agent.ask = lambda self, _context, _question: Reply(None, None, '¿Para qué se usa el job de reintentos?')
         generation = meeting.command('start', 'microphone')['generation']
         meeting.accept_mic_text(generation, 'What is the retry job used for?')
         self.wait_for(lambda: meeting.snapshot()['questions'][0]['status'] == 'no_answer')
         unanswered = meeting.snapshot()['questions'][0]
         self.assertEqual((unanswered['text'], unanswered['translation']), ('What is the retry job used for?', '¿Para qué se usa el job de reintentos?'))
-        self.assertIn('Pregunta traducida: ¿Para qué se usa el job de reintentos?', markdown(store.read()[0][0]))
+        self.assertIn('Translated question: ¿Para qué se usa el job de reintentos?', markdown(store.read()[0][0]))
 
 
 class PackageTest(unittest.TestCase):

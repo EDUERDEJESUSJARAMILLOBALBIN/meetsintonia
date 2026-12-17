@@ -1,10 +1,12 @@
 @font-face { font-family: 'Red Hat Display'; src: url('fonts/RedHatDisplay.ttf') format('truetype'); font-weight: 300 900; font-display: swap; }
 @font-face { font-family: 'Red Hat Text'; src: url('fonts/RedHatText.ttf') format('truetype'); font-weight: 300 700; font-display: swap; }
 @font-face { font-family: 'Red Hat Mono'; src: url('fonts/RedHatMono.ttf') format('truetype'); font-weight: 300 700; font-display: swap; }
+/* The page stays hidden until its texts are in the language in use, so it never flashes in another one. */
+html.translating body { visibility: hidden; }
 
 :root {
   color-scheme: dark;
-  /* Paleta de la guía de marca: azul noche, petróleo, menta y blanco hielo. */
+  /* Palette from the brand guide: night blue, petrol, mint and ice white. */
   --background: #0c1524;
   --panel: #121e30;
   --border: #293b51;
@@ -22,7 +24,7 @@
 *, *::before, *::after { box-sizing: border-box; }
 body { margin: 0; }
 h1, h2, h3, p { margin: 0; }
-button, input { font: inherit; }
+button, input, select { font: inherit; }
 [hidden] { display: none !important; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; }
 
@@ -44,6 +46,10 @@ button, input { font: inherit; }
 .footer-links { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; }
 .footer-links a { color: var(--ink); font-weight: 600; text-underline-offset: 3px; }
 .footer-links a:hover { color: var(--signal); }
+/* The language of the panel itself, apart from the meeting and reply languages of each session. */
+.panel-language { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.panel-language select { min-height: 32px; padding: 4px 8px; color: var(--ink); background: #0e1929; border: 1px solid var(--border); border-radius: 7px; font-size: .8125rem; cursor: pointer; }
+.panel-language select:focus-visible { outline-offset: 1px; }
 .context, .suggestion { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; }
 .context { padding: 22px 18px 18px; }
 h2 { font: 700 1rem/1.3 var(--display); }
@@ -62,7 +68,7 @@ h2 { font: 700 1rem/1.3 var(--display); }
 .session-tools { position: absolute; top: 50%; right: 6px; display: none; gap: 2px; transform: translateY(-50%); }
 .session-item:hover .session-tools, .session-item:focus-within .session-tools { display: flex; }
 .session-item:hover .session-count, .session-item:focus-within .session-count { visibility: hidden; }
-/* El texto se recorta antes de los iconos, que ocupan el borde derecho de la fila. */
+/* The text is cut off before the icons, which take the right edge of the row. */
 .session-item:hover .session-row, .session-item:focus-within .session-row { padding-right: 102px; }
 .icon-button { width: 28px; height: 28px; display: grid; place-items: center; padding: 0; color: var(--muted); background: #18283a; border: 1px solid #32475e; border-radius: 7px; cursor: pointer; }
 .icon-button:hover:not(:disabled) { color: var(--ink); background: #24364b; }
@@ -102,7 +108,7 @@ h2 { font: 700 1rem/1.3 var(--display); }
 .segmented span { display: block; padding: 9px 4px; text-align: center; font-size: .8125rem; font-weight: 600; color: var(--muted); }
 .segmented input:checked + span { color: var(--signal); background: var(--teal); }
 .segmented input:not(:disabled):not(:checked):hover + span { color: var(--ink); background: #132235; }
-/* Las listas verticales se leen como una lista: texto a la izquierda y la misma barra menta de la sesión activa. */
+/* Vertical options read as a list: text on the left and the same mint bar as the active session. */
 .sources .segmented span, .agent .segmented span { padding: 9px 12px; text-align: left; }
 .sources .segmented input:checked + span, .agent .segmented input:checked + span { box-shadow: inset 2px 0 0 var(--signal); }
 .segmented input:focus-visible + span { outline: 2px solid var(--focus); outline-offset: -3px; }
@@ -113,7 +119,7 @@ h2 { font: 700 1rem/1.3 var(--display); }
 .setup summary::-webkit-details-marker { display: none; }
 .setup summary::before { content: ''; width: 6px; height: 6px; flex-shrink: 0; border: solid currentColor; border-width: 0 1px 1px 0; transform: translateY(-2px) rotate(-45deg); }
 .setup[open] summary::before { transform: translateY(-3px) rotate(45deg); }
-.setup summary span { color: var(--focus); text-decoration: underline; }
+.setup summary span:last-child { color: var(--focus); text-decoration: underline; }
 .setup p { margin: 8px 0 0; }
 .setup ol { margin: 8px 0 0; padding-left: 18px; }
 .setup li + li { margin-top: 8px; }
@@ -196,7 +202,7 @@ h2 { font: 700 1rem/1.3 var(--display); }
 @media (prefers-reduced-motion: reduce) { .source-tag.processing::before { animation: none; } }
 .suggestion h3 { max-width: 52ch; margin: 0; font: 700 clamp(1.125rem, 1.9vw, 1.375rem)/1.25 var(--display); letter-spacing: -.005em; }
 .suggestion p { color: var(--muted); font-size: .91rem; max-width: 68ch; }
-/* La respuesta es lo que se lee de reojo en la llamada: texto pleno y mayor que el resto del panel. */
+/* The answer is what gets read at a glance during the call: full-strength text, larger than the rest of the panel. */
 .suggestion .answer-content, .suggestion .answer-content p, .suggestion .answer-content li { color: var(--ink); font-size: 1.0625rem; line-height: 1.55; }
 .answer-tools { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-top: 15px; padding-top: 12px; border-top: 1px solid var(--border); }
 .evidence { flex: 1; min-width: 0; max-width: 100%; }
@@ -240,7 +246,7 @@ h2 { font: 700 1rem/1.3 var(--display); }
 }
 .engine-message { margin: 8px 0 0; font-size: .8rem; color: var(--muted); }
 .engine-message:empty { display: none; }
-/* Los selectores llevan .field delante para ganar a las reglas generales de etiquetas y campos. */
+/* The selectors start with .field to win over the general rules for labels and inputs. */
 .field .check { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 10px; align-items: start; margin: 10px 0 0; padding: 0; font-size: .8125rem; font-weight: 600; color: var(--ink); cursor: pointer; }
 .field .check input { width: 16px; height: 16px; min-height: 0; margin: 2px 0 0; padding: 0; border-radius: 4px; accent-color: var(--signal); }
 .field .check small { display: block; margin-top: 2px; color: var(--muted); font-size: .75rem; font-weight: 400; line-height: 1.4; }
@@ -248,7 +254,7 @@ h2 { font: 700 1rem/1.3 var(--display); }
 .permissions legend .optional { margin-left: 6px; }
 .card summary .question-original { margin: 6px 0 0; color: var(--muted); font-size: .78125rem; line-height: 1.45; }
 
-/* Las guías de instalación traen la orden de cada sistema; solo se ve la del equipo donde corre el panel. */
+/* The setup guides hold the command for every system; only the one for the computer running the panel is shown. */
 html[data-os="macos"] [data-os]:not([data-os~="macos"]),
 html[data-os="linux"] [data-os]:not([data-os~="linux"]),
 html[data-os="windows"] [data-os]:not([data-os~="windows"]),

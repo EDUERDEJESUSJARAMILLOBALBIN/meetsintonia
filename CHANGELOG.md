@@ -1,23 +1,29 @@
-# Cambios
+# Changelog
 
-Las versiones siguen [SemVer](https://semver.org/lang/es/). Mientras sea 0.x, una versión menor puede cambiar el comportamiento.
+Versions follow [SemVer](https://semver.org/). While it is 0.x, a minor version may change behavior.
+
+## 0.3.0 — 2026-12-17
+
+- English is now the source language of the code, the docs and the file names. The Spanish README is in `README.es.md`.
+- The panel and server texts are translated (English and Spanish). The panel opens in the browser's language and a **Panel language** selector switches it; the terminal follows the system language.
+- Files and folders renamed to English: the setup guide is now `docs/setup.md`; the screenshots are in `docs/screenshots/` (`panel.png`, `answers.png`, `reply-language.png`); the macOS launcher is `Open Meet Sintonia.command`; the brand folder holds `GUIDE.txt`, `icon.svg`, `logo-on-light.svg` and `logo-on-dark.svg`.
 
 ## 0.2.0 — 2026-12-17
 
-- Se instala con `pipx` o `uvx` y deja la orden `meetsintonia`; `python3 assistant.py` sigue funcionando desde la carpeta.
-- El panel (HTML, CSS, JavaScript, tipografías y logos) pasa a `sintonia/panel/` para viajar dentro del paquete.
-- `--version` muestra la versión.
+- It installs with `pipx` or `uvx` and provides the `meetsintonia` command; `python3 assistant.py` still works from the folder.
+- The panel (HTML, CSS, JavaScript, fonts and logos) moves to `sintonia/panel/` to travel inside the package.
+- `--version` shows the version.
 
 ## 0.1.0 — 2026-12-17
 
-Primera versión etiquetada.
+First tagged version.
 
-- Panel local que escucha la reunión o el micrófono desde Chrome, transcribe en el equipo y detecta las preguntas.
-- Respuestas con Claude Code, Codex, Antigravity, Copilot u OpenCode, en solo lectura y con la fuente citada.
-- Respuesta desde la carpeta, desde la web o desde ambas.
-- Transcripción con Whisper small, Whisper turbo o Parakeet v3.
-- Español e inglés; el idioma de las respuestas se elige aparte del de la reunión.
-- Sesiones con su carpeta, su agente, su historial, su gasto de tokens y un resumen en Markdown.
-- Permisos por sesión para archivos de secretos, enlaces que salen de la carpeta y carpetas amplias.
-- Clave de acceso para la API local, entregada con un enlace de un solo uso.
-- macOS, Linux y Windows.
+- Local panel that listens to the meeting or the microphone from Chrome, transcribes on the machine and detects the questions.
+- Answers with Claude Code, Codex, Antigravity, Copilot or OpenCode, in read-only mode and with the source cited.
+- Answer from the folder, from the web or from both.
+- Transcription with Whisper small, Whisper turbo or Parakeet v3.
+- Spanish and English; the reply language is chosen separately from the meeting language.
+- Sessions with their folder, their agent, their history, their token spend and a Markdown summary.
+- Per-session permissions for secret files, links that leave the folder and broad folders.
+- Access key for the local API, delivered with a single-use link.
+- macOS, Linux and Windows.

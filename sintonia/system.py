@@ -1,4 +1,4 @@
-"""Lo que cambia entre macOS, Linux y Windows: dónde viven los datos y cómo se abre lo que el panel no dibuja."""
+"""What changes between macOS, Linux and Windows: where the data lives and how to open what the panel does not draw."""
 import os
 import platform
 import secrets
@@ -8,22 +8,24 @@ import sys
 import webbrowser
 from pathlib import Path
 
+from .i18n import N_, t
+
 
 NAME = 'windows' if sys.platform == 'win32' else 'macos' if sys.platform == 'darwin' else 'linux'
 ARCH = 'arm64' if platform.machine().lower() in ('arm64', 'aarch64') else 'x64'
-# Con ruta completa: por su nombre, Windows lo buscaría antes en la carpeta desde la que se abrió el panel.
+# With the full path: by its name, Windows would look for it first in the folder the panel was opened from.
 POWERSHELL = str(Path(os.environ.get('SystemRoot') or 'C:/Windows') / 'System32/WindowsPowerShell/v1.0/powershell.exe')
-PROMPT = 'Selecciona la carpeta de contexto de Meet Sintonía'
+PROMPT = N_('Select the context folder for Meet Sintonía')
 
 
 def support_folder(name=NAME, home=None, environ=None):
-    """Carpeta de datos de Meet Sintonía: sesiones, modelos de transcripción y ajustes."""
+    """Data folder of Meet Sintonía: sessions, transcription models and settings."""
     home = Path(home or Path.home())
     environ = os.environ if environ is None else environ
     if name == 'macos':
         return home / 'Library/Application Support/Sintonia'
     if name == 'windows':
-        # Local y no Roaming: los modelos pesan cientos de megas y no deben viajar con el perfil.
+        # Local and not Roaming: the models weigh hundreds of megabytes and must not travel with the profile.
         return Path(environ.get('LOCALAPPDATA') or home / 'AppData/Local') / 'Sintonia'
     return Path(environ.get('XDG_DATA_HOME') or home / '.local/share') / 'Sintonia'
 
@@ -32,7 +34,7 @@ SUPPORT = support_folder()
 
 
 def install_folders(name=NAME, home=None, environ=None):
-    """Carpetas donde los instaladores dejan los programas y que pueden faltar en el PATH del panel."""
+    """Folders where installers leave the programs and that may be missing from the PATH of the panel."""
     home = Path(home or Path.home())
     environ = os.environ if environ is None else environ
     if name == 'windows':
@@ -44,14 +46,14 @@ def install_folders(name=NAME, home=None, environ=None):
 
 
 def find_program(program, name=NAME, which=shutil.which, folders=None):
-    """Ruta de un programa instalado, o None.
+    """Path of an installed program, or None.
 
-    En Windows solo vale un `.exe`: un atajo `.cmd` o `.bat` pasa por `cmd.exe`, que volvería a interpretar el
-    texto de la pregunta como parte de la orden. Con un `.exe` los argumentos llegan tal cual.
+    On Windows only an `.exe` counts: a `.cmd` or `.bat` shim goes through `cmd.exe`, which would interpret the
+    text of the question again as part of the command. With an `.exe` the arguments arrive as they are.
     """
     file = f'{program}.exe' if name == 'windows' else program
     found = which(file)
-    # En Windows la búsqueda empieza por la carpeta desde la que se abrió el panel: ahí puede haber un programa ajeno.
+    # On Windows the search starts in the folder the panel was opened from: someone else's program may be there.
     if found and os.path.isabs(found):
         return found
     folders = install_folders(name) if folders is None else folders
@@ -59,18 +61,19 @@ def find_program(program, name=NAME, which=shutil.which, folders=None):
 
 
 def open_url(url):
-    """Abre una página en el navegador predeterminado."""
+    """Opens a page in the default browser."""
     return webbrowser.open(url)
 
 
 def choose_folder(name=NAME, run=subprocess.run, which=shutil.which):
-    """Muestra el selector de carpetas del sistema y devuelve la ruta elegida ('' si se canceló).
+    """Shows the folder picker of the system and returns the chosen path ('' if it was cancelled).
 
-    Lanza OSError si el sistema no ofrece un selector: el panel pide entonces escribir la ruta.
+    Raises OSError if the system offers no picker: the panel then asks to type the path.
     """
+    prompt = t(PROMPT)
     if name == 'macos':
         script = ('try\n'
-                  f'POSIX path of (choose folder with prompt "{PROMPT}")\n'
+                  f'POSIX path of (choose folder with prompt "{prompt}")\n'
                   'on error number -128\n'
                   'return ""\n'
                   'end try')
@@ -80,56 +83,57 @@ def choose_folder(name=NAME, run=subprocess.run, which=shutil.which):
         script = ('Add-Type -AssemblyName System.Windows.Forms; '
                   '[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; '
                   '$dialog = New-Object System.Windows.Forms.FolderBrowserDialog; '
-                  f"$dialog.Description = '{PROMPT}'; "
+                  f"$dialog.Description = '{prompt}'; "
                   "if ($dialog.ShowDialog() -eq 'OK') { $dialog.SelectedPath }")
         return run([POWERSHELL, '-NoProfile', '-STA', '-Command', script], capture_output=True, text=True,
                    encoding='utf-8', timeout=120, check=True).stdout.strip()
-    for program, arguments in (('zenity', ['--file-selection', '--directory', f'--title={PROMPT}']),
-                               ('kdialog', ['--getexistingdirectory', str(Path.home()), '--title', PROMPT])):
+    for program, arguments in (('zenity', ['--file-selection', '--directory', f'--title={prompt}']),
+                               ('kdialog', ['--getexistingdirectory', str(Path.home()), '--title', prompt])):
         executable = which(program)
         if executable:
-            # Los dos devuelven 1 al cancelar: no es un error.
+            # Both return 1 on cancel: it is not an error.
             return run([executable, *arguments], capture_output=True, text=True, timeout=120).stdout.strip()
-    raise OSError('Este sistema no tiene un selector de carpetas (zenity o kdialog).')
+    # Nobody reads this one: the server answers with its own message.
+    raise OSError('This system has no folder picker (zenity or kdialog).')
 
 
-# Emuladores de terminal habituales en Linux y cómo recibe cada uno la orden a ejecutar.
+# Common terminal emulators on Linux and how each one takes the command to run.
 TERMINALS = (('x-terminal-emulator', ['-e']), ('gnome-terminal', ['--']), ('konsole', ['-e']),
              ('xfce4-terminal', ['-x']), ('kitty', []), ('alacritty', ['-e']), ('xterm', ['-e']))
 
 
 def terminal_command(script, name=NAME, which=shutil.which):
-    """Orden que abre una ventana de terminal y ejecuta en ella el guion indicado (macOS y Linux)."""
+    """Command that opens a terminal window and runs the given script in it (macOS and Linux)."""
     if name == 'macos':
-        # macOS abre los archivos .command en Terminal sin pedir permiso de automatización.
+        # macOS opens .command files in Terminal without asking for automation permission.
         return ['/usr/bin/open', str(script)]
     for program, prefix in TERMINALS:
         executable = which(program)
         if executable:
             return [executable, *prefix, str(script)]
-    raise OSError('No se encontró un emulador de terminal.')
+    raise OSError('No terminal emulator was found.')
 
 
 def open_terminal(target, workspace=None, name=NAME):
-    """Abre una terminal y vuelve sin esperar a que la persona la cierre.
+    """Opens a terminal and returns without waiting for the person to close it.
 
-    En macOS y Linux `target` es el guion a ejecutar. En Windows es la orden completa del agente, que arranca en
-    una consola nueva sin pasar por ningún intérprete: los argumentos llegan al programa tal cual.
+    On macOS and Linux `target` is the script to run. On Windows it is the full command of the agent, which starts
+    in a new console without going through any shell: the arguments reach the program as they are.
     """
     if name == 'windows':
         subprocess.Popen(target, cwd=workspace, creationflags=subprocess.CREATE_NEW_CONSOLE)
     elif name == 'macos':
         subprocess.run(terminal_command(target, name), check=True, capture_output=True, timeout=15)
     else:
-        # Varios emuladores no vuelven hasta que se cierra la ventana: se dejan en su propia sesión.
+        # Several emulators do not return until the window closes: they are left in their own session.
         subprocess.Popen(terminal_command(target, name), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                          stderr=subprocess.DEVNULL, start_new_session=True)
 
 
 def access_key(folder=None):
-    """Clave que el panel pide en cada llamada: la crea una vez y la guarda solo para tu usuario.
+    """Key the panel asks for on every call: it is created once and stored for your user only.
 
-    Es siempre la misma para que el navegador que ya la tiene siga entrando después de reiniciar el panel.
+    It is always the same so the browser that already has it keeps getting in after the panel restarts.
     """
     folder = SUPPORT if folder is None else folder
     file = folder / 'access-key'

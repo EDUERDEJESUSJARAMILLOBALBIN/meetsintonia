@@ -1,32 +1,39 @@
 const agentNames = { claude: 'Claude Code', codex: 'Codex', antigravity: 'Antigravity', copilot: 'Copilot', opencode: 'OpenCode' };
-const questionStates = {
-  detected: ['Detectada', 'Guarda una carpeta o elige «Solo web» para consultar a {agente}.'],
-  held: ['Sin consultar', 'Parece una muletilla o le falta el tema, así que no se consultó a {agente}.'],
-  queued: ['En cola', 'En cuanto termine una consulta, {agente} revisará esta pregunta.'],
-  processing: ['Consultando a {agente}…', 'Buscando la respuesta en las fuentes de esta sesión.'],
-  answered: ['Respondida', ''],
-  no_answer: ['Sin evidencia', '{agente} no encontró evidencia suficiente para responder.'],
-  timeout: ['Tiempo agotado', '{agente} tardó demasiado en esta consulta.'],
-  error: ['Error de consulta', 'La consulta a {agente} falló.']
-};
-// Con las respuestas en inglés, el estado de cada tarjeta también: quien lee en inglés no debería tropezar con una
-// frase en español en medio. El resto del panel sigue en español.
-const questionStatesEn = {
-  detected: ['Detected', 'Save a folder or choose «Solo web» to ask {agente}.'],
-  held: ['Not asked', 'It sounds like a filler or has no subject, so {agente} was not asked.'],
-  queued: ['Queued', '{agente} will review this question as soon as the current one finishes.'],
-  processing: ['Asking {agente}…', "Looking for the answer in this session's sources."],
-  answered: ['Answered', ''],
-  no_answer: ['No evidence', '{agente} did not find enough evidence to answer.'],
-  timeout: ['Timed out', '{agente} took too long on this question.'],
-  error: ['Query error', 'The query to {agente} failed.']
-};
+// Label and note of a question by status. A function, because the texts are translated once the catalog is loaded.
+function questionState(status, agent) {
+  return {
+    detected: [t('Detected'), t('Save a folder or choose "Web only" to ask {agent}.', { agent })],
+    held: [t('Not asked'), t('It sounds like a filler or lacks a topic, so {agent} was not asked.', { agent })],
+    queued: [t('Queued'), t('{agent} will review this question as soon as the current one finishes.', { agent })],
+    processing: [t('Asking {agent}…', { agent }), t('Looking for the answer in the sources of this session.')],
+    answered: [t('Answered'), ''],
+    no_answer: [t('No evidence'), t('{agent} did not find enough evidence to answer.', { agent })],
+    timeout: [t('Timed out'), t('{agent} took too long on this question.', { agent })],
+    error: [t('Query error'), t('The query to {agent} failed.', { agent })]
+  }[status];
+}
 
-const wholeNumber = new Intl.NumberFormat('es-CL');
-const shortNumber = new Intl.NumberFormat('es', { notation: 'compact', maximumFractionDigits: 1 });
+// The formatters are built on first use: the language is only known once the panel has started.
+let formats = null;
+// The browser's own region (12 or 24 hours) when it speaks the language of the panel.
+function regional() {
+  const browser = navigator.language || '';
+  return browser.toLowerCase().startsWith(i18n.language) ? browser : i18n.language;
+}
+function format() {
+  formats = formats || {
+    whole: new Intl.NumberFormat(i18n.language, { useGrouping: 'always' }),
+    short: new Intl.NumberFormat(i18n.language, { notation: 'compact', maximumFractionDigits: 1 }),
+    clock: new Intl.DateTimeFormat(regional(), { hour: '2-digit', minute: '2-digit' }),
+    list: new Intl.ListFormat(i18n.language, { type: 'conjunction' })
+  };
+  return formats;
+}
+const wholeNumber = (value) => format().whole.format(value);
+const shortNumber = (value) => format().short.format(value);
 const tokenTotal = (tokens) => (tokens ? tokens.input + tokens.cached + tokens.output : 0);
-const tokenDetail = (tokens) => `Entrada ${wholeNumber.format(tokens.input)} · Leídos de caché `
-  + `${wholeNumber.format(tokens.cached)} · Salida ${wholeNumber.format(tokens.output)}`;
+const tokenDetail = (tokens) => t('Input {input} · Read from cache {cached} · Output {output}',
+  { input: wholeNumber(tokens.input), cached: wholeNumber(tokens.cached), output: wholeNumber(tokens.output) });
 
 function appendInline(container, text) {
   for (const part of text.split(/(`[^`\n]+`|\*\*[^*\n]+\*\*)/)) {
@@ -85,9 +92,6 @@ class QuestionHistory {
     this.questions = [];
     this.cards = new Map();
     this.collapsed = new Set();
-    // Idioma de las respuestas de la sesión ('es' o 'en'): en él se escriben el estado y la nota de cada tarjeta.
-    this.language = 'es';
-    this.clock = new Intl.DateTimeFormat('es-CO', { hour: '2-digit', minute: '2-digit' });
     pager.addEventListener('click', (event) => {
       const step = Number(event.target.closest('button')?.dataset.step);
       if (!step) return;
@@ -96,7 +100,7 @@ class QuestionHistory {
     });
   }
 
-  // Cada sesión numera sus preguntas desde 1: al cambiar de sesión, una tarjeta guardada mostraría la de la anterior.
+  // Each session numbers its questions from 1: after switching sessions, a kept card would show the previous one's.
   reset() {
     this.page = 0;
     this.cards.clear();
@@ -128,7 +132,9 @@ class QuestionHistory {
     const [newer, older] = this.pager.querySelectorAll('button');
     newer.disabled = this.page === 0;
     older.disabled = this.page === pages - 1;
-    const label = `Página ${this.page + 1} de ${pages} · ${questions.length} preguntas`;
+    const values = { page: this.page + 1, pages, count: questions.length };
+    const label = questions.length === 1 ? t('Page {page} of {pages} · {count} question', values)
+      : t('Page {page} of {pages} · {count} questions', values);
     const status = this.pager.querySelector('.pager-label');
     if (status.textContent !== label) status.textContent = label;
   }
@@ -162,10 +168,10 @@ class QuestionHistory {
     element.querySelector('.copy').addEventListener('click', async () => {
       const { answer, source } = card.question.suggestion;
       try {
-        await navigator.clipboard.writeText(`${answer}\n\nFuente: ${source}`);
-        feedback.textContent = 'Respuesta copiada.';
+        await navigator.clipboard.writeText(`${answer}\n\n${t('Source: {source}', { source })}`);
+        feedback.textContent = t('Answer copied.');
       } catch {
-        feedback.textContent = 'Selecciona y copia el texto de la respuesta.';
+        feedback.textContent = t('Select and copy the answer text.');
       }
       feedback.hidden = false;
     });
@@ -173,47 +179,44 @@ class QuestionHistory {
   }
 
   update(card, question) {
-    if (card.question?.status === question.status && card.language === this.language) return;
+    if (card.question?.status === question.status) return;
     card.question = question;
-    card.language = this.language;
-    const english = this.language === 'en';
     const element = card.element;
     const status = element.querySelector('.question-status');
     const note = element.querySelector('.question-note');
     const time = element.querySelector('time');
-    const [label, message] = (english ? questionStatesEn : questionStates)[question.status]
-      .map((text) => text.replace('{agente}', agentNames[question.agent] || (english ? 'the agent' : 'el agente')));
+    const [label, message] = questionState(question.status, agentNames[question.agent] || t('the agent'));
     element.dataset.state = question.status;
-    status.textContent = (question.note || '').includes('Permisos de la sesión') ? (english ? 'Permission needed' : 'Falta un permiso') : label;
+    status.textContent = question.needsPermission ? t('Permission needed') : label;
     status.classList.toggle('processing', question.status === 'processing');
-    // Solo una consulta fallida trae nota propia; una respondida después no arrastra la anterior.
+    // Only a failed query brings its own note; one answered later does not carry the earlier one.
     const detail = question.status === 'error' ? question.note : '';
     note.textContent = detail || message;
     note.hidden = !(detail || message);
     if (question.capturedAt) {
       const date = new Date(question.capturedAt * 1000);
       time.dateTime = date.toISOString();
-      time.textContent = this.clock.format(date);
+      time.textContent = format().clock.format(date);
     }
     const spent = element.querySelector('.tokens');
     spent.hidden = !tokenTotal(question.tokens);
     if (!spent.hidden) {
-      spent.textContent = `${wholeNumber.format(tokenTotal(question.tokens))} tokens`;
+      spent.textContent = t('{count} tokens', { count: wholeNumber(tokenTotal(question.tokens)) });
       spent.title = tokenDetail(question.tokens);
     }
     const suggestion = question.suggestion;
     const title = element.querySelector('h3');
     title.textContent = suggestion?.question || question.translation || question.text;
-    // Con un idioma de respuestas distinto al de la reunión, la pregunta se lee traducida y la que se oyó queda debajo.
+    // With a reply language other than the meeting language, the question reads translated and the one heard stays below.
     const original = element.querySelector('.question-original');
     const heard = suggestion?.original || (!suggestion && question.translation ? question.text : '');
     original.hidden = !heard;
-    original.textContent = heard ? `Original: ${heard}` : '';
+    original.textContent = heard ? t('Original: {text}', { text: heard }) : '';
     for (const part of [title, element.querySelector('.answer-content')]) {
       if (suggestion?.lang) part.lang = suggestion.lang;
       else part.removeAttribute('lang');
     }
-    // Una pregunta terminada se puede continuar en el agente, tenga respuesta o no; una sin consultar, consultarse.
+    // A finished question can be continued in the agent, answered or not; one not asked yet can be asked.
     const waiting = ['held', 'detected'].includes(question.status);
     element.querySelector('.answer-tools').hidden = !waiting && !['answered', 'no_answer', 'timeout', 'error'].includes(question.status);
     element.querySelector('.ask').hidden = !waiting;

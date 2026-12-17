@@ -5,27 +5,28 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "meetsintonia"
 dynamic = ["version"]
-description = "Panel local que escucha una reunión, detecta las preguntas y las responde con tu agente de código en solo lectura."
+description = "Local panel that listens to a meeting, detects the questions and answers them with your coding agent in read-only mode."
 readme = "README.md"
 requires-python = ">=3.9"
 license = "MIT"
 license-files = ["LICENSE", "sintonia/panel/fonts/OFL.txt"]
-keywords = ["reuniones", "transcripción", "whisper", "agentes", "local"]
+keywords = ["meetings", "transcription", "whisper", "agents", "local"]
 classifiers = [
     "Environment :: Web Environment",
     "Operating System :: MacOS",
     "Operating System :: Microsoft :: Windows",
     "Operating System :: POSIX :: Linux",
     "Programming Language :: Python :: 3",
+    "Natural Language :: English",
     "Natural Language :: Spanish",
 ]
-# Sin dependencias: solo la biblioteca estándar.
+# No dependencies: only the standard library.
 dependencies = []
 
 [project.urls]
-Repositorio = "https://github.com/EDUERDEJESUSJARAMILLOBALBIN/meetsintonia"
-Seguridad = "https://github.com/EDUERDEJESUSJARAMILLOBALBIN/meetsintonia/blob/main/SECURITY.md"
-Cambios = "https://github.com/EDUERDEJESUSJARAMILLOBALBIN/meetsintonia/blob/main/CHANGELOG.md"
+Repository = "https://github.com/EDUERDEJESUSJARAMILLOBALBIN/meetsintonia"
+Security = "https://github.com/EDUERDEJESUSJARAMILLOBALBIN/meetsintonia/blob/main/SECURITY.md"
+Changelog = "https://github.com/EDUERDEJESUSJARAMILLOBALBIN/meetsintonia/blob/main/CHANGELOG.md"
 
 [project.scripts]
 meetsintonia = "sintonia.cli:main"
@@ -37,4 +38,4 @@ packages = ["sintonia"]
 version = { attr = "sintonia.__version__" }
 
 [tool.setuptools.package-data]
-sintonia = ["panel/*.html", "panel/*.css", "panel/*.js", "panel/brand/*.svg", "panel/fonts/*.ttf"]
+sintonia = ["locales/*.json", "panel/locales/*.json", "panel/*.html", "panel/*.css", "panel/*.js", "panel/brand/*.svg", "panel/fonts/*.ttf"]

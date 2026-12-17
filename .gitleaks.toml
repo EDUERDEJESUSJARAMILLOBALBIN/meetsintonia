@@ -1,8 +1,8 @@
-# Búsqueda de credenciales en cada commit. Parte de las reglas por defecto de gitleaks.
+# Credential scan on every commit. Starts from the default gitleaks rules.
 [extend]
 useDefault = true
 
-# Las pruebas del tachado de secretos llevan credenciales de ejemplo, falsas a propósito.
+# The secret redaction tests carry example credentials, fake on purpose.
 [[allowlists]]
-description = "Credenciales de ejemplo de las pruebas"
+description = "Example credentials in the tests"
 paths = ['''tests/test_sintonia\.py$''']

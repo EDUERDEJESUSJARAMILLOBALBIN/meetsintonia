@@ -9,31 +9,34 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
+from . import i18n
 from .context import choose_folder
 from .followup import launch, opening_message
+from .i18n import N_, t
 from .whisper import MAX_WAV_BYTES
 
 
-# El panel viaja dentro del paquete: así también está cuando se instala con pipx o uvx.
+# The panel travels inside the package: that way it is also there when installed with pipx or uvx.
 ROOT = Path(__file__).resolve().parent / 'panel'
 ASSETS = {'/': ('index.html', 'text/html'), '/panel.css': ('panel.css', 'text/css'),
           '/panel.js': ('panel.js', 'text/javascript'), '/history.js': ('history.js', 'text/javascript'),
           '/microphone.js': ('microphone.js', 'text/javascript'),
           '/microphone-worklet.js': ('microphone-worklet.js', 'text/javascript'),
-          # Marca y tipografía se sirven desde el propio panel: la política CSP no admite recursos de terceros.
-          '/brand/logo-sobre-oscuro.svg': ('brand/logo-sobre-oscuro.svg', 'image/svg+xml'),
-          '/brand/icono.svg': ('brand/icono.svg', 'image/svg+xml'),
+          '/i18n.js': ('i18n.js', 'text/javascript'), '/locales/es.json': ('locales/es.json', 'application/json'),
+          # Brand and fonts are served by the panel itself: the CSP policy admits no third-party resources.
+          '/brand/logo-on-dark.svg': ('brand/logo-on-dark.svg', 'image/svg+xml'),
+          '/brand/icon.svg': ('brand/icon.svg', 'image/svg+xml'),
           '/fonts/RedHatDisplay.ttf': ('fonts/RedHatDisplay.ttf', 'font/ttf'),
           '/fonts/RedHatText.ttf': ('fonts/RedHatText.ttf', 'font/ttf'),
           '/fonts/RedHatMono.ttf': ('fonts/RedHatMono.ttf', 'font/ttf')}
 
 
 BOOT = time.time_ns()
-# El panel solo carga sus propios archivos y ninguna otra página puede incrustarlo ni leer sus respuestas.
+# The panel only loads its own files and no other page can embed it or read its replies.
 SECURITY_HEADERS = {
     'Content-Security-Policy': "default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; "
                                "form-action 'self'; frame-ancestors 'none'",
-    # El panel solo necesita el micrófono y la captura de pestaña; el resto de permisos del navegador queda cerrado.
+    # The panel only needs the microphone and tab capture; the rest of the browser permissions stay closed.
     'Permissions-Policy': 'microphone=(self), display-capture=(self), camera=(), geolocation=(), payment=(), usb=()',
     'Cross-Origin-Opener-Policy': 'same-origin',
     'X-Content-Type-Options': 'nosniff',
@@ -44,9 +47,9 @@ SECURITY_HEADERS = {
 
 
 def build():
-    """Identifica el código en uso: cambia al reiniciar el proceso o al editar un archivo del panel.
+    """Identifies the code in use: it changes when the process restarts or a panel file is edited.
 
-    El panel lo compara con el que cargó y se recarga solo, para no quedarse con una versión anterior.
+    The panel compares it with the one it loaded and reloads itself, so it does not stay on an earlier version.
     """
     return f'{BOOT}-{max((ROOT / name).stat().st_mtime_ns for name, _kind in ASSETS.values())}'
 
@@ -55,19 +58,19 @@ def number(value):
     try:
         return int(value)
     except ValueError:
-        raise ValueError('Solicitud inválida.') from None
+        raise ValueError(t('Invalid request.')) from None
 
 
-NO_KEY = ('Abre el panel con el enlace que muestra Meet Sintonía al arrancar: da a este navegador la clave de '
-          'acceso de este equipo, que todavía no tiene.')
-SPENT = ('Ese enlace ya se usó o es de un arranque anterior. Copia el enlace más reciente que muestra '
-         'Meet Sintonía en la terminal.')
+NO_KEY = N_('Open the panel with the link Meet Sintonía shows when it starts: it gives this browser the access '
+            'key of this computer, which it does not have yet.')
+SPENT = N_('That link was already used or comes from an earlier start. Copy the most recent link Meet Sintonía '
+           'shows in the terminal.')
 
 
 class Entry:
-    """Código de un solo uso que el enlace de arranque cambia por la clave de acceso.
+    """Single-use code the start link exchanges for the access key.
 
-    La clave no viaja en el enlace: lo que queda en el historial del navegador es un código ya gastado.
+    The key does not travel in the link: what stays in the browser history is a code already spent.
     """
 
     def __init__(self, key, announce=None):
@@ -79,10 +82,10 @@ class Entry:
     def redeem(self, code):
         with self.lock:
             if not isinstance(code, str) or not hmac.compare_digest(code.encode(), self.code.encode()):
-                raise ValueError(SPENT)
+                raise ValueError(t(SPENT))
             self.code = secrets.token_urlsafe(32)
         if self.announce:
-            self.announce()  # Otro navegador necesita un enlace nuevo: el anterior ya no sirve.
+            self.announce()  # Another browser needs a new link: the previous one no longer works.
         return {'key': self.key}
 
 
@@ -120,18 +123,23 @@ def handler_for(meeting, whisper, log_phrases=False, key=None, entry=None):
         def valid_host(self):
             return self.headers.get('Host') == f'127.0.0.1:{self.server.server_port}'
 
+        def speak(self):
+            """The panel says its language on every request: the messages of the reply come in it."""
+            i18n.use(self.headers.get('X-Sintonia-Language'))
+
         def has_key(self):
-            """`Host` y `Origin` solo frenan a otras páginas: otro programa del equipo los falsifica, la clave no."""
+            """`Host` and `Origin` only stop other pages: another program on the computer can fake them, not the key."""
             given = self.headers.get('X-Sintonia-Key') or ''
             return key is None or hmac.compare_digest(given.encode(), key.encode())
 
         def do_GET(self):
-            # Otra página no puede pedir datos del panel ni forzar una descarga: el navegador declara el origen.
+            self.speak()
+            # Another page cannot ask for panel data or force a download: the browser declares the origin.
             foreign = self.headers.get('Sec-Fetch-Site') not in (None, 'same-origin', 'none')
             if not self.valid_host() or (foreign and self.path.startswith('/api/')):
                 self.send_error(403)
             elif self.path.startswith('/api/') and not self.has_key():
-                self.json_reply({'error': NO_KEY}, 401)
+                self.json_reply({'error': t(NO_KEY)}, 401)
             elif self.path in ASSETS:
                 name, kind = ASSETS[self.path]
                 self.reply((ROOT / name).read_bytes(), kind)
@@ -153,32 +161,33 @@ def handler_for(meeting, whisper, log_phrases=False, key=None, entry=None):
                 self.reply(text.encode(), 'text/markdown', download=name)
 
         def do_POST(self):
+            self.speak()
             origin = f'http://127.0.0.1:{self.server.server_port}'
             if not self.valid_host() or self.headers.get('Origin') != origin:
                 self.send_error(403)
                 return
             if self.path != '/api/enter' and not self.has_key():
-                self.json_reply({'error': NO_KEY}, 401)
+                self.json_reply({'error': t(NO_KEY)}, 401)
                 return
             try:
                 count = number(self.headers.get('Content-Length', '0'))
                 if self.path == '/api/audio':
                     return self.transcribe_audio(count)
                 if not 0 < count <= 10000 or self.headers.get_content_type() != 'application/json':
-                    raise ValueError('Solicitud inválida.')
+                    raise ValueError(t('Invalid request.'))
                 values = json.loads(self.rfile.read(count))
                 if not isinstance(values, dict):
-                    raise ValueError('Solicitud inválida.')
+                    raise ValueError(t('Invalid request.'))
                 if self.path == '/api/enter':
                     if not entry:
-                        raise ValueError(SPENT)
+                        raise ValueError(t(SPENT))
                     self.json_reply(entry.redeem(values.get('code')))
                 elif self.path == '/api/sessions':
                     self.json_reply(self.change_sessions(values))
                 elif self.path == '/api/questions':
                     action = values.get('action')
                     if action not in ('delete', 'open', 'ask') or not isinstance(values.get('id'), int):
-                        raise ValueError('Solicitud inválida.')
+                        raise ValueError(t('Invalid request.'))
                     if action == 'open':
                         agent, context, question = meeting.follow_up(values['id'])
                         launch(agent.interactive(context), context.workspace, opening_message(question, agent.name))
@@ -189,13 +198,13 @@ def handler_for(meeting, whisper, log_phrases=False, key=None, entry=None):
                         self.json_reply(meeting.delete_question(values['id']))
                 elif self.path == '/api/transcription':
                     if not hasattr(whisper, 'select') or not isinstance(values.get('engine'), str):
-                        raise ValueError('Solicitud inválida.')
+                        raise ValueError(t('Invalid request.'))
                     if meeting.state != 'idle':
-                        raise ValueError('Detén la escucha para cambiar la transcripción.')
+                        raise ValueError(t('Stop listening to change the transcription.'))
                     self.json_reply(whisper.select(values['engine']))
                 elif self.path == '/api/agents':
                     if values.get('action') != 'detect':
-                        raise ValueError('Solicitud inválida.')
+                        raise ValueError(t('Invalid request.'))
                     self.json_reply(meeting.detect_agents())
                 elif self.path == '/api/folder':
                     self.json_reply({'workspace': choose_folder()})
@@ -203,16 +212,16 @@ def handler_for(meeting, whisper, log_phrases=False, key=None, entry=None):
                     action = values.get('action')
                     source = values.get('source', 'meeting')
                     if action not in ('start', 'pause', 'resume', 'stop') or source not in ('meeting', 'microphone'):
-                        raise ValueError('Control de escucha inválido.')
+                        raise ValueError(t('Invalid listening control.'))
                     self.json_reply(meeting.command(action, source))
                 else:
                     self.send_error(404)
             except TypeError:
-                self.json_reply({'error': 'Solicitud inválida.'}, 400)
+                self.json_reply({'error': t('Invalid request.')}, 400)
             except ValueError as error:
                 self.json_reply({'error': str(error)}, 400)
             except (OSError, subprocess.SubprocessError):
-                self.json_reply({'error': 'No se pudo completar la acción local. Puedes escribir la ruta de la carpeta.'}, 503)
+                self.json_reply({'error': t('The local action could not be completed. You can type the folder path.')}, 503)
             except RuntimeError as error:
                 self.json_reply({'error': str(error)}, 503)
 
@@ -231,11 +240,11 @@ def handler_for(meeting, whisper, log_phrases=False, key=None, entry=None):
                 return meeting.save_context(values.get('workspace'), values.get('agent'), values.get('session'),
                                             values.get('vocabulary'), values.get('language'),
                                             values.get('sources'), values.get('allow'), values.get('reply'))
-            raise ValueError('Solicitud inválida.')
+            raise ValueError(t('Invalid request.'))
 
         def transcribe_audio(self, count):
             if not 0 < count <= MAX_WAV_BYTES or self.headers.get_content_type() != 'audio/wav':
-                raise ValueError('Fragmento de audio inválido.')
+                raise ValueError(t('Invalid audio chunk.'))
             generation = number(self.headers.get('X-Sintonia-Generation', '0'))
             meeting.check_microphone(generation)
             audio = self.rfile.read(count)
@@ -243,8 +252,9 @@ def handler_for(meeting, whisper, log_phrases=False, key=None, entry=None):
             text = whisper.transcribe(audio, context.vocabulary if context else '', meeting.language)
             result = meeting.accept_mic_text(generation, text)
             if log_phrases:
-                outcome = result['text'] or ('espera continuación' if result['continuation'] else 'sin pregunta')
-                print(f'Frase de {(len(audio) - 44) / 32000:.1f} s: {text!r} -> {outcome}', file=sys.stderr, flush=True)
+                outcome = result['text'] or (t('waiting for the rest') if result['continuation'] else t('no question'))
+                print(t('Phrase of {seconds} s: {text} -> {outcome}', seconds=f'{(len(audio) - 44) / 32000:.1f}',
+                        text=repr(text), outcome=outcome), file=sys.stderr, flush=True)
             self.json_reply(result)
 
     return Handler

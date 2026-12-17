@@ -1,12 +1,13 @@
 <!doctype html>
-<html lang="es">
+<html lang="en" class="translating">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
-  <title>Meet Sintonía · Asistente de reuniones</title>
-  <link rel="icon" href="brand/icono.svg" type="image/svg+xml">
+  <title>Meet Sintonía · Meeting assistant</title>
+  <link rel="icon" href="brand/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="panel.css">
+  <script src="i18n.js" defer></script>
   <script src="microphone.js" defer></script>
   <script src="history.js" defer></script>
   <script src="panel.js" defer></script>
@@ -14,35 +15,35 @@
 <body>
   <header class="topbar">
     <div class="shell topbar-inner">
-      <h1 class="brand"><picture><source media="(max-width: 380px)" srcset="brand/icono.svg"><img src="brand/logo-sobre-oscuro.svg" alt="Meet Sintonía" width="184" height="36"></picture></h1>
-      <span class="preview"><span class="preview-dot" aria-hidden="true"></span><span id="preview-label">Micrófono desactivado</span></span>
+      <h1 class="brand"><picture><source media="(max-width: 380px)" srcset="brand/icon.svg"><img src="brand/logo-on-dark.svg" alt="Meet Sintonía" width="184" height="36"></picture></h1>
+      <span class="preview"><span class="preview-dot" aria-hidden="true"></span><span id="preview-label" data-i18n>Microphone off</span></span>
     </div>
   </header>
   <main class="shell">
     <div class="workspace">
       <aside class="context" aria-labelledby="context-title">
         <div class="sessions-top">
-          <h2 id="context-title">Sesiones</h2>
-          <button type="button" class="button secondary compact" id="new-session" disabled>Nueva</button>
+          <h2 id="context-title" data-i18n>Sessions</h2>
+          <button type="button" class="button secondary compact" id="new-session" disabled data-i18n>New</button>
         </div>
         <ul class="session-list" id="session-list" aria-labelledby="context-title"></ul>
-        <form id="context-form" aria-label="Contexto de la sesión seleccionada">
+        <form id="context-form" aria-label="Context of the selected session" data-i18n-attr="aria-label">
           <fieldset class="field sources">
-            <legend>De dónde sale la respuesta</legend>
+            <legend data-i18n>Where the answer comes from</legend>
             <div class="segmented">
-              <label><input type="radio" name="sources" value="folder" checked disabled><span>Solo carpeta</span></label>
-              <label><input type="radio" name="sources" value="both" disabled><span>Carpeta y web</span></label>
-              <label><input type="radio" name="sources" value="web" disabled><span>Solo web</span></label>
+              <label><input type="radio" name="sources" value="folder" checked disabled><span data-i18n>Folder only</span></label>
+              <label><input type="radio" name="sources" value="both" disabled><span data-i18n>Folder and web</span></label>
+              <label><input type="radio" name="sources" value="web" disabled><span data-i18n>Web only</span></label>
             </div>
             <p class="hint" id="sources-hint"></p>
           </fieldset>
           <div class="field">
-            <label for="workspace">Carpeta de contexto</label>
-            <input id="workspace" autocomplete="off" placeholder="Ruta de la carpeta" disabled>
+            <label for="workspace" data-i18n>Context folder</label>
+            <input id="workspace" autocomplete="off" placeholder="Folder path" data-i18n-attr="placeholder" disabled>
           </div>
-          <button type="button" class="button secondary choose" id="choose-folder">Elegir carpeta</button>
+          <button type="button" class="button secondary choose" id="choose-folder" data-i18n>Choose folder</button>
           <fieldset class="field agent">
-            <legend>Agente que responde</legend>
+            <legend data-i18n>Answering agent</legend>
             <div class="segmented">
               <label><input type="radio" name="agent" value="claude" checked disabled><span>Claude Code</span></label>
               <label><input type="radio" name="agent" value="codex" disabled><span>Codex</span></label>
@@ -51,191 +52,191 @@
               <label><input type="radio" name="agent" value="opencode" disabled><span>OpenCode</span></label>
             </div>
             <details class="setup" data-agent="claude" hidden>
-              <summary>Claude Code no está instalado. <span>Cómo activarlo</span></summary>
-              <p>Funciona con tu cuenta de Claude: es la misma de la aplicación de escritorio y de claude.ai.</p>
+              <summary><span data-i18n>Claude Code is not installed.</span> <span data-i18n>How to set it up</span></summary>
+              <p data-i18n>It works with your Claude account: the same one you use in the desktop app and on claude.ai.</p>
               <ol>
-                <li>Instálalo desde <span data-os="macos linux">la terminal</span><span data-os="windows">PowerShell</span>:
-                  <span class="command" data-os="macos linux"><code>curl -fsSL https://claude.ai/install.sh | bash</code><button type="button" class="button secondary" data-copy>Copiar</button></span>
-                  <span class="command" data-os="windows"><code>irm https://claude.ai/install.ps1 | iex</code><button type="button" class="button secondary" data-copy>Copiar</button></span></li>
-                <li>Inicia sesión con tu cuenta:
-                  <span class="command"><code>claude auth login</code><button type="button" class="button secondary" data-copy>Copiar</button></span></li>
+                <li><span data-os="macos linux" data-i18n>Install it from the terminal:</span><span data-os="windows" data-i18n>Install it from PowerShell:</span>
+                  <span class="command" data-os="macos linux"><code>curl -fsSL https://claude.ai/install.sh | bash</code><button type="button" class="button secondary" data-copy data-i18n>Copy</button></span>
+                  <span class="command" data-os="windows"><code>irm https://claude.ai/install.ps1 | iex</code><button type="button" class="button secondary" data-copy data-i18n>Copy</button></span></li>
+                <li><span data-i18n>Sign in with your account:</span>
+                  <span class="command"><code>claude auth login</code><button type="button" class="button secondary" data-copy data-i18n>Copy</button></span></li>
               </ol>
-              <p class="setup-actions"><button type="button" class="button secondary" data-detect>Comprobar de nuevo</button>
-                <a href="https://code.claude.com/docs/en/setup" target="_blank" rel="noopener noreferrer">Guía oficial y planes</a></p>
+              <p class="setup-actions"><button type="button" class="button secondary" data-detect data-i18n>Check again</button>
+                <a href="https://code.claude.com/docs/en/setup" target="_blank" rel="noopener noreferrer" data-i18n>Official guide and plans</a></p>
             </details>
             <details class="setup" data-agent="codex" hidden>
-              <summary>Codex no está instalado. <span>Cómo activarlo</span></summary>
-              <p>Funciona con tu cuenta de ChatGPT: es la misma de la aplicación y de chatgpt.com.</p>
+              <summary><span data-i18n>Codex is not installed.</span> <span data-i18n>How to set it up</span></summary>
+              <p data-i18n>It works with your ChatGPT account: the same one you use in the app and on chatgpt.com.</p>
               <ol>
-                <li>Instálalo desde <span data-os="macos linux">la terminal</span><span data-os="windows">PowerShell</span>:
-                  <span class="command" data-os="macos"><code>brew install --cask codex</code><button type="button" class="button secondary" data-copy>Copiar</button></span>
-                  <span class="command" data-os="linux"><code>curl -fsSL https://chatgpt.com/codex/install.sh | sh</code><button type="button" class="button secondary" data-copy>Copiar</button></span>
-                  <span class="command" data-os="windows"><code>powershell -ExecutionPolicy ByPass -c "irm https://chatgpt.com/codex/install.ps1 | iex"</code><button type="button" class="button secondary" data-copy>Copiar</button></span></li>
-                <li>Inicia sesión con tu cuenta:
-                  <span class="command"><code>codex login</code><button type="button" class="button secondary" data-copy>Copiar</button></span></li>
+                <li><span data-os="macos linux" data-i18n>Install it from the terminal:</span><span data-os="windows" data-i18n>Install it from PowerShell:</span>
+                  <span class="command" data-os="macos"><code>brew install --cask codex</code><button type="button" class="button secondary" data-copy data-i18n>Copy</button></span>
+                  <span class="command" data-os="linux"><code>curl -fsSL https://chatgpt.com/codex/install.sh | sh</code><button type="button" class="button secondary" data-copy data-i18n>Copy</button></span>
+                  <span class="command" data-os="windows"><code>powershell -ExecutionPolicy ByPass -c "irm https://chatgpt.com/codex/install.ps1 | iex"</code><button type="button" class="button secondary" data-copy data-i18n>Copy</button></span></li>
+                <li><span data-i18n>Sign in with your account:</span>
+                  <span class="command"><code>codex login</code><button type="button" class="button secondary" data-copy data-i18n>Copy</button></span></li>
               </ol>
-              <p class="setup-actions"><button type="button" class="button secondary" data-detect>Comprobar de nuevo</button>
-                <a href="https://learn.chatgpt.com/docs/codex/cli" target="_blank" rel="noopener noreferrer">Guía oficial y planes</a></p>
+              <p class="setup-actions"><button type="button" class="button secondary" data-detect data-i18n>Check again</button>
+                <a href="https://learn.chatgpt.com/docs/codex/cli" target="_blank" rel="noopener noreferrer" data-i18n>Official guide and plans</a></p>
             </details>
             <details class="setup" data-agent="antigravity" hidden>
-              <summary>Antigravity no está instalado. <span>Cómo activarlo</span></summary>
-              <p>Funciona con tu cuenta de Google: es la misma de la aplicación Antigravity.</p>
+              <summary><span data-i18n>Antigravity is not installed.</span> <span data-i18n>How to set it up</span></summary>
+              <p data-i18n>It works with your Google account: the same one you use in the Antigravity app.</p>
               <ol>
-                <li>Instálalo desde <span data-os="macos linux">la terminal</span><span data-os="windows">PowerShell</span>:
-                  <span class="command" data-os="macos"><code>brew install --cask antigravity-cli</code><button type="button" class="button secondary" data-copy>Copiar</button></span>
-                  <span class="command" data-os="linux"><code>curl -fsSL https://antigravity.google/cli/install.sh | bash</code><button type="button" class="button secondary" data-copy>Copiar</button></span>
-                  <span class="command" data-os="windows"><code>irm https://antigravity.google/cli/install.ps1 | iex</code><button type="button" class="button secondary" data-copy>Copiar</button></span></li>
-                <li>Inicia sesión con tu cuenta:
-                  <span class="command"><code>agy login</code><button type="button" class="button secondary" data-copy>Copiar</button></span></li>
+                <li><span data-os="macos linux" data-i18n>Install it from the terminal:</span><span data-os="windows" data-i18n>Install it from PowerShell:</span>
+                  <span class="command" data-os="macos"><code>brew install --cask antigravity-cli</code><button type="button" class="button secondary" data-copy data-i18n>Copy</button></span>
+                  <span class="command" data-os="linux"><code>curl -fsSL https://antigravity.google/cli/install.sh | bash</code><button type="button" class="button secondary" data-copy data-i18n>Copy</button></span>
+                  <span class="command" data-os="windows"><code>irm https://antigravity.google/cli/install.ps1 | iex</code><button type="button" class="button secondary" data-copy data-i18n>Copy</button></span></li>
+                <li><span data-i18n>Sign in with your account:</span>
+                  <span class="command"><code>agy login</code><button type="button" class="button secondary" data-copy data-i18n>Copy</button></span></li>
               </ol>
-              <p class="setup-actions"><button type="button" class="button secondary" data-detect>Comprobar de nuevo</button>
-                <a href="https://antigravity.google/docs/cli/install" target="_blank" rel="noopener noreferrer">Guía oficial y planes</a></p>
+              <p class="setup-actions"><button type="button" class="button secondary" data-detect data-i18n>Check again</button>
+                <a href="https://antigravity.google/docs/cli/install" target="_blank" rel="noopener noreferrer" data-i18n>Official guide and plans</a></p>
             </details>
             <details class="setup" data-agent="copilot" hidden>
-              <summary>Copilot no está instalado. <span>Cómo activarlo</span></summary>
-              <p>Funciona con tu cuenta de GitHub que tenga Copilot.</p>
+              <summary><span data-i18n>Copilot is not installed.</span> <span data-i18n>How to set it up</span></summary>
+              <p data-i18n>It works with a GitHub account that has Copilot.</p>
               <ol>
-                <li>Instálalo desde <span data-os="macos linux">la terminal</span><span data-os="windows">PowerShell</span>:
-                  <span class="command" data-os="macos"><code>brew install --cask copilot-cli</code><button type="button" class="button secondary" data-copy>Copiar</button></span>
-                  <span class="command" data-os="linux"><code>curl -fsSL https://gh.io/copilot-install | bash</code><button type="button" class="button secondary" data-copy>Copiar</button></span>
-                  <span class="command" data-os="windows"><code>winget install GitHub.Copilot</code><button type="button" class="button secondary" data-copy>Copiar</button></span></li>
-                <li>Inicia sesión con tu cuenta:
-                  <span class="command"><code>copilot login</code><button type="button" class="button secondary" data-copy>Copiar</button></span></li>
+                <li><span data-os="macos linux" data-i18n>Install it from the terminal:</span><span data-os="windows" data-i18n>Install it from PowerShell:</span>
+                  <span class="command" data-os="macos"><code>brew install --cask copilot-cli</code><button type="button" class="button secondary" data-copy data-i18n>Copy</button></span>
+                  <span class="command" data-os="linux"><code>curl -fsSL https://gh.io/copilot-install | bash</code><button type="button" class="button secondary" data-copy data-i18n>Copy</button></span>
+                  <span class="command" data-os="windows"><code>winget install GitHub.Copilot</code><button type="button" class="button secondary" data-copy data-i18n>Copy</button></span></li>
+                <li><span data-i18n>Sign in with your account:</span>
+                  <span class="command"><code>copilot login</code><button type="button" class="button secondary" data-copy data-i18n>Copy</button></span></li>
               </ol>
-              <p class="setup-actions"><button type="button" class="button secondary" data-detect>Comprobar de nuevo</button>
-                <a href="https://docs.github.com/en/copilot/how-tos/set-up/install-copilot-cli" target="_blank" rel="noopener noreferrer">Guía oficial y planes</a></p>
+              <p class="setup-actions"><button type="button" class="button secondary" data-detect data-i18n>Check again</button>
+                <a href="https://docs.github.com/en/copilot/how-tos/set-up/install-copilot-cli" target="_blank" rel="noopener noreferrer" data-i18n>Official guide and plans</a></p>
             </details>
             <details class="setup" data-agent="opencode" hidden>
-              <summary>OpenCode no está instalado. <span>Cómo activarlo</span></summary>
-              <p>Es de código abierto y se conecta al proveedor que elijas, incluidos modelos locales.</p>
+              <summary><span data-i18n>OpenCode is not installed.</span> <span data-i18n>How to set it up</span></summary>
+              <p data-i18n>It is open source and connects to the provider you choose, including local models.</p>
               <ol>
-                <li>Instálalo desde <span data-os="macos linux">la terminal</span><span data-os="windows">PowerShell</span>:
-                  <span class="command" data-os="macos"><code>brew install opencode</code><button type="button" class="button secondary" data-copy>Copiar</button></span>
-                  <span class="command" data-os="linux"><code>curl -fsSL https://opencode.ai/v2/install | bash</code><button type="button" class="button secondary" data-copy>Copiar</button></span>
-                  <span class="command" data-os="windows"><code>mkdir -Force "$HOME\.opencode\bin" | Out-Null; curl.exe -L -o "$env:TEMP\opencode.zip" https://opencode.ai/update/api/latest/cli/opencode/opencode-windows-x64.zip; Expand-Archive -Force "$env:TEMP\opencode.zip" "$HOME\.opencode\bin"</code><button type="button" class="button secondary" data-copy>Copiar</button></span></li>
-                <li>Inicia sesión con tu cuenta:
-                  <span class="command"><code>opencode auth login</code><button type="button" class="button secondary" data-copy>Copiar</button></span></li>
+                <li><span data-os="macos linux" data-i18n>Install it from the terminal:</span><span data-os="windows" data-i18n>Install it from PowerShell:</span>
+                  <span class="command" data-os="macos"><code>brew install opencode</code><button type="button" class="button secondary" data-copy data-i18n>Copy</button></span>
+                  <span class="command" data-os="linux"><code>curl -fsSL https://opencode.ai/v2/install | bash</code><button type="button" class="button secondary" data-copy data-i18n>Copy</button></span>
+                  <span class="command" data-os="windows"><code>mkdir -Force "$HOME\.opencode\bin" | Out-Null; curl.exe -L -o "$env:TEMP\opencode.zip" https://opencode.ai/update/api/latest/cli/opencode/opencode-windows-x64.zip; Expand-Archive -Force "$env:TEMP\opencode.zip" "$HOME\.opencode\bin"</code><button type="button" class="button secondary" data-copy data-i18n>Copy</button></span></li>
+                <li><span data-i18n>Sign in with your account:</span>
+                  <span class="command"><code>opencode auth login</code><button type="button" class="button secondary" data-copy data-i18n>Copy</button></span></li>
               </ol>
-              <p class="setup-actions"><button type="button" class="button secondary" data-detect>Comprobar de nuevo</button>
-                <a href="https://opencode.ai/docs/" target="_blank" rel="noopener noreferrer">Guía oficial y planes</a></p>
+              <p class="setup-actions"><button type="button" class="button secondary" data-detect data-i18n>Check again</button>
+                <a href="https://opencode.ai/docs/" target="_blank" rel="noopener noreferrer" data-i18n>Official guide and plans</a></p>
             </details>
           </fieldset>
           <fieldset class="field language">
-            <legend>Idioma de la reunión</legend>
+            <legend data-i18n>Meeting language</legend>
             <div class="segmented">
               <label><input type="radio" name="language" value="es" checked disabled><span>Español</span></label>
               <label><input type="radio" name="language" value="en" disabled><span>English</span></label>
-              <label><input type="radio" name="language" value="auto" disabled><span>Automático</span></label>
+              <label><input type="radio" name="language" value="auto" disabled><span data-i18n>Automatic</span></label>
             </div>
-            <p class="hint">Fija cómo se transcribe y cómo se detectan las preguntas. Automático acierta menos si se mezclan idiomas en una frase.</p>
+            <p class="hint" data-i18n>Sets how speech is transcribed and how questions are detected. Automatic is less accurate when languages are mixed in one sentence.</p>
           </fieldset>
           <fieldset class="field language">
-            <legend>Idioma de las respuestas</legend>
+            <legend data-i18n>Reply language</legend>
             <div class="segmented">
-              <label><input type="radio" name="reply" value="same" checked disabled><span>Igual</span></label>
+              <label><input type="radio" name="reply" value="same" checked disabled><span data-i18n>Same</span></label>
               <label><input type="radio" name="reply" value="es" disabled><span>Español</span></label>
               <label><input type="radio" name="reply" value="en" disabled><span>English</span></label>
             </div>
-            <p class="hint">Igual sigue el idioma de la reunión. Se aplica a las preguntas nuevas; lo ya respondido no cambia.</p>
+            <p class="hint" data-i18n>Same follows the meeting language. It applies to new questions; answers already given do not change.</p>
           </fieldset>
           <div class="field">
-            <label for="session">Conversación vinculada <span class="optional">Opcional</span></label>
-            <input id="session" autocomplete="off" placeholder="Nombre o ID en Claude Code" disabled>
+            <label for="session"><span data-i18n>Linked conversation</span> <span class="optional" data-i18n>Optional</span></label>
+            <input id="session" autocomplete="off" placeholder="Name or ID in Claude Code" data-i18n-attr="placeholder" disabled>
           </div>
           <div class="field">
-            <label for="vocabulary">Vocabulario <span class="optional">Opcional</span></label>
-            <input id="vocabulary" autocomplete="off" maxlength="400" placeholder="Términos propios, con comas"
-              aria-describedby="vocabulary-hint" disabled>
-            <p class="hint" id="vocabulary-hint">Nombres de productos, módulos y siglas que Meet Sintonía debe reconocer al escuchar.</p>
+            <label for="vocabulary"><span data-i18n>Vocabulary</span> <span class="optional" data-i18n>Optional</span></label>
+            <input id="vocabulary" autocomplete="off" maxlength="400" placeholder="Your own terms, separated by commas"
+              data-i18n-attr="placeholder" aria-describedby="vocabulary-hint" disabled>
+            <p class="hint" id="vocabulary-hint" data-i18n>Product names, modules and acronyms that Meet Sintonía should recognize when listening.</p>
           </div>
           <fieldset class="field permissions">
-            <legend>Permisos de la sesión <span class="optional">Apagados por defecto</span></legend>
-            <label class="check"><input type="checkbox" name="allow" value="secrets" disabled><span>Archivos de secretos<small>El agente puede leer .env, llaves y credenciales, y la respuesta se muestra sin tachar.</small></span></label>
-            <label class="check"><input type="checkbox" name="allow" value="links" disabled><span>Enlaces que salen de la carpeta<small>Permite seguir enlaces simbólicos hacia archivos de fuera. Solo afecta a OpenCode.</small></span></label>
-            <label class="check"><input type="checkbox" name="allow" value="broad" disabled><span>Carpeta amplia<small>Permite usar tu carpeta personal completa o el disco como contexto.</small></span></label>
+            <legend><span data-i18n>Session permissions</span> <span class="optional" data-i18n>Off by default</span></legend>
+            <label class="check"><input type="checkbox" name="allow" value="secrets" disabled><span><span data-i18n>Secret files</span><small data-i18n>The agent can read .env files, keys and credentials, and the answer is shown unredacted.</small></span></label>
+            <label class="check"><input type="checkbox" name="allow" value="links" disabled><span><span data-i18n>Links that leave the folder</span><small data-i18n>Allows following symbolic links to files outside the folder. Only affects OpenCode.</small></span></label>
+            <label class="check"><input type="checkbox" name="allow" value="broad" disabled><span><span data-i18n>Broad folder</span><small data-i18n>Allows using your whole home folder or the disk as context.</small></span></label>
           </fieldset>
-          <button type="submit" id="save-context" class="button secondary choose" disabled>Guardar contexto</button>
+          <button type="submit" id="save-context" class="button secondary choose" disabled data-i18n>Save context</button>
           <p id="context-message" class="context-message" role="status"></p>
         </form>
         <div class="notice">
           <span class="notice-icon" aria-hidden="true">i</span>
-          <p id="notice">El selector de carpetas y el micrófono están en el panel local.</p>
+          <p id="notice" data-i18n>The folder picker and the microphone are in the local panel.</p>
         </div>
       </aside>
 
       <div class="meeting">
         <section class="signal" aria-labelledby="signal-title" data-state="idle">
           <div class="signal-top">
-            <h2 id="signal-title">Señal de audio</h2>
-            <p class="signal-state" id="state" role="status">Lista para escuchar</p>
+            <h2 id="signal-title" data-i18n>Audio signal</h2>
+            <p class="signal-state" id="state" role="status" data-i18n>Ready to listen</p>
           </div>
           <div class="scope" aria-hidden="true">
             <canvas id="waveform"></canvas>
             <span class="scope-line"></span>
           </div>
           <div class="transport">
-            <span class="elapsed" id="elapsed" aria-label="Tiempo de escucha">00:00</span>
+            <span class="elapsed" id="elapsed" aria-label="Listening time" data-i18n-attr="aria-label">00:00</span>
             <div class="actions">
-              <button type="button" class="button secondary" id="transcriber-start" hidden>Usar Meeting Transcriber</button>
-              <button type="button" class="button secondary" id="meeting-start" hidden>Escuchar reunión</button>
-              <button type="button" class="button secondary" id="pause" hidden>Pausar análisis</button>
-              <button type="button" class="button secondary" id="stop" disabled><span class="control-icon stop-icon" aria-hidden="true"></span>Detener</button>
-              <button type="button" class="button primary" id="toggle"><span class="control-icon play-icon" aria-hidden="true"></span><span id="toggle-label">Abrir panel local</span></button>
+              <button type="button" class="button secondary" id="transcriber-start" hidden data-i18n>Use Meeting Transcriber</button>
+              <button type="button" class="button secondary" id="meeting-start" hidden data-i18n>Listen to meeting</button>
+              <button type="button" class="button secondary" id="pause" hidden data-i18n>Pause analysis</button>
+              <button type="button" class="button secondary" id="stop" disabled><span class="control-icon stop-icon" aria-hidden="true"></span><span data-i18n>Stop</span></button>
+              <button type="button" class="button primary" id="toggle"><span class="control-icon play-icon" aria-hidden="true"></span><span id="toggle-label" data-i18n>Open local panel</span></button>
             </div>
           </div>
           <div class="engine" id="engine" data-ready="unknown">
             <fieldset class="engine-choice" id="engine-choice" hidden>
-              <legend>Transcripción</legend>
+              <legend data-i18n>Transcription</legend>
               <div class="segmented" id="engine-options"></div>
             </fieldset>
             <p class="engine-state" id="engine-state" role="status"></p>
             <details class="setup" data-engine="whisper-small" hidden>
-              <summary>Whisper small no está instalado. <span>Cómo activarlo</span></summary>
-              <p>Modelo ligero de Whisper (487 MB): transcribe en tu equipo en menos de un segundo por frase, sin enviar el audio a ningún servicio.</p>
+              <summary><span data-i18n>Whisper small is not installed.</span> <span data-i18n>How to set it up</span></summary>
+              <p data-i18n>Light Whisper model (487 MB): it transcribes on your computer in under a second per sentence, without sending the audio to any service.</p>
               <ol>
-                <li data-needs="program">Instala el programa desde <span data-os="macos linux">la terminal</span><span data-os="windows">PowerShell</span>:
-                  <span class="command" data-os="macos linux"><code>brew install whisper-cpp</code><button type="button" class="button secondary" data-copy>Copiar</button></span>
-                  <span class="command" data-os="windows"><code>mkdir -Force "$env:LOCALAPPDATA\Sintonia\whisper" | Out-Null; cd "$env:LOCALAPPDATA\Sintonia\whisper"; curl.exe -L -o whisper.zip https://github.com/ggml-org/whisper.cpp/releases/download/b5907/whisper-bin-x64.zip; Expand-Archive -Force whisper.zip .</code><button type="button" class="button secondary" data-copy>Copiar</button></span></li>
-                <li data-needs="modelFile">Descarga el modelo:
-                  <span class="command" data-os="macos"><code>mkdir -p ~/Library/Application\ Support/Sintonia/models &amp;&amp; cd ~/Library/Application\ Support/Sintonia/models &amp;&amp; curl -L -O https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.bin -O https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v5.1.2.bin</code><button type="button" class="button secondary" data-copy>Copiar</button></span>
-                  <span class="command" data-os="linux"><code>mkdir -p "${XDG_DATA_HOME:-$HOME/.local/share}/Sintonia/models" &amp;&amp; cd "${XDG_DATA_HOME:-$HOME/.local/share}/Sintonia/models" &amp;&amp; curl -L -O https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.bin -O https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v5.1.2.bin</code><button type="button" class="button secondary" data-copy>Copiar</button></span>
-                  <span class="command" data-os="windows"><code>mkdir -Force "$env:LOCALAPPDATA\Sintonia\models" | Out-Null; cd "$env:LOCALAPPDATA\Sintonia\models"; curl.exe -L -O https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.bin -O https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v5.1.2.bin</code><button type="button" class="button secondary" data-copy>Copiar</button></span></li>
+                <li data-needs="program"><span data-os="macos linux" data-i18n>Install the program from the terminal:</span><span data-os="windows" data-i18n>Install the program from PowerShell:</span>
+                  <span class="command" data-os="macos linux"><code>brew install whisper-cpp</code><button type="button" class="button secondary" data-copy data-i18n>Copy</button></span>
+                  <span class="command" data-os="windows"><code>mkdir -Force "$env:LOCALAPPDATA\Sintonia\whisper" | Out-Null; cd "$env:LOCALAPPDATA\Sintonia\whisper"; curl.exe -L -o whisper.zip https://github.com/ggml-org/whisper.cpp/releases/download/b5907/whisper-bin-x64.zip; Expand-Archive -Force whisper.zip .</code><button type="button" class="button secondary" data-copy data-i18n>Copy</button></span></li>
+                <li data-needs="modelFile"><span data-i18n>Download the model:</span>
+                  <span class="command" data-os="macos"><code>mkdir -p ~/Library/Application\ Support/Sintonia/models &amp;&amp; cd ~/Library/Application\ Support/Sintonia/models &amp;&amp; curl -L -O https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.bin -O https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v5.1.2.bin</code><button type="button" class="button secondary" data-copy data-i18n>Copy</button></span>
+                  <span class="command" data-os="linux"><code>mkdir -p "${XDG_DATA_HOME:-$HOME/.local/share}/Sintonia/models" &amp;&amp; cd "${XDG_DATA_HOME:-$HOME/.local/share}/Sintonia/models" &amp;&amp; curl -L -O https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.bin -O https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v5.1.2.bin</code><button type="button" class="button secondary" data-copy data-i18n>Copy</button></span>
+                  <span class="command" data-os="windows"><code>mkdir -Force "$env:LOCALAPPDATA\Sintonia\models" | Out-Null; cd "$env:LOCALAPPDATA\Sintonia\models"; curl.exe -L -O https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.bin -O https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v5.1.2.bin</code><button type="button" class="button secondary" data-copy data-i18n>Copy</button></span></li>
               </ol>
-              <p class="setup-actions"><button type="button" class="button secondary" data-check>Comprobar de nuevo</button>
-                <a href="https://github.com/ggml-org/whisper.cpp" target="_blank" rel="noopener noreferrer">Proyecto whisper.cpp</a></p>
+              <p class="setup-actions"><button type="button" class="button secondary" data-check data-i18n>Check again</button>
+                <a href="https://github.com/ggml-org/whisper.cpp" target="_blank" rel="noopener noreferrer" data-i18n>whisper.cpp project</a></p>
             </details>
             <details class="setup" data-engine="whisper-turbo" hidden>
-              <summary>Whisper turbo no está instalado. <span>Cómo activarlo</span></summary>
-              <p>Modelo grande de Whisper (574 MB): acierta más términos técnicos y nombres propios, y tarda cerca de un segundo por frase. También corre en tu equipo.</p>
+              <summary><span data-i18n>Whisper turbo is not installed.</span> <span data-i18n>How to set it up</span></summary>
+              <p data-i18n>Large Whisper model (574 MB): it gets more technical terms and proper names right, and takes about a second per sentence. It also runs on your computer.</p>
               <ol>
-                <li data-needs="program">Instala el programa desde <span data-os="macos linux">la terminal</span><span data-os="windows">PowerShell</span>:
-                  <span class="command" data-os="macos linux"><code>brew install whisper-cpp</code><button type="button" class="button secondary" data-copy>Copiar</button></span>
-                  <span class="command" data-os="windows"><code>mkdir -Force "$env:LOCALAPPDATA\Sintonia\whisper" | Out-Null; cd "$env:LOCALAPPDATA\Sintonia\whisper"; curl.exe -L -o whisper.zip https://github.com/ggml-org/whisper.cpp/releases/download/b5907/whisper-bin-x64.zip; Expand-Archive -Force whisper.zip .</code><button type="button" class="button secondary" data-copy>Copiar</button></span></li>
-                <li data-needs="modelFile">Descarga el modelo:
-                  <span class="command" data-os="macos"><code>mkdir -p ~/Library/Application\ Support/Sintonia/models &amp;&amp; cd ~/Library/Application\ Support/Sintonia/models &amp;&amp; curl -L -O https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin -O https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v5.1.2.bin</code><button type="button" class="button secondary" data-copy>Copiar</button></span>
-                  <span class="command" data-os="linux"><code>mkdir -p "${XDG_DATA_HOME:-$HOME/.local/share}/Sintonia/models" &amp;&amp; cd "${XDG_DATA_HOME:-$HOME/.local/share}/Sintonia/models" &amp;&amp; curl -L -O https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin -O https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v5.1.2.bin</code><button type="button" class="button secondary" data-copy>Copiar</button></span>
-                  <span class="command" data-os="windows"><code>mkdir -Force "$env:LOCALAPPDATA\Sintonia\models" | Out-Null; cd "$env:LOCALAPPDATA\Sintonia\models"; curl.exe -L -O https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin -O https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v5.1.2.bin</code><button type="button" class="button secondary" data-copy>Copiar</button></span></li>
+                <li data-needs="program"><span data-os="macos linux" data-i18n>Install the program from the terminal:</span><span data-os="windows" data-i18n>Install the program from PowerShell:</span>
+                  <span class="command" data-os="macos linux"><code>brew install whisper-cpp</code><button type="button" class="button secondary" data-copy data-i18n>Copy</button></span>
+                  <span class="command" data-os="windows"><code>mkdir -Force "$env:LOCALAPPDATA\Sintonia\whisper" | Out-Null; cd "$env:LOCALAPPDATA\Sintonia\whisper"; curl.exe -L -o whisper.zip https://github.com/ggml-org/whisper.cpp/releases/download/b5907/whisper-bin-x64.zip; Expand-Archive -Force whisper.zip .</code><button type="button" class="button secondary" data-copy data-i18n>Copy</button></span></li>
+                <li data-needs="modelFile"><span data-i18n>Download the model:</span>
+                  <span class="command" data-os="macos"><code>mkdir -p ~/Library/Application\ Support/Sintonia/models &amp;&amp; cd ~/Library/Application\ Support/Sintonia/models &amp;&amp; curl -L -O https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin -O https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v5.1.2.bin</code><button type="button" class="button secondary" data-copy data-i18n>Copy</button></span>
+                  <span class="command" data-os="linux"><code>mkdir -p "${XDG_DATA_HOME:-$HOME/.local/share}/Sintonia/models" &amp;&amp; cd "${XDG_DATA_HOME:-$HOME/.local/share}/Sintonia/models" &amp;&amp; curl -L -O https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin -O https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v5.1.2.bin</code><button type="button" class="button secondary" data-copy data-i18n>Copy</button></span>
+                  <span class="command" data-os="windows"><code>mkdir -Force "$env:LOCALAPPDATA\Sintonia\models" | Out-Null; cd "$env:LOCALAPPDATA\Sintonia\models"; curl.exe -L -O https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin -O https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v5.1.2.bin</code><button type="button" class="button secondary" data-copy data-i18n>Copy</button></span></li>
               </ol>
-              <p class="setup-actions"><button type="button" class="button secondary" data-check>Comprobar de nuevo</button>
-                <a href="https://github.com/ggml-org/whisper.cpp" target="_blank" rel="noopener noreferrer">Proyecto whisper.cpp</a></p>
+              <p class="setup-actions"><button type="button" class="button secondary" data-check data-i18n>Check again</button>
+                <a href="https://github.com/ggml-org/whisper.cpp" target="_blank" rel="noopener noreferrer" data-i18n>whisper.cpp project</a></p>
             </details>
             <details class="setup" data-engine="parakeet" hidden>
-              <summary>Parakeet v3 no está instalado. <span>Cómo activarlo</span></summary>
-              <p>Modelo de NVIDIA (490 MB) que corre en tu equipo con sherpa-onnx: muy rápido, reconoce solo si hablan en inglés o en español y no usa el vocabulario de la sesión.</p>
+              <summary><span data-i18n>Parakeet v3 is not installed.</span> <span data-i18n>How to set it up</span></summary>
+              <p data-i18n>NVIDIA model (490 MB) that runs on your computer with sherpa-onnx: very fast, it detects on its own whether people speak English or Spanish, and it does not use the session vocabulary.</p>
               <ol>
-                <li data-needs="program">Instala el programa desde <span data-os="macos linux">la terminal</span><span data-os="windows">PowerShell</span>:
-                  <span class="command" data-os="macos" data-arch="arm64"><code>mkdir -p ~/Library/Application\ Support/Sintonia/sherpa &amp;&amp; cd ~/Library/Application\ Support/Sintonia/sherpa &amp;&amp; curl -L https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.4/sherpa-onnx-v2.0.4-osx-arm64-shared-no-tts.tar.bz2 | tar xj</code><button type="button" class="button secondary" data-copy>Copiar</button></span>
-                  <span class="command" data-os="macos" data-arch="x64"><code>mkdir -p ~/Library/Application\ Support/Sintonia/sherpa &amp;&amp; cd ~/Library/Application\ Support/Sintonia/sherpa &amp;&amp; curl -L https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.4/sherpa-onnx-v2.0.4-osx-x64-shared-no-tts.tar.bz2 | tar xj</code><button type="button" class="button secondary" data-copy>Copiar</button></span>
-                  <span class="command" data-os="linux" data-arch="x64"><code>mkdir -p "${XDG_DATA_HOME:-$HOME/.local/share}/Sintonia/sherpa" &amp;&amp; cd "${XDG_DATA_HOME:-$HOME/.local/share}/Sintonia/sherpa" &amp;&amp; curl -L https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.4/sherpa-onnx-v2.0.4-linux-x64-shared-no-tts.tar.bz2 | tar xj</code><button type="button" class="button secondary" data-copy>Copiar</button></span>
-                  <span class="command" data-os="linux" data-arch="arm64"><code>mkdir -p "${XDG_DATA_HOME:-$HOME/.local/share}/Sintonia/sherpa" &amp;&amp; cd "${XDG_DATA_HOME:-$HOME/.local/share}/Sintonia/sherpa" &amp;&amp; curl -L https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.4/sherpa-onnx-v2.0.4-linux-aarch64-shared-cpu.tar.bz2 | tar xj</code><button type="button" class="button secondary" data-copy>Copiar</button></span>
-                  <span class="command" data-os="windows"><code>mkdir -Force "$env:LOCALAPPDATA\Sintonia\sherpa" | Out-Null; cd "$env:LOCALAPPDATA\Sintonia\sherpa"; curl.exe -L -o sherpa.tar.bz2 https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.4/sherpa-onnx-v2.0.4-win-x64-shared-MT-Release-no-tts.tar.bz2; tar -xf sherpa.tar.bz2</code><button type="button" class="button secondary" data-copy>Copiar</button></span></li>
-                <li data-needs="modelFile">Descarga el modelo:
-                  <span class="command" data-os="macos"><code>mkdir -p ~/Library/Application\ Support/Sintonia/sherpa &amp;&amp; cd ~/Library/Application\ Support/Sintonia/sherpa &amp;&amp; curl -L https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2 | tar xj</code><button type="button" class="button secondary" data-copy>Copiar</button></span>
-                  <span class="command" data-os="linux"><code>mkdir -p "${XDG_DATA_HOME:-$HOME/.local/share}/Sintonia/sherpa" &amp;&amp; cd "${XDG_DATA_HOME:-$HOME/.local/share}/Sintonia/sherpa" &amp;&amp; curl -L https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2 | tar xj</code><button type="button" class="button secondary" data-copy>Copiar</button></span>
-                  <span class="command" data-os="windows"><code>mkdir -Force "$env:LOCALAPPDATA\Sintonia\sherpa" | Out-Null; cd "$env:LOCALAPPDATA\Sintonia\sherpa"; curl.exe -L -o modelo.tar.bz2 https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2; tar -xf modelo.tar.bz2</code><button type="button" class="button secondary" data-copy>Copiar</button></span></li>
+                <li data-needs="program"><span data-os="macos linux" data-i18n>Install the program from the terminal:</span><span data-os="windows" data-i18n>Install the program from PowerShell:</span>
+                  <span class="command" data-os="macos" data-arch="arm64"><code>mkdir -p ~/Library/Application\ Support/Sintonia/sherpa &amp;&amp; cd ~/Library/Application\ Support/Sintonia/sherpa &amp;&amp; curl -L https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.4/sherpa-onnx-v2.0.4-osx-arm64-shared-no-tts.tar.bz2 | tar xj</code><button type="button" class="button secondary" data-copy data-i18n>Copy</button></span>
+                  <span class="command" data-os="macos" data-arch="x64"><code>mkdir -p ~/Library/Application\ Support/Sintonia/sherpa &amp;&amp; cd ~/Library/Application\ Support/Sintonia/sherpa &amp;&amp; curl -L https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.4/sherpa-onnx-v2.0.4-osx-x64-shared-no-tts.tar.bz2 | tar xj</code><button type="button" class="button secondary" data-copy data-i18n>Copy</button></span>
+                  <span class="command" data-os="linux" data-arch="x64"><code>mkdir -p "${XDG_DATA_HOME:-$HOME/.local/share}/Sintonia/sherpa" &amp;&amp; cd "${XDG_DATA_HOME:-$HOME/.local/share}/Sintonia/sherpa" &amp;&amp; curl -L https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.4/sherpa-onnx-v2.0.4-linux-x64-shared-no-tts.tar.bz2 | tar xj</code><button type="button" class="button secondary" data-copy data-i18n>Copy</button></span>
+                  <span class="command" data-os="linux" data-arch="arm64"><code>mkdir -p "${XDG_DATA_HOME:-$HOME/.local/share}/Sintonia/sherpa" &amp;&amp; cd "${XDG_DATA_HOME:-$HOME/.local/share}/Sintonia/sherpa" &amp;&amp; curl -L https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.4/sherpa-onnx-v2.0.4-linux-aarch64-shared-cpu.tar.bz2 | tar xj</code><button type="button" class="button secondary" data-copy data-i18n>Copy</button></span>
+                  <span class="command" data-os="windows"><code>mkdir -Force "$env:LOCALAPPDATA\Sintonia\sherpa" | Out-Null; cd "$env:LOCALAPPDATA\Sintonia\sherpa"; curl.exe -L -o sherpa.tar.bz2 https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.4/sherpa-onnx-v2.0.4-win-x64-shared-MT-Release-no-tts.tar.bz2; tar -xf sherpa.tar.bz2</code><button type="button" class="button secondary" data-copy data-i18n>Copy</button></span></li>
+                <li data-needs="modelFile"><span data-i18n>Download the model:</span>
+                  <span class="command" data-os="macos"><code>mkdir -p ~/Library/Application\ Support/Sintonia/sherpa &amp;&amp; cd ~/Library/Application\ Support/Sintonia/sherpa &amp;&amp; curl -L https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2 | tar xj</code><button type="button" class="button secondary" data-copy data-i18n>Copy</button></span>
+                  <span class="command" data-os="linux"><code>mkdir -p "${XDG_DATA_HOME:-$HOME/.local/share}/Sintonia/sherpa" &amp;&amp; cd "${XDG_DATA_HOME:-$HOME/.local/share}/Sintonia/sherpa" &amp;&amp; curl -L https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2 | tar xj</code><button type="button" class="button secondary" data-copy data-i18n>Copy</button></span>
+                  <span class="command" data-os="windows"><code>mkdir -Force "$env:LOCALAPPDATA\Sintonia\sherpa" | Out-Null; cd "$env:LOCALAPPDATA\Sintonia\sherpa"; curl.exe -L -o model.tar.bz2 https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2; tar -xf model.tar.bz2</code><button type="button" class="button secondary" data-copy data-i18n>Copy</button></span></li>
               </ol>
-              <p class="setup-actions"><button type="button" class="button secondary" data-check>Comprobar de nuevo</button>
-                <a href="https://github.com/k2-fsa/sherpa-onnx" target="_blank" rel="noopener noreferrer">Proyecto sherpa-onnx</a></p>
+              <p class="setup-actions"><button type="button" class="button secondary" data-check data-i18n>Check again</button>
+                <a href="https://github.com/k2-fsa/sherpa-onnx" target="_blank" rel="noopener noreferrer" data-i18n>sherpa-onnx project</a></p>
             </details>
             <p class="engine-message" id="engine-message" role="status"></p>
           </div>
@@ -247,15 +248,15 @@
 
         <section class="suggestion" aria-labelledby="suggestion-title">
           <div class="suggestion-top">
-            <h2 id="suggestion-title">Preguntas y respuestas</h2>
+            <h2 id="suggestion-title" data-i18n>Questions and answers</h2>
             <span id="history-status" class="source-tag" role="status"></span>
           </div>
           <p class="empty" id="empty"></p>
-          <ol class="history-list" id="history-list" aria-label="Preguntas, de la más reciente a la más antigua"></ol>
-          <nav class="pager" id="pager" aria-label="Páginas del historial" hidden>
-            <button type="button" class="button secondary" data-step="-1">Más recientes</button>
+          <ol class="history-list" id="history-list" aria-label="Questions, newest first" data-i18n-attr="aria-label"></ol>
+          <nav class="pager" id="pager" aria-label="History pages" data-i18n-attr="aria-label" hidden>
+            <button type="button" class="button secondary" data-step="-1" data-i18n>Newer</button>
             <span class="pager-label" role="status"></span>
-            <button type="button" class="button secondary" data-step="1">Más antiguas</button>
+            <button type="button" class="button secondary" data-step="1" data-i18n>Older</button>
           </nav>
           <p class="feedback" id="connection-message" role="status" hidden></p>
         </section>
@@ -265,12 +266,14 @@
   <footer class="footer">
     <div class="shell footer-inner">
       <div class="footer-brand">
-        <img src="brand/icono.svg" alt="" width="28" height="28">
-        <p><strong>Meet Sintonía</strong>El audio se transcribe en tu equipo. Las preguntas van solo al agente que elijas.</p>
+        <img src="brand/icon.svg" alt="" width="28" height="28">
+        <p><strong>Meet Sintonía</strong><span data-i18n>Audio is transcribed on your computer. Questions go only to the agent you choose.</span></p>
       </div>
-      <p class="footer-links">Código abierto con licencia MIT
-        <a href="https://github.com/EDUERDEJESUSJARAMILLOBALBIN/meetsintonia" target="_blank" rel="noopener noreferrer">Ver en GitHub</a>
-        <a href="https://github.com/EDUERDEJESUSJARAMILLOBALBIN/meetsintonia/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">Seguridad</a></p>
+      <label class="panel-language"><span data-i18n>Panel language</span>
+        <select id="panel-language"><option value="en">English</option><option value="es">Español</option></select></label>
+      <p class="footer-links"><span data-i18n>Open source under the MIT license</span>
+        <a href="https://github.com/EDUERDEJESUSJARAMILLOBALBIN/meetsintonia" target="_blank" rel="noopener noreferrer" data-i18n>View on GitHub</a>
+        <a href="https://github.com/EDUERDEJESUSJARAMILLOBALBIN/meetsintonia/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer" data-i18n>Security</a></p>
     </div>
   </footer>
   <template id="session-item">
@@ -280,18 +283,18 @@
         <span class="session-tokens" hidden></span>
       </button>
       <div class="session-tools">
-        <a class="icon-button export" download aria-label="Descargar resumen en Markdown" title="Descargar resumen en Markdown"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.4v7.8M4.9 7.3L8 10.4l3.1-3.1M3 13.4h10"/></svg></a>
-        <button type="button" class="icon-button" data-tool="rename" aria-label="Renombrar sesión"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.2 2.3l2.5 2.5-8.1 8.1-3.1.6.6-3.1z"/></svg></button>
-        <button type="button" class="icon-button" data-tool="delete" aria-label="Eliminar sesión"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.8 4.5h10.4M6.4 4.5V2.9h3.2v1.6M4.3 4.5l.6 8.6h6.2l.6-8.6M6.7 7v3.6M9.3 7v3.6"/></svg></button>
+        <a class="icon-button export" download aria-label="Download summary as Markdown" title="Download summary as Markdown" data-i18n-attr="aria-label title"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.4v7.8M4.9 7.3L8 10.4l3.1-3.1M3 13.4h10"/></svg></a>
+        <button type="button" class="icon-button" data-tool="rename" aria-label="Rename session" data-i18n-attr="aria-label"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.2 2.3l2.5 2.5-8.1 8.1-3.1.6.6-3.1z"/></svg></button>
+        <button type="button" class="icon-button" data-tool="delete" aria-label="Delete session" data-i18n-attr="aria-label"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.8 4.5h10.4M6.4 4.5V2.9h3.2v1.6M4.3 4.5l.6 8.6h6.2l.6-8.6M6.7 7v3.6M9.3 7v3.6"/></svg></button>
       </div>
       <form class="session-edit" data-mode="rename" hidden>
-        <input maxlength="80" autocomplete="off" aria-label="Nombre de la sesión">
-        <button type="submit" class="button secondary compact">Guardar</button>
+        <input maxlength="80" autocomplete="off" aria-label="Session name" data-i18n-attr="aria-label">
+        <button type="submit" class="button secondary compact" data-i18n>Save</button>
       </form>
       <div class="session-edit" data-mode="delete" hidden>
         <p></p>
-        <button type="button" class="button secondary compact" data-confirm>Eliminar</button>
-        <button type="button" class="button quiet compact" data-cancel>Cancelar</button>
+        <button type="button" class="button secondary compact" data-confirm data-i18n>Delete</button>
+        <button type="button" class="button quiet compact" data-cancel data-i18n>Cancel</button>
       </div>
     </li>
   </template>
@@ -312,15 +315,15 @@
               <p class="source-body"></p>
             </details>
             <div class="tool-buttons">
-              <button type="button" class="button secondary ask" title="Envía esta pregunta al agente de la sesión" hidden>Consultar</button>
-              <button type="button" class="button secondary follow" title="Abre el agente en Terminal con esta pregunta y su respuesta">Profundizar</button>
-              <button type="button" class="button secondary copy"><span class="copy-icon" aria-hidden="true"></span>Copiar respuesta</button>
+              <button type="button" class="button secondary ask" title="Sends this question to the session's agent" data-i18n-attr="title" hidden data-i18n>Ask</button>
+              <button type="button" class="button secondary follow" title="Opens the agent in Terminal with this question and its answer" data-i18n-attr="title" data-i18n>Go deeper</button>
+              <button type="button" class="button secondary copy"><span class="copy-icon" aria-hidden="true"></span><span data-i18n>Copy answer</span></button>
             </div>
           </div>
           <p class="feedback" role="status" hidden></p>
         </div>
       </details>
-      <button type="button" class="icon-button delete" aria-label="Eliminar pregunta"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.8 4.5h10.4M6.4 4.5V2.9h3.2v1.6M4.3 4.5l.6 8.6h6.2l.6-8.6M6.7 7v3.6M9.3 7v3.6"/></svg></button>
+      <button type="button" class="icon-button delete" aria-label="Delete question" data-i18n-attr="aria-label"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.8 4.5h10.4M6.4 4.5V2.9h3.2v1.6M4.3 4.5l.6 8.6h6.2l.6-8.6M6.7 7v3.6M9.3 7v3.6"/></svg></button>
     </li>
   </template>
 </body>

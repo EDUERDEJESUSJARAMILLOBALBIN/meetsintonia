@@ -4,17 +4,18 @@ import tempfile
 from pathlib import Path
 
 from .answer import AS_JSON, INSTRUCTIONS, TIMEOUT, AgentError, parse_object, reply_from, request_for, spent
+from .i18n import t
 
 
-# Copilot edita archivos y ejecuta comandos si se le permite. Las reglas de negación valen solo para la consulta
-# y ganan a cualquier permiso guardado. Sin terminal, lo que pediría aprobación (como leer fuera de la carpeta) se niega.
+# Copilot edits files and runs commands if it is allowed to. The deny rules hold only for the query
+# and beat any saved permission. Without a terminal, what would ask for approval (like reading outside the folder) is denied.
 READ_ONLY = ['--deny-tool', 'shell', '--deny-tool', 'write', '--deny-tool', 'memory', '--deny-url', '*',
              '--disable-builtin-mcps', '--disallow-temp-dir', '--no-ask-user']
 
 
 class Copilot:
     name = 'Copilot'
-    # Copilot reanuda una conversación pero no la copia: consultarla la modificaría.
+    # Copilot resumes a conversation but does not copy it: querying it would change it.
     links = False
 
     def __init__(self, executable, model=None):
@@ -22,7 +23,7 @@ class Copilot:
         self.model = model
 
     def interactive(self, context):
-        """Comando que abre una conversación para seguir una pregunta; el mensaje inicial va al final."""
+        """Command that opens a conversation to follow up on a question; the opening message goes last."""
         command = [self.executable]
         if self.model:
             command.extend(['--model', self.model])
@@ -30,7 +31,7 @@ class Copilot:
 
     def ask(self, context, question):
         with tempfile.TemporaryDirectory(prefix='sintonia-copilot-') as directory:
-            usage = Path(directory) / 'uso.json'
+            usage = Path(directory) / 'usage.json'
             command = [self.executable, '--prompt', f'{INSTRUCTIONS}\n{AS_JSON}\n\n{request_for(context, question)}',
                        *READ_ONLY, '--output-format', 'json', '--stream', 'off', '--no-auto-update',
                        '--usage-output-file', str(usage)]
@@ -41,16 +42,16 @@ class Copilot:
             tokens = read_tokens(usage)
         try:
             if run.returncode:
-                raise ValueError('Resultado inválido')
+                raise ValueError(t('Invalid result'))
             return reply_from(parse_object(final_message(run.stdout)), question, tokens)
         except (KeyError, TypeError, AttributeError, ValueError) as error:
-            raise AgentError(f'Copilot no respondió correctamente (código {run.returncode}, '
-                             f'{type(error).__name__}: {error}). '
-                             'Revisa su inicio de sesión con `copilot login` y el contexto seleccionado.', tokens) from error
+            raise AgentError(t('Copilot did not answer correctly (code {code}, {error}). '
+                               'Check its login with `copilot login` and the selected context.',
+                               code=run.returncode, error=f'{type(error).__name__}: {error}'), tokens) from error
 
 
 def final_message(events):
-    """Texto de la respuesta final entre los eventos, uno por línea, que escribe Copilot."""
+    """Text of the final answer among the events, one per line, that Copilot writes."""
     answer = ''
     for line in events.splitlines():
         try:
@@ -67,7 +68,7 @@ def read_tokens(path):
     try:
         details = json.loads(path.read_text())['tokenDetails']
         amount = lambda key: (details.get(key) or {}).get('tokenCount')
-        # Escribir en caché se cobra como entrada nueva; solo la lectura de caché va aparte.
+        # Writing to cache is billed as fresh input; only the cache read goes apart.
         return spent((amount('input') or 0) + (amount('cache_write') or 0), amount('cache_read'), amount('output'))
     except (OSError, KeyError, TypeError, AttributeError, ValueError):
         return None

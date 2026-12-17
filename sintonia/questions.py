@@ -15,13 +15,13 @@ INTERROGATIVE = re.compile(
     r'|^(?:y\s+)?(?:(?:en|a|de|para|por) que\s|qu[eé]\s+(?:cambia|afecta|pasa|efecto|impacto|falta|ocurre|hace)\b)'
     r'|^(?:y\s+)?(?:alguien\s+sabe|saben\s+si|podr[ií]as?\s+(?:decirme|explicar|confirmar)|'
     r'me\s+puedes?\s+(?:decir|explicar|confirmar)|quisiera\s+saber|quer[ií]a\s+preguntar)\b'
-    # Pregunta indirecta: "quisiéramos saber a qué hora…", "es importante saber qué jobs…".
+    # Indirect question: "quisiéramos saber a qué hora…", "es importante saber qué jobs…".
     r'|^(?:y\s+)?(?:quisi[eé]ra(?:mos)?|queremos|quiero|necesit(?:o|amos)|(?:me|nos)\s+gustar[ií]a|'
     r'(?:es|ser[ií]a)\s+(?:importante|bueno|clave|necesario)|falta|hay\s+que)\s+'
     r'(?:saber|entender|conocer|confirmar|validar|revisar)\s+'
     r'(?!que\s+(?:el|la|los|las|un|una|ya|no|se|esto|eso|hay|es)\b)(?:(?:a|en|de|por|con)\s+)?'
     r'(?:qu[eé]|cu[aá]l(?:es)?|c[oó]mo|cu[aá]ndo|d[oó]nde|qui[eé]n(?:es)?|cu[aá]nt[oa]s?|si)\b'
-    # El interrogativo también puede llegar más adelante: "sería bueno saber la paginación, cuántos registros…".
+    # The interrogative may also come further on: "sería bueno saber la paginación, cuántos registros…".
     r'|^(?:y\s+)?(?:quisi[eé]ra(?:mos)?|queremos|quiero|necesit(?:o|amos)|(?:me|nos)\s+gustar[ií]a|'
     r'(?:es|ser[ií]a)\s+(?:importante|bueno|clave|necesario))\s+(?:saber|entender|conocer|confirmar)\b.*'
     r'\b(?:qué|cuál(?:es)?|cómo|cuándo|dónde|quién(?:es)?|cuánt[oa]s?)\b'
@@ -36,8 +36,8 @@ MIN_WORDS = 3
 DECLARATIVE = re.compile(r'^(?:como|cuando|donde)\b[^,]+,\s+\S', re.IGNORECASE)
 
 
-# Las mismas reglas para inglés. Whisper casi siempre cierra una pregunta con "?", así que estas
-# expresiones cubren sobre todo la pregunta que llega sin signo o partida por una pausa.
+# The same rules for English. Whisper nearly always ends a question with "?", so these
+# expressions mostly cover the question that arrives without the mark or split by a pause.
 LEAD_IN_EN = re.compile(
     r"^(?:(?:so|well|okay|ok|hey|also|and|but|now|right|actually|by the way|quick question|one question|"
     r"i have a question|just)\s*[,;:…]?\s+)+",
@@ -49,10 +49,10 @@ INTERROGATIVE_EN = re.compile(
     r"|^(?:does|did|is|are|was|were|can|could|will|would|should|has|had|may|might)(?:n't)?\s+"
     r"(?:we|you|it|they|this|that|these|those|there|the|a|an|our|your|my|i|he|she|"
     r"any(?:one|body)?|some(?:one|body)?|every(?:one|body)?)\b"
-    # "Do the migration first" y "Have a nice day" son órdenes: sin "?", do y have piden un sujeto.
+    # "Do the migration first" and "Have a nice day" are orders: without "?", do and have need a subject.
     r"|^(?:do|have)(?:n't)?\s+(?:we|you|it|they|these|those|there|i|any(?:one|body)?|some(?:one|body)?|every(?:one|body)?)\b"
     r"|^(?:does\s+)?any(?:one|body)\s+knows?\b"
-    # Pregunta indirecta: "we'd like to know what time…", "it's important to know which jobs…".
+    # Indirect question: "we'd like to know what time…", "it's important to know which jobs…".
     r"|^(?:i|we)(?:'d|\s+would)?\s+(?:like|want|need|wanted|needed)\s+to\s+"
     r"(?:know|understand|confirm|check|validate)\s+(?:(?:in|on|at|for|with|about|to)\s+)?" + ASKS_EN + r"\b"
     r"|^(?:it(?:'s|\s+is|\s+would\s+be|'d\s+be))\s+(?:important|good|useful|key|helpful|great|nice)\s+to\s+"
@@ -61,17 +61,17 @@ INTERROGATIVE_EN = re.compile(
     r"|^(?:tell|explain\s+to)\s+(?:me|us)\s+" + ASKS_EN + r"\b",
     re.IGNORECASE,
 )
-# En inglés una pregunta completa puede terminar en preposición ("What is this flag for?"): no cuentan como corte.
+# In English a complete question may end in a preposition ("What is this flag for?"): they do not count as a cut.
 INCOMPLETE_EN = re.compile(r'\b(?:when|if|because|the|a|an|and|or|but)\s*[.?,…]*$', re.IGNORECASE)
 GENERAL_OPENING_EN = re.compile(r'^what\s+happens(?:\s+then)?\s*[.?,…]*$', re.IGNORECASE)
 CONTINUATION_EN = re.compile(r'^(?:when|if|once|after|with|in)\b(?!\s+(?:what|which|who)\b)', re.IGNORECASE)
-# "When we deploy, the job runs." y "What we need is…" afirman: no son preguntas.
+# "When we deploy, the job runs." and "What we need is…" are statements: they are not questions.
 DECLARATIVE_EN = re.compile(r'^(?:when|where|while|how|what|why|who)\b[^,]+,\s+\S'
                             r'|^(?:what|how|where|when|why)\s+(?:we|i|you|they|it|he|she|this|that)\b', re.IGNORECASE)
 
 
 class Rules:
-    """Reglas de un idioma para reconocer una pregunta y escribirla."""
+    """Rules of a language to recognize a question and to write it."""
 
     def __init__(self, lead_in, interrogative, incomplete, general_opening, continuation, declarative, write):
         self.lead_in, self.interrogative, self.incomplete = lead_in, interrogative, incomplete
@@ -79,7 +79,7 @@ class Rules:
 
     def body(self, fragment, marked):
         body = self.lead_in.sub('', fragment.partition('?')[0]).strip(' .,!…')
-        # Una o dos palabras ("¿Qué?", "¿Cómo así?") no dan para consultar el proyecto y suelen venir de ruido.
+        # One or two words ("¿Qué?", "¿Cómo así?") are not enough to query the project and usually come from noise.
         if len(body.split()) < MIN_WORDS and not self.incomplete.search(body) and not self.general_opening.match(body):
             return None
         if marked or '?' in fragment or (self.interrogative.match(body) and not self.declarative.match(body)):
@@ -106,7 +106,7 @@ ENGLISH = frozenset('the a an of to in is are and for with it that this what whi
 
 
 def rules_for(language, text=''):
-    """Reglas del idioma de la sesión; en automático, las del idioma que más se parece al texto."""
+    """Rules of the session language; in automatic, those of the language the text looks most like."""
     if language in RULES:
         return RULES[language]
     if '¿' in text or '¡' in text:
@@ -117,10 +117,10 @@ def rules_for(language, text=''):
 
 
 class QuestionFragments:
-    """Reúne las partes de una pregunta que una pausa al hablar dejó separadas.
+    """Joins the parts of a question that a pause in speech left apart.
 
-    Whisper escribe la pausa como dos frases ("¿En qué podría afectar? ¿La flag del backend?") o el
-    micrófono la envía en dos fragmentos de audio ("¿Qué pasa cuando" y luego "se activa la flag").
+    Whisper writes the pause as two sentences ("¿En qué podría afectar? ¿La flag del backend?") or the
+    microphone sends it in two audio chunks ("¿Qué pasa cuando" and then "se activa la flag").
     """
 
     WAIT = 8
@@ -158,7 +158,7 @@ class QuestionFragments:
 
 def lowercase_start(text):
     first = text.split(' ', 1)[0]
-    # Una sigla ("API") y el pronombre inglés "I" conservan la mayúscula.
+    # An acronym ("API") and the English pronoun "I" keep the capital letter.
     keep = (first.isupper() and len(first) > 1) or first == 'I' or first.startswith("I'")
     return text if keep else text[:1].lower() + text[1:]
 
@@ -180,9 +180,9 @@ def fragments(text):
                 yield fragment, bool(index)
 
 
-# Palabras que no nombran nada que un agente pueda buscar: interrogativos, artículos, pronombres, demostrativos,
-# verbos comodín y coletillas, en español y en inglés. Una pregunta hecha solo con ellas («¿No es cierto?»,
-# «¿Para qué se está usando?», «Does that make sense?») es una muletilla o le falta el tema.
+# Words that name nothing an agent can search for: interrogatives, articles, pronouns, demonstratives,
+# catch-all verbs and tags, in Spanish and in English. A question made only of them ("¿No es cierto?",
+# "¿Para qué se está usando?", "Does that make sense?") is a filler or lacks a subject.
 EMPTY_WORDS = frozenset("""
 que cual cuales quien quienes como cuando donde cuanto cuanta cuantos cuantas por para porque
 el la los las lo un una unos unas este esta esto estos estas ese esa eso esos esas aquel aquello aqui ahi alli asi
@@ -205,7 +205,7 @@ right sure clear sense hear listening isn t s
 
 
 def lacks_a_subject(question):
-    """Indica si la pregunta no nombra nada que buscar: consultarla gastaría una consulta sin respuesta posible."""
+    """Tells whether the question names nothing to search for: asking it would spend a query with no possible answer."""
     letters = unicodedata.normalize('NFD', question.casefold())
     words = re.sub(r'[^a-z0-9]+', ' ', ''.join(letter for letter in letters if not unicodedata.combining(letter))).split()
     return all(word in EMPTY_WORDS for word in words)

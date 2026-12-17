@@ -1,38 +1,40 @@
 <p align="center"><img src="sintonia/panel/brand/meet-sintonia.svg" alt="Meet Sintonía" width="520"></p>
 
+<p align="center">English · <a href="README.es.md">Español</a></p>
+
 <p align="center">
-  <a href="https://github.com/EDUERDEJESUSJARAMILLOBALBIN/meetsintonia/actions/workflows/ci.yml"><img src="https://github.com/EDUERDEJESUSJARAMILLOBALBIN/meetsintonia/actions/workflows/ci.yml/badge.svg" alt="Estado del CI"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/licencia-MIT-54EAD1" alt="Licencia MIT"></a>
-  <img src="https://img.shields.io/badge/macOS%20%C2%B7%20Linux%20%C2%B7%20Windows-103546" alt="macOS, Linux y Windows">
-  <img src="https://img.shields.io/badge/dependencias-ninguna-103546" alt="Sin dependencias de terceros">
+  <a href="https://github.com/EDUERDEJESUSJARAMILLOBALBIN/meetsintonia/actions/workflows/ci.yml"><img src="https://github.com/EDUERDEJESUSJARAMILLOBALBIN/meetsintonia/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-54EAD1" alt="MIT license"></a>
+  <img src="https://img.shields.io/badge/macOS%20%C2%B7%20Linux%20%C2%B7%20Windows-103546" alt="macOS, Linux and Windows">
+  <img src="https://img.shields.io/badge/dependencies-none-103546" alt="No third-party dependencies">
 </p>
 
 # Meet Sintonía
 
-Panel local que escucha una reunión, detecta las preguntas y las responde en segundos con el agente que ya usas: Claude Code, Codex, Antigravity, Copilot u OpenCode. La respuesta sale de la carpeta de tu proyecto, de la web o de ambas, y siempre cita su fuente.
+A local panel that listens to a meeting, detects the questions and answers them in seconds with the agent you already use: Claude Code, Codex, Antigravity, Copilot or OpenCode. The answer comes from your project folder, from the web or from both, and always cites its source.
 
-<p align="center"><img src="docs/capturas/panel.png" alt="El panel de Meet Sintonía con una sesión, sus fuentes, el agente elegido y las respuestas" width="900"></p>
+<p align="center"><img src="docs/screenshots/panel.png" alt="The Meet Sintonía panel with a session, its sources, the chosen agent and the answers" width="900"></p>
 
-- **El audio no sale de tu equipo.** Se transcribe en local con Whisper o Parakeet; al agente solo llega el texto de la pregunta.
-- **Los agentes solo leen.** Cada consulta corre sin permiso para escribir, ejecutar comandos ni salir de la carpeta que elijas.
-- **Español e inglés.** El idioma de la reunión se elige por sesión, o se detecta solo; el de las respuestas se elige aparte.
-- **Sin instalar nada más.** Es Python de la biblioteca estándar y HTML, CSS y JavaScript sin compilar.
+- **The audio does not leave your machine.** It is transcribed locally with Whisper or Parakeet; the agent only receives the text of the question.
+- **The agents only read.** Each query runs without permission to write, run commands or leave the folder you choose.
+- **Spanish and English.** The meeting language is chosen per session, or detected automatically; the reply language is chosen separately. The panel itself is available in both.
+- **Nothing else to install.** It is standard-library Python and HTML, CSS and JavaScript with no build step.
 
-<p align="center"><img src="docs/capturas/respuestas.png" alt="Cuatro preguntas detectadas: tres con su respuesta, la fuente citada y los botones Profundizar y Copiar respuesta, y una sin evidencia" width="700"></p>
+<p align="center"><img src="docs/screenshots/answers.png" alt="Four detected questions: three with their answer, the cited source and the Go deeper and Copy answer buttons, and one with no evidence" width="700"></p>
 
-Una reunión en inglés se puede leer en español, o al revés: la tarjeta muestra la pregunta traducida y, debajo, la original tal como se oyó.
+A meeting in English can be read in Spanish, or the other way round: the card shows the translated question and, below it, the original as it was heard.
 
-<p align="center"><img src="docs/capturas/idioma.png" alt="Dos preguntas de una reunión en inglés, traducidas al español con la original debajo" width="700"></p>
+<p align="center"><img src="docs/screenshots/reply-language.png" alt="Two questions from a meeting in Spanish, answered in English with the original question below" width="700"></p>
 
-Cómo protege tus datos y qué límites tiene está en [SECURITY.md](SECURITY.md).
+How it protects your data and what its limits are is in [SECURITY.md](SECURITY.md).
 
-## Abrir el panel
+## Open the panel
 
-Ejecuta `python3 assistant.py --profile --open` en una terminal desde esta carpeta (en Windows, `python assistant.py --profile --open` en PowerShell). El panel se abre en `http://127.0.0.1:8767/`. Úsalo en Chrome. La terminal muestra un enlace de entrada: la primera vez entra con él (`--open` lo hace por ti) y Chrome guarda la clave de acceso de tu equipo. El enlace sirve una sola vez; al usarlo, la terminal muestra otro por si quieres entrar desde otro navegador.
+Run `python3 assistant.py --profile --open` in a terminal from this folder (on Windows, `python assistant.py --profile --open` in PowerShell). The panel opens at `http://127.0.0.1:8767/`. Use it in Chrome. The terminal shows an entry link: the first time, enter with it (`--open` does it for you) and Chrome stores your machine's access key. The link works only once; when it is used, the terminal shows another one in case you want to enter from another browser.
 
-### Instalarlo como orden
+### Install it as a command
 
-Si prefieres no depender de la carpeta, instálalo con [pipx](https://pipx.pypa.io/) o pruébalo con [uv](https://docs.astral.sh/uv/) y tendrás la orden `meetsintonia` en cualquier terminal:
+If you prefer not to depend on the folder, install it with [pipx](https://pipx.pypa.io/) or try it with [uv](https://docs.astral.sh/uv/) and you will have the `meetsintonia` command in any terminal:
 
 ```sh
 pipx install git+https://github.com/EDUERDEJESUSJARAMILLOBALBIN/meetsintonia.git
@@ -43,96 +45,100 @@ meetsintonia --profile --open
 uvx --from git+https://github.com/EDUERDEJESUSJARAMILLOBALBIN/meetsintonia.git meetsintonia --profile --open
 ```
 
-Desde una copia del repositorio sirve `pipx install .`. El paquete no instala nada más: Meet Sintonía solo usa la biblioteca estándar de Python. Aún no está en PyPI.
+From a copy of the repository, `pipx install .` works. The package installs nothing else: Meet Sintonía only uses the Python standard library. It is not on PyPI yet.
 
-### Sistemas
+### Systems
 
-Funciona en macOS, Linux y Windows con Python 3.9 o posterior y sin instalar dependencias. El panel detecta el sistema y muestra las órdenes de instalación de cada agente y de cada motor de transcripción para ese sistema.
+It works on macOS, Linux and Windows with Python 3.9 or later and without installing dependencies. The panel detects the system and shows the install commands of each agent and each transcription engine for that system.
 
 | | macOS | Linux | Windows |
 | --- | --- | --- | --- |
-| Carpeta de datos | `~/Library/Application Support/Sintonia` | `~/.local/share/Sintonia` (o `$XDG_DATA_HOME/Sintonia`) | `%LOCALAPPDATA%\Sintonia` |
-| Elegir carpeta | Selector del sistema | `zenity` o `kdialog`; si faltan, escribe la ruta | Selector del sistema |
-| **Profundizar** abre | Terminal | El emulador de terminal instalado | Una consola nueva con el agente |
+| Data folder | `~/Library/Application Support/Sintonia` | `~/.local/share/Sintonia` (or `$XDG_DATA_HOME/Sintonia`) | `%LOCALAPPDATA%\Sintonia` |
+| Choose folder | System picker | `zenity` or `kdialog`; if they are missing, type the path | System picker |
+| **Go deeper** opens | Terminal | The installed terminal emulator | A new console with the agent |
 
-En Windows el panel solo usa agentes instalados como programa `.exe`, que es lo que dejan los instaladores de las guías. Una instalación con `npm` deja un atajo `.cmd` que el panel no usa, porque pasaría el texto de la pregunta por `cmd.exe`.
+On Windows the panel only uses agents installed as an `.exe` program, which is what the installers in the guides leave. An `npm` install leaves a `.cmd` shim that the panel does not use, because it would pass the text of the question through `cmd.exe`.
 
-macOS es el sistema donde el panel se usa a diario. En Linux y Windows lo respaldan las pruebas automáticas de cada cambio; si algo falla ahí, abre un issue.
+macOS is the system where the panel is used daily. On Linux and Windows it is backed by the automated tests of every change; if something fails there, open an issue.
 
-La escucha requiere `whisper.cpp` y un modelo multilingüe en la subcarpeta `models` de la carpeta de datos. En **Transcripción**, bajo los botones de escucha, eliges el motor igual que eliges el agente: **Whisper small** (`ggml-small.bin`, cerca de 0,6 s por frase) o **Whisper turbo** (`ggml-large-v3-turbo-q5_0.bin`, cerca de 1 s por frase, acierta más términos técnicos) o **Parakeet v3**, de NVIDIA (cerca de 0,7 s por frase con [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx), solo en Mac con Apple Silicon). Los tres corren en tu equipo. Parakeet reconoce por sí solo si se habla en inglés o en español y devuelve vacío el ruido, pero no usa el **Vocabulario** de la sesión: los nombres propios mal oídos los corrige después el agente. El que no esté descargado aparece apagado con su guía, y la elección se recuerda al volver a abrir el panel. Para cambiarla, detén primero la escucha. Con `--whisper-model` el panel usa solo el modelo que indiques. [Fórmula de Homebrew](https://formulae.brew.sh/formula/whisper.cpp), [modelos de Whisper](https://github.com/ggml-org/whisper.cpp/tree/master/models)
+Listening requires `whisper.cpp` and a multilingual model in the `models` subfolder of the data folder. In **Transcription**, under the listening buttons, you choose the engine the same way you choose the agent: **Whisper small** (`ggml-small.bin`, about 0.6 s per phrase) or **Whisper turbo** (`ggml-large-v3-turbo-q5_0.bin`, about 1 s per phrase, gets more technical terms right) or **Parakeet v3**, by NVIDIA (about 0.7 s per phrase with [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx), only on Macs with Apple Silicon). All three run on your machine. Parakeet recognizes on its own whether English or Spanish is being spoken and returns noise as empty, but it does not use the session's **Vocabulary**: the agent corrects misheard proper names afterwards. An engine that is not downloaded appears disabled with its guide, and the choice is remembered when the panel is opened again. To change it, stop listening first. With `--whisper-model` the panel uses only the model you indicate. [Homebrew formula](https://formulae.brew.sh/formula/whisper.cpp), [Whisper models](https://github.com/ggml-org/whisper.cpp/tree/master/models)
 
-Debajo de los botones de escucha, el panel dice con qué transcribe, qué modelo usa y si el detector de voz está activo. Si falta el programa o el modelo, lo indica ahí mismo y abre **Cómo activarlo** con los comandos; al terminar la instalación lo reconoce solo.
+Under the listening buttons, the panel says what it transcribes with, which model it uses and whether the voice detector is active. If the program or the model is missing, it says so right there and opens **How to set it up** with the commands; when the installation finishes, it recognizes it on its own.
 
-Con el detector de voz `ggml-silero-v5.1.2.bin` en esa misma carpeta, Whisper devuelve vacío un fragmento de ruido en vez de inventar una frase. Se descarga de `https://huggingface.co/ggml-org/whisper-vad` (SHA-256 `29940d98d42b91fbd05ce489f3ecf7c72f0a42f027e4875919a28fb4c04ea2cf`). Sin ese archivo, Meet Sintonía transcribe igual, con más frases falsas cuando hay ruido de fondo.
+With the voice detector `ggml-silero-v5.1.2.bin` in that same folder, Whisper returns a fragment of noise as empty instead of making up a phrase. It is downloaded from `https://huggingface.co/ggml-org/whisper-vad` (SHA-256 `29940d98d42b91fbd05ce489f3ecf7c72f0a42f027e4875919a28fb4c04ea2cf`). Without that file, Meet Sintonía still transcribes, with more false phrases when there is background noise.
 
-### Por qué no hay Docker
+### Why there is no Docker
 
-Es una decisión de diseño. Meet Sintonía no es un servicio: es un panel que usa lo que ya hay en tu equipo.
+It is a design decision. Meet Sintonía is not a service: it is a panel that uses what is already on your machine.
 
-- **Los agentes son los tuyos.** Cada consulta lanza la CLI que tienes instalada, con tu sesión. Un contenedor obligaría a instalarlas dentro y a iniciar sesión de nuevo, o a montar tus credenciales en él.
-- **Usa funciones del sistema:** el selector de carpetas, la terminal que abre **Profundizar** y el navegador.
-- **La transcripción aprovecha tu hardware.** En macOS y Windows, Docker corre en una máquina virtual Linux sin esa aceleración.
-- **La seguridad depende del equipo real.** El panel solo escucha en `127.0.0.1` y cada agente tiene sus permisos por consulta; en un contenedor habría que abrir el puerto y montar la carpeta de contexto, lo que protege menos y aparenta más.
-- **No hay dependencias que empaquetar:** es Python de la biblioteca estándar.
+- **The agents are yours.** Each query launches the CLI you have installed, with your session. A container would force you to install them inside and sign in again, or to mount your credentials in it.
+- **It uses system features:** the folder picker, the terminal that **Go deeper** opens and the browser.
+- **Transcription takes advantage of your hardware.** On macOS and Windows, Docker runs in a Linux virtual machine without that acceleration.
+- **Security depends on the real machine.** The panel only listens on `127.0.0.1` and each agent has its permissions per query; in a container you would have to open the port and mount the context folder, which protects less and appears to protect more.
+- **There are no dependencies to package:** it is standard-library Python.
 
-Docker se usa donde aporta: `gitleaks` corre desde su imagen en el CI.
+Docker is used where it adds something: `gitleaks` runs from its image in CI.
 
-## Sesiones
+## Sessions
 
-Una sesión reúne un nombre, una carpeta de contexto, el agente que responde y su historial de preguntas. Puedes tener varias, por ejemplo una por reunión o por proyecto.
+A session groups a name, a context folder, the answering agent and its history of questions. You can have several, for example one per meeting or per project.
 
-1. Pulsa **Nueva** y escribe el nombre. El lápiz de cada fila renombra la sesión y la papelera la elimina con sus preguntas. La flecha descarga un resumen en Markdown con las preguntas y respuestas de la sesión, de la primera a la última, con su fuente y el fragmento citado.
-2. Pulsa **Elegir carpeta** o escribe la ruta de un repositorio o de la carpeta que contiene varios proyectos.
-3. Elige el agente: **Claude Code**, **Codex**, **Antigravity**, **Copilot** u **OpenCode**. Si alguno no está instalado, su opción aparece apagada y debajo se abre **Cómo activarlo**, con el comando de instalación, el de inicio de sesión y la guía oficial; al terminar, **Comprobar de nuevo** lo habilita sin reiniciar el panel. Para reutilizar un historial, escribe en **Conversación vinculada** el nombre o ID de una sesión de ese agente. En **Vocabulario** escribe los nombres propios del proyecto (productos, módulos, siglas): Whisper los transcribe mejor y el agente corrige con ellos las palabras mal oídas. Guarda el contexto.
+1. Press **New** and type the name. The pencil on each row renames the session and the trash can deletes it with its questions. The arrow downloads a Markdown summary with the session's questions and answers, from first to last, with their source and the cited fragment.
+2. Press **Choose folder** or type the path of a repository or of the folder that contains several projects.
+3. Choose the agent: **Claude Code**, **Codex**, **Antigravity**, **Copilot** or **OpenCode**. If one is not installed, its option appears disabled and **How to set it up** opens below it, with the install command, the sign-in command and the official guide; when you finish, **Check again** enables it without restarting the panel. To reuse a history, type in **Linked conversation** the name or ID of a session of that agent. In **Vocabulary** type the project's proper names (products, modules, acronyms): Whisper transcribes them better and the agent uses them to correct misheard words. Save the context.
 
-4. En **De dónde sale la respuesta** elige **Solo carpeta** (por defecto: nada se busca en internet), **Carpeta y web** (el agente responde con la carpeta y busca en la web lo que ahí no esté) o **Solo web** (sin carpeta: responde con búsquedas y cita la página). Con la web activa, la pregunta oída sale a internet a través del buscador del agente. Por ahora solo Claude Code puede buscar en la web desde el panel; con los demás agentes la opción queda apagada.
-5. **Permisos de la sesión** (apagados por defecto): **Archivos de secretos** deja al agente leer `.env`, llaves y credenciales y muestra la respuesta sin tachar; **Enlaces que salen de la carpeta** deja que OpenCode siga enlaces simbólicos hacia fuera; **Carpeta amplia** permite usar tu carpeta personal completa o el disco. Si una consulta necesita uno, el panel te dice cuál activar.
-6. En **Idioma de la reunión** elige **Español**, **English** o **Automático**. El idioma fija cómo transcribe Whisper y qué reglas detectan las preguntas. En **Idioma de las respuestas** eliges **Igual** (el de la reunión), **Español** o **English**: así puedes leer en español una reunión en inglés, o al revés. Cuando difieren, la tarjeta muestra la pregunta traducida y, debajo, la original tal como se oyó; vale para las preguntas nuevas, lo ya respondido no cambia. Automático reconoce el idioma de cada frase, pero falla más con frases cortas o que mezclan idiomas: si la reunión es en un solo idioma, elígelo. El panel en sí está en español.
+4. In **Where the answer comes from** choose **Folder only** (the default: nothing is searched on the internet), **Folder and web** (the agent answers with the folder and searches the web for what is not there) or **Web only** (no folder: it answers with searches and cites the page). With the web active, the question that was heard goes out to the internet through the agent's search tool. For now only Claude Code can search the web from the panel; with the other agents the option stays disabled.
+5. **Session permissions** (off by default): **Secret files** lets the agent read `.env`, keys and credentials and shows the answer unredacted; **Links that leave the folder** lets OpenCode follow symbolic links out of it; **Broad folder** allows using your whole home folder or the disk. If a query needs one, the panel tells you which one to turn on.
+6. In **Meeting language** choose **Español**, **English** or **Automatic**. The language sets how Whisper transcribes and which rules detect the questions. In **Reply language** you choose **Same** (the meeting's), **Español** or **English**: this way you can read a meeting in English in Spanish, or the other way round. When they differ, the card shows the translated question and, below it, the original as it was heard; this applies to new questions, what has already been answered does not change. Automatic recognizes the language of each phrase, but fails more often with short phrases or phrases that mix languages: if the meeting is in a single language, choose it.
 
-Las sesiones se guardan en `sessions.json`, dentro de la carpeta de datos, y siguen disponibles al volver a abrir el panel. Para cambiar de sesión o de contexto, detén primero la escucha.
+These two are separate from the panel language, which is the language of the panel's own texts: the panel opens in your browser's language (Spanish if the browser is in Spanish, English otherwise) and **Panel language**, in the footer, switches it. Messages in the terminal follow the system language.
 
-Cada consulta usa la CLI del agente con tu autenticación, en modo de solo lectura y desde la carpeta de la sesión. Si vinculaste una conversación, la consulta trabaja sobre una copia temporal y no modifica la original. Solo Claude Code y Codex copian una conversación; con Antigravity, Copilot y OpenCode ese campo queda desactivado. Antigravity suele tardar más por pregunta que los demás. OpenCode responde con el proveedor y el modelo que tengas configurados; sin ninguno usa un modelo gratuito de su propio servicio. Si el agente aún no está autenticado, ejecuta `claude auth login`, `codex login`, `agy login`, `copilot login` u `opencode auth login` en Terminal.
+Sessions are saved in `sessions.json`, inside the data folder, and remain available when the panel is opened again. To change session or context, stop listening first.
 
-## Escuchar
+Each query uses the agent's CLI with your authentication, in read-only mode and from the session's folder. If you linked a conversation, the query works on a temporary copy and does not modify the original. Only Claude Code and Codex copy a conversation; with Antigravity, Copilot and OpenCode that field stays disabled. Antigravity usually takes longer per question than the others. OpenCode answers with the provider and model you have configured; with none, it uses a free model from its own service. If the agent is not authenticated yet, run `claude auth login`, `codex login`, `agy login`, `copilot login` or `opencode auth login` in Terminal.
 
-**Escuchar reunión** capta el audio de la llamada y tu micrófono. Chrome pide elegir qué compartir. Para Meet, Zoom o Teams en el navegador, elige la pestaña de la llamada y deja activado «Compartir también el audio de la pestaña». Para una aplicación de escritorio, elige la pantalla completa y activa el audio del sistema si Chrome lo ofrece. Si no compartes audio, Meet Sintonía avisa y no inicia la escucha. Usa auriculares para que tu micrófono no repita la voz de los demás.
+## Listening
 
-**Escuchar micrófono** capta solo tu voz. Sirve para probar o para hacer preguntas propias.
+**Listen to meeting** captures the audio of the call and your microphone. Chrome asks you to choose what to share. For Meet, Zoom or Teams in the browser, choose the tab of the call and leave "Also share tab audio" turned on. For a desktop application, choose the entire screen and turn on system audio if Chrome offers it. If you do not share audio, Meet Sintonía warns you and does not start listening. Use headphones so that your microphone does not repeat the voices of the others.
 
-El audio se transcribe en tu equipo. Meet Sintonía descarta lo que no es una pregunta y solo envía las preguntas al agente. Una pausa de hasta 1,7 s al empezar a hablar no corta la pregunta; si la pregunta llega en dos partes, Meet Sintonía las une antes de enviarla.
+**Listen to microphone** captures only your voice. It is useful for testing or for asking your own questions.
 
-## Preguntas y respuestas
+The audio is transcribed on your machine. Meet Sintonía discards what is not a question and only sends the questions to the agent. A pause of up to 1.7 s when you start speaking does not cut the question; if the question arrives in two parts, Meet Sintonía joins them before sending it.
 
-Cada pregunta aparece en su propia tarjeta, de la más reciente a la más antigua, en páginas de cinco. La escucha no espera al agente: Meet Sintonía sigue detectando preguntas mientras consulta, procesa hasta dos a la vez y deja las demás en cola. Al detener la escucha, las preguntas recibidas siguen procesándose. El encabezado de una tarjeta la pliega o la despliega y la papelera la elimina.
+## Questions and answers
 
-Una muletilla o una pregunta que no nombra nada que buscar («¿No es cierto?», «¿Para qué se está usando?») no gasta una consulta: queda como **Sin consultar**, con un botón **Consultar** por si quieres la respuesta. Una pregunta repetida muestra la respuesta que ya está en la sesión; si no hubo evidencia, el agente no vuelve a recibirla hasta pasados diez minutos.
+Each question appears in its own card, from the most recent to the oldest, in pages of five. Listening does not wait for the agent: Meet Sintonía keeps detecting questions while it queries, processes up to two at a time and leaves the rest queued. When you stop listening, the questions already received keep being processed. The header of a card collapses or expands it and the trash can deletes it.
 
-**Profundizar** abre el agente de la sesión en una terminal, en la carpeta de contexto, con la pregunta y su respuesta como primer mensaje. Desde ahí la conversación sigue a mano y con todas las herramientas del agente. Si la sesión tiene una conversación vinculada, se abre una copia de ella y la original no cambia. El botón también aparece en las preguntas sin respuesta.
+A filler phrase or a question that names nothing to search for ("Isn't that right?", "What is it being used for?") does not spend a query: it stays as **Not asked**, with an **Ask** button in case you want the answer. A repeated question shows the answer that is already in the session; if there was no evidence, the agent does not receive it again until ten minutes have passed.
 
-Cada tarjeta muestra los tokens que gastó su consulta y cada sesión muestra su total, que no baja al eliminar una pregunta. El total suma la entrada nueva, la entrada leída de caché y la salida; al pasar el cursor aparece el desglose. Una consulta que agota el tiempo no informa tokens.
+**Go deeper** opens the session's agent in a terminal, in the context folder, with the question and its answer as the first message. From there the conversation continues by hand and with all the agent's tools. If the session has a linked conversation, a copy of it is opened and the original does not change. The button also appears on questions without an answer.
 
-El agente relee su contexto completo en cada paso de cada consulta, así que el gasto crece con el tamaño del contexto y con la cantidad de búsquedas. Vincula una conversación solo si trata el tema de la reunión: una conversación larga se relee entera en cada paso. Apunta la sesión a la carpeta del proyecto concreto y llena **Vocabulario** para que el agente encuentre la respuesta en menos búsquedas. Una pregunta repetida reutiliza la respuesta que ya está en el historial; para consultarla de nuevo, elimina antes esa tarjeta.
+Each card shows the tokens its query spent and each session shows its total, which does not go down when a question is deleted. The total adds the new input, the input read from cache and the output; hovering shows the breakdown. A query that times out does not report tokens.
+
+The agent rereads its whole context at every step of every query, so the spend grows with the size of the context and with the number of searches. Link a conversation only if it is about the topic of the meeting: a long conversation is reread in full at every step. Point the session at the folder of the specific project and fill in **Vocabulary** so that the agent finds the answer in fewer searches. A repeated question reuses the answer that is already in the history; to ask it again, delete that card first.
 
 ## Meeting Transcriber
 
-Solo en macOS. Como alternativa a compartir el audio en Chrome, Meet Sintonía puede leer la transcripción en vivo de Meeting Transcriber. Inicia el panel con `--auto-capture`, o con `--transcript /ruta/al/archivo_live.jsonl` si la grabación ya está en marcha, y usa **Usar Meeting Transcriber**. [Exportación de transcripción](https://github.com/pasrom/meeting-transcriber/blob/main/docs/live-transcript.md), [API local](https://github.com/pasrom/meeting-transcriber/blob/main/docs/automation-api.md)
+macOS only. As an alternative to sharing the audio in Chrome, Meet Sintonía can read the live transcript of Meeting Transcriber. Start the panel with `--auto-capture`, or with `--transcript /path/to/file_live.jsonl` if the recording is already running, and use **Use Meeting Transcriber**. [Transcript export](https://github.com/pasrom/meeting-transcriber/blob/main/docs/live-transcript.md), [local API](https://github.com/pasrom/meeting-transcriber/blob/main/docs/automation-api.md)
 
-## Código y pruebas
+## Code and tests
 
-`assistant.py` inicia la aplicación desde la carpeta y `pyproject.toml` declara la orden `meetsintonia`; las dos llaman a `sintonia/cli.py`. `sintonia/` reúne los motores de transcripción (`transcriber.py`, `whisper.py`, `parakeet.py`), el estado de escucha (`meeting.py`), las sesiones guardadas (`sessions.py`), el resumen en Markdown (`export.py`), el detector de preguntas, Whisper, los adaptadores de cada agente (`claude.py`, `codex.py`, `antigravity.py`, `copilot.py`, `opencode.py`), y la API local. El panel está en `sintonia/panel/`: `microphone.js` capta el audio y lo agrupa en frases, `history.js` muestra las tarjetas y `panel.js` coordina el panel. El servidor elimina cada archivo temporal de audio después de transcribirlo.
+`assistant.py` starts the application from the folder and `pyproject.toml` declares the `meetsintonia` command; both call `sintonia/cli.py`. `sintonia/` holds the transcription engines (`transcriber.py`, `whisper.py`, `parakeet.py`), the listening state (`meeting.py`), the saved sessions (`sessions.py`), the Markdown summary (`export.py`), the question detector, Whisper, the adapters of each agent (`claude.py`, `codex.py`, `antigravity.py`, `copilot.py`, `opencode.py`), and the local API. The panel is in `sintonia/panel/`: `microphone.js` captures the audio and groups it into phrases, `history.js` shows the cards and `panel.js` coordinates the panel. The server deletes each temporary audio file after transcribing it.
 
-Si deja de detectar preguntas, inicia el panel con `--log-phrases`: la terminal muestra cada frase transcrita, su duración y si se detectó una pregunta.
+English is the source language of every text. The Spanish translations live in `sintonia/locales/es.json` (server and terminal messages) and `sintonia/panel/locales/es.json` (panel texts); `sintonia/i18n.py` and `sintonia/panel/i18n.js` apply them. `tests/test_i18n.py` fails if a text has no translation or a translation is unused.
 
-Ejecuta `python3 -B -m unittest discover -s tests` y `node --test tests/microphone.test.cjs` desde esta carpeta. Las pruebas usan transcripciones y respuestas controladas.
+If it stops detecting questions, start the panel with `--log-phrases`: the terminal shows each transcribed phrase, its duration and whether a question was detected.
 
-Cada push y cada pull request pasan por el flujo de [`.github/workflows/ci.yml`](.github/workflows/ci.yml): las pruebas en Linux, macOS y Windows, `ruff` para Python, la sintaxis del JavaScript y `gitleaks` sobre todo el historial.
+Run `python3 -B -m unittest discover -s tests` and `node --test tests/microphone.test.cjs` from this folder. The tests use controlled transcriptions and answers.
 
-Para proponer un cambio, mira [CONTRIBUTING.md](CONTRIBUTING.md). Los cambios de cada versión están en [CHANGELOG.md](CHANGELOG.md).
+Every push and every pull request goes through the workflow in [`.github/workflows/ci.yml`](.github/workflows/ci.yml): the tests on Linux, macOS and Windows, `ruff` for Python, the JavaScript syntax and `gitleaks` over the whole history.
 
-## Marca y tipografía
+To propose a change, see [CONTRIBUTING.md](CONTRIBUTING.md). The changes of each version are in [CHANGELOG.md](CHANGELOG.md).
 
-Los logos están en `sintonia/panel/brand/` con su guía de uso y colores (`GUIA.txt`). El panel usa Red Hat Display, Red Hat Text y Red Hat Mono, servidas desde `sintonia/panel/fonts/` bajo la licencia SIL Open Font License 1.1 (`OFL.txt`); no se carga ninguna fuente ni recurso de terceros.
+## Brand and typography
 
-## Marcas de terceros
+The logos are in `sintonia/panel/brand/` with their usage and color guide (`GUIDE.txt`). The panel uses Red Hat Display, Red Hat Text and Red Hat Mono, served from `sintonia/panel/fonts/` under the SIL Open Font License 1.1 (`OFL.txt`); no third-party font or resource is loaded.
 
-Claude Code, Codex, Antigravity, Copilot, OpenCode, Whisper, Parakeet y Chrome son marcas de sus respectivos dueños. Meet Sintonía los nombra solo para indicar con qué herramientas funciona: no está afiliado a esas empresas ni patrocinado o avalado por ellas, y no incluye ni distribuye sus logos ni su software.
+## Third-party trademarks
+
+Claude Code, Codex, Antigravity, Copilot, OpenCode, Whisper, Parakeet and Chrome are trademarks of their respective owners. Meet Sintonía names them only to indicate which tools it works with: it is not affiliated with those companies nor sponsored or endorsed by them, and it does not include or distribute their logos or their software.

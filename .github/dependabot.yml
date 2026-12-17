@@ -1,6 +1,6 @@
 version: 2
 updates:
-  # Mantiene al día las acciones del flujo de CI.
+  # Keeps the actions of the CI workflow up to date.
   - package-ecosystem: github-actions
     directory: /
     schedule:

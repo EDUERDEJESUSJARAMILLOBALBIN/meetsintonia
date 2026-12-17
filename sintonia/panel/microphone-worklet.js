@@ -16,8 +16,8 @@ class SintoniaCapture extends AudioWorkletProcessor {
 
     const energy = input.reduce((sum, sample) => sum + sample * sample, 0) / input.length;
     const level = Math.sqrt(energy);
-    // El ruido de fondo sigue al nivel mínimo reciente: baja rápido y sube despacio, también durante una frase.
-    // Así un ruido constante (ventilador, música de la llamada) deja de contar como voz tras unos segundos.
+    // The noise floor follows the recent minimum level: it drops fast and rises slowly, also during a sentence.
+    // That way a steady noise (a fan, music in the call) stops counting as voice after a few seconds.
     this.noiseFloor += (Math.max(.0004, level) - this.noiseFloor) * (level < this.noiseFloor ? .1 : .0004);
     const threshold = Math.max(.0025, this.noiseFloor * 3);
     const speaking = level > threshold * (this.buffer ? .75 : 1);
@@ -41,7 +41,7 @@ class SintoniaCapture extends AudioWorkletProcessor {
     this.append(input);
     this.quiet = speaking ? 0 : this.quiet + input.length;
     if (speaking) this.voiced += input.length;
-    // Una frase corta suele ser el inicio de una pregunta: espera más antes de cortarla.
+    // A short sentence is usually the start of a question: wait longer before cutting it.
     const pause = sampleRate * (this.voiced < sampleRate * 2 ? 1.7 : .92);
     if (this.quiet > pause || this.used >= this.buffer.length) {
       if (this.voiced >= sampleRate * .2) {

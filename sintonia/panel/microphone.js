@@ -1,4 +1,4 @@
-// Captura el micrófono y, en modo reunión, también el audio que comparte la pestaña o la pantalla de la llamada.
+// Captures the microphone and, in meeting mode, also the audio shared by the tab or screen of the call.
 class LocalMicrophone {
   constructor(onStatus, onText, transcribe, onDisconnect) {
     this.onStatus = onStatus;
@@ -25,23 +25,23 @@ class LocalMicrophone {
   }
 
   get waiting() {
-    if (this.mode !== 'meeting') return 'Micrófono activo. Esperando una pregunta.';
-    return this.stream ? 'Escuchando la reunión y tu micrófono. Esperando una pregunta.'
-      : 'Escuchando solo el audio de la reunión, sin tu micrófono. Esperando una pregunta.';
+    if (this.mode !== 'meeting') return t('Microphone on. Waiting for a question.');
+    return this.stream ? t('Listening to the meeting and your microphone. Waiting for a question.')
+      : t('Listening only to the meeting audio, without your microphone. Waiting for a question.');
   }
 
   async start(mode = 'microphone') {
     const media = navigator.mediaDevices;
     if (!media?.getUserMedia || !window.AudioContext) {
-      throw new Error('Abre el panel local en un navegador con acceso al micrófono.');
+      throw new Error(t('Open the local panel in a browser with microphone access.'));
     }
     if (mode === 'meeting' && !media.getDisplayMedia) {
-      throw new Error('Este navegador no puede compartir el audio de una reunión. Usa Chrome.');
+      throw new Error(t('This browser cannot share meeting audio. Use Chrome.'));
     }
     this.mode = mode;
     try {
       if (mode === 'meeting') await this.shareMeeting(media);
-      this.onStatus('Preparando la captura de audio.');
+      this.onStatus(t('Preparing audio capture.'));
       this.audio = new AudioContext({ sampleRate: 16000 });
       await this.audio.audioWorklet.addModule('/microphone-worklet.js');
       this.node = new AudioWorkletNode(this.audio, 'sintonia-capture', { outputChannelCount: [1] });
@@ -52,21 +52,21 @@ class LocalMicrophone {
           this.updateMeter(event.data);
         }
       };
-      this.node.onprocessorerror = () => this.disconnect('El procesamiento de audio se interrumpió. Vuelve a iniciar la escucha.');
-      this.onStatus('Esperando el permiso del micrófono.');
+      this.node.onprocessorerror = () => this.disconnect(t('Audio processing was interrupted. Start listening again.'));
+      this.onStatus(t('Waiting for microphone permission.'));
       try {
         this.stream = await media.getUserMedia({ audio: {
           channelCount: 1, autoGainControl: true, echoCancellation: true, noiseSuppression: true
         } });
       } catch (error) {
-        // En una reunión, el audio compartido basta para oír a los demás aunque falte el micrófono.
+        // In a meeting, the shared audio is enough to hear the others even without the microphone.
         if (mode !== 'meeting') throw error;
       }
-      // El nodo suma sus entradas: una sola cola de frases para tu voz y la de los demás.
+      // The node adds up its inputs: a single queue of sentences for your voice and everyone else's.
       for (const source of [this.stream, this.shared]) {
         if (!source) continue;
         const [track] = source.getAudioTracks();
-        const message = source === this.shared ? 'Dejaste de compartir el audio de la reunión.' : 'El micrófono dejó de estar disponible.';
+        const message = source === this.shared ? t('You stopped sharing the meeting audio.') : t('The microphone is no longer available.');
         track.addEventListener('ended', () => this.disconnect(message), { once: true });
         this.audio.createMediaStreamSource(new MediaStream([track])).connect(this.node);
       }
@@ -78,14 +78,14 @@ class LocalMicrophone {
       this.onStatus(this.waiting);
     } catch (error) {
       this.stop();
-      if (error.name === 'NotAllowedError') throw new Error('Permite el micrófono en Chrome y vuelve a probar.');
-      if (error.name === 'NotFoundError') throw new Error('Chrome no encontró un micrófono disponible.');
+      if (error.name === 'NotAllowedError') throw new Error(t('Allow the microphone in Chrome and try again.'));
+      if (error.name === 'NotFoundError') throw new Error(t('Chrome found no available microphone.'));
       throw error;
     }
   }
 
   async shareMeeting(media) {
-    this.onStatus('Elige la pestaña o la pantalla de la reunión y activa la opción de compartir el audio.');
+    this.onStatus(t('Choose the meeting tab or screen and turn on the option to share audio.'));
     try {
       this.shared = await media.getDisplayMedia({
         video: true,
@@ -94,12 +94,12 @@ class LocalMicrophone {
         selfBrowserSurface: 'exclude'
       });
     } catch {
-      throw new Error('No se compartió la reunión. Elige la pestaña o la pantalla de la llamada para escucharla.');
+      throw new Error(t('The meeting was not shared. Choose the tab or screen of the call to listen to it.'));
     }
-    // La pista de video queda abierta sin usarse: Chrome la exige para compartir el audio.
+    // The video track stays open unused: Chrome requires it to share the audio.
     if (!this.shared.getAudioTracks().length) {
       this.shared.getTracks().forEach((track) => track.stop());
-      throw new Error('La reunión se compartió sin audio. Vuelve a intentarlo y activa «Compartir también el audio».');
+      throw new Error(t('The meeting was shared without audio. Try again and turn on the option to also share audio.'));
     }
   }
 
@@ -116,7 +116,7 @@ class LocalMicrophone {
       const newPhrase = this.lastFrame - this.lastSignal > 750 || this.reportedQuiet;
       this.lastSignal = this.lastFrame;
       this.reportedQuiet = false;
-      if (newPhrase && !this.request) this.onStatus('Recibiendo audio. La frase se revisa después de una pausa.');
+      if (newPhrase && !this.request) this.onStatus(t('Receiving audio. The sentence is checked after a pause.'));
     }
     this.onText();
   }
@@ -126,10 +126,10 @@ class LocalMicrophone {
     const now = performance.now();
     const tracks = [this.stream, this.shared].flatMap((source) => source?.getAudioTracks() || []);
     if (tracks.every((track) => track.muted) || this.audio.state !== 'running' || now - this.lastFrame > 3000) {
-      this.onStatus('Chrome dejó de entregar audio. Detén e inicia la escucha.');
+      this.onStatus(t('Chrome stopped delivering audio. Stop and start listening again.'));
       this.reportedQuiet = true;
     } else if (!this.reportedQuiet && now - this.lastSignal > 8000) {
-      this.onStatus('Escucha activa. Todavía no llega voz con suficiente señal.');
+      this.onStatus(t('Listening. No voice with enough signal yet.'));
       this.reportedQuiet = true;
     }
   }
@@ -138,7 +138,7 @@ class LocalMicrophone {
     if (!this.active) return;
     if (this.request) {
       if (this.queued.length < 4) this.queued.push(samples);
-      else this.onStatus('Hay audio pendiente de revisar. Espera una pausa antes de continuar.');
+      else this.onStatus(t('There is audio waiting to be checked. Wait for a pause before continuing.'));
       return;
     }
     const request = new AbortController();
@@ -147,10 +147,10 @@ class LocalMicrophone {
       const { text, continuation } = await this.transcribe(encodeWav(samples), request.signal);
       if (this.request !== request) return;
       if (text) {
-        this.onStatus('Última pregunta detectada');
+        this.onStatus(t('Last question detected'));
         this.onText(text);
       } else {
-        this.onStatus(continuation ? 'Escuchando el resto de la pregunta…' : this.waiting);
+        this.onStatus(continuation ? t('Listening to the rest of the question…') : this.waiting);
       }
     } catch (error) {
       if (!request.signal.aborted) this.onStatus(error.message);

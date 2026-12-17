@@ -2,21 +2,22 @@ import json
 import subprocess
 
 from .answer import INSTRUCTIONS, SCHEMA, TIMEOUT, AgentError, count, reply_from, request_for, spent
+from .i18n import t
 
 
-# Antigravity escribe archivos y ejecuta comandos si nada se lo impide. Estas reglas valen solo para la consulta
-# y no cambian la configuración del usuario: niegan escribir, ejecutar, usar MCP y abrir la web.
-# El modo normal (agentMode vacío) evita el modo automático, que permite leer fuera de la carpeta de contexto.
+# Antigravity writes files and runs commands if nothing stops it. These rules hold only for the query
+# and do not change the settings of the user: they deny writing, running, using MCP and opening the web.
+# The normal mode (empty agentMode) avoids the automatic mode, which allows reading outside the context folder.
 READ_ONLY = {'agentMode': '', 'permissions': {'deny': [
     'write_file(*)', 'command(*)', 'mcp(*)', 'read_url(*)', 'execute_url(*)', 'download_url(*)']}}
-# Sin este aviso el agente intenta buscar con la terminal y, al no poder, responde que no encontró nada.
-NO_TERMINAL = ('En esta consulta no tienes terminal: no ejecutes comandos. Busca solo con tus herramientas de buscar '
-               'texto, listar carpetas y leer archivos, que sí están permitidas dentro de la carpeta.')
+# Without this notice the agent tries to search with the terminal and, unable to, answers that it found nothing.
+NO_TERMINAL = ('In this query you have no terminal: do not run commands. Search only with your tools for searching '
+               'text, listing folders and reading files, which are allowed inside the folder.')
 
 
 class Antigravity:
     name = 'Antigravity'
-    # Antigravity reanuda una conversación pero no la copia: consultarla la modificaría.
+    # Antigravity resumes a conversation but does not copy it: querying it would change it.
     links = False
 
     def __init__(self, executable, model=None):
@@ -24,7 +25,7 @@ class Antigravity:
         self.model = model
 
     def interactive(self, context):
-        """Comando que abre una conversación para seguir una pregunta; el mensaje inicial va al final."""
+        """Command that opens a conversation to follow up on a question; the opening message goes last."""
         command = [self.executable]
         if self.model:
             command.extend(['--model', self.model])
@@ -37,7 +38,7 @@ class Antigravity:
                    '--print-timeout', f'{TIMEOUT - 10}s']
         if self.model:
             command.extend(['--model', self.model])
-        # Con la entrada cerrada el agente no espera nada del panel.
+        # With the input closed the agent waits for nothing from the panel.
         run = subprocess.run(command, stdin=subprocess.DEVNULL, text=True, capture_output=True,
                              cwd=context.workspace, timeout=TIMEOUT)
         response = tokens = None
@@ -45,25 +46,26 @@ class Antigravity:
             response = json.loads(run.stdout)
             tokens = read_tokens(response)
             if run.returncode or response.get('status') != 'SUCCESS':
-                raise ValueError(response.get('error') or 'Resultado inválido')
+                raise ValueError(response.get('error') or t('Invalid result'))
             return reply_from(response['structured_output'], question, tokens)
         except (KeyError, TypeError, AttributeError, ValueError) as error:
             status = response.get('status') if isinstance(response, dict) else None
             detail = str(response.get('error') or '') if isinstance(response, dict) else ''
             if 'quota' in detail.lower() or 'RESOURCE_EXHAUSTED' in run.stderr:
-                raise AgentError(f'Antigravity llegó al límite de uso de tu cuenta: {detail[:200] or "cuota agotada"} '
-                                 'Elige otro agente mientras se restablece.', tokens) from error
-            # Sin respuesta y con estado correcto: el agente pidió un permiso que la consulta no concede.
-            reason = 'pidió un permiso que la consulta no concede' if status == 'SUCCESS' else status or 'salida inválida'
-            raise AgentError(f'Antigravity no respondió correctamente ({reason}, código {run.returncode}, '
-                             f'{type(error).__name__}: {error}). '
-                             'Revisa su inicio de sesión con `agy login` y el contexto seleccionado.', tokens) from error
+                raise AgentError(t('Antigravity reached the usage limit of your account: {detail} '
+                                   'Choose another agent until it resets.',
+                                   detail=detail[:200] or t('quota exhausted')), tokens) from error
+            # No answer and a correct status: the agent asked for a permission the query does not grant.
+            reason = t('it asked for a permission the query does not grant') if status == 'SUCCESS' else status or t('invalid output')
+            raise AgentError(t('Antigravity did not answer correctly ({reason}, code {code}, {error}). '
+                               'Check its login with `agy login` and the selected context.',
+                               reason=reason, code=run.returncode, error=f'{type(error).__name__}: {error}'), tokens) from error
 
 
 def read_tokens(response):
     usage = response.get('usage') if isinstance(response, dict) else None
     if not isinstance(usage, dict):
         return None
-    # input_tokens no incluye lo leído de caché; el razonamiento se cobra como salida.
+    # input_tokens does not include what was read from cache; reasoning is billed as output.
     return spent(usage.get('input_tokens'), usage.get('cache_read_tokens'),
                  count(usage.get('output_tokens')) + count(usage.get('thinking_tokens')))

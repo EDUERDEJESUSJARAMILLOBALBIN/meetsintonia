@@ -1,23 +1,24 @@
-"""Motores de transcripción disponibles y cuál está en uso. El elegido se recuerda entre aperturas del panel."""
+"""Transcription engines available and which one is in use. The chosen one is remembered between runs of the panel."""
 import json
 import tempfile
 from pathlib import Path
 
+from .i18n import t
 from .parakeet import Parakeet
 from .sessions import SUPPORT
 from .whisper import MODELS, Whisper
 
 
 CHOICE = SUPPORT / 'transcription.json'
-# Los dos de Whisper corren en el equipo con whisper.cpp. turbo es el modelo grande de Whisper comprimido:
-# acierta más términos técnicos y nombres propios, y tarda más por frase.
+# Both Whisper ones run on this computer with whisper.cpp. turbo is the large Whisper model compressed:
+# it gets more technical terms and proper names right, and takes longer per phrase.
 LOCAL = (('whisper-small', 'Whisper small', 'ggml-small.bin'),
          ('whisper-turbo', 'Whisper turbo', 'ggml-large-v3-turbo-q5_0.bin'))
 
 
 class Transcriber:
     def __init__(self, engines, path=None):
-        """`engines` asocia cada clave con su nombre visible y su motor, en el orden en que se ofrecen."""
+        """`engines` maps each key to its visible name and its engine, in the order they are offered."""
         self.engines = dict(engines)
         self.path = path
         saved = self.read()
@@ -26,11 +27,11 @@ class Transcriber:
 
     @classmethod
     def local(cls, custom=None, path=CHOICE):
-        """Motores locales del panel; con `custom` solo se ofrece ese modelo, elegido al abrir el panel."""
+        """Local engines of the panel; with `custom` only that model is offered, chosen when the panel opens."""
         if custom:
             return cls({'whisper-custom': (f'Whisper {custom.stem.replace("ggml-", "")}', Whisper(custom))})
         engines = {key: (name, Whisper(MODELS / file)) for key, name, file in LOCAL}
-        # Otra familia de modelos: muy rápido y con detección de idioma propia.
+        # Another family of models: very fast and with its own language detection.
         engines['parakeet'] = ('Parakeet v3', Parakeet())
         return cls(engines, path)
 
@@ -51,10 +52,10 @@ class Transcriber:
 
     def select(self, key):
         if key not in self.engines:
-            raise ValueError('Ese motor de transcripción no existe.')
+            raise ValueError(t('That transcription engine does not exist.'))
         name, engine = self.engines[key]
         if not engine.ready:
-            raise ValueError(f'{name} todavía no está instalado en este equipo.')
+            raise ValueError(t('{name} is not installed on this computer yet.', name=name))
         self.active = key
         self.save()
         return self.status()
@@ -73,12 +74,12 @@ class Transcriber:
             temporary = Path(handle.name)
             json.dump({'engine': self.active}, handle)
         try:
-            temporary.replace(self.path)  # Ya cerrado: Windows no deja renombrar un archivo abierto.
+            temporary.replace(self.path)  # Already closed: Windows does not let an open file be renamed.
         finally:
             temporary.unlink(missing_ok=True)
 
 
 def missing(engine):
-    """Qué tiene ya cada motor, para que su guía muestre solo los pasos que faltan."""
+    """What each engine already has, so its guide shows only the steps that are missing."""
     status = engine.status() if hasattr(engine, 'status') else {}
     return {'ready': bool(engine.ready), 'program': status.get('program', True), 'modelFile': status.get('modelFile', True)}
