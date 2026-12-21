@@ -5,4 +5,5 @@ useDefault = true
 # The secret redaction tests carry example credentials, fake on purpose.
 [[allowlists]]
 description = "Example credentials in the tests"
-paths = ['''tests/test_meetintune\.py$''']
+# The history is scanned too, and there the file has its previous name.
+paths = ['''tests/test_(meetintune|sintonia)\.py$''']
