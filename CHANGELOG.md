@@ -9,6 +9,7 @@ Versions follow [SemVer](https://semver.org/). While it is 0.x, a minor version 
 - The texts no longer ask for Chrome: the panel works in any current browser.
 - On Linux, Whisper is now installed from the official whisper.cpp build into the data folder, with `sudo apt install libgomp1` as its only system step. The guide used to ask for Homebrew, which most Linux systems do not have.
 - The setup guides are now tested: every change checks their commands, and every week a workflow runs them on Linux, Windows and macOS and transcribes a spoken question with each engine.
+- The panel, the README and the site remind you to tell the people in the call that Meet in Tune transcribes what they say. The site footer says that GitHub Pages logs visitors' IP addresses and that the software comes without warranty.
 - New logos: the waves symbol in its square and the wordmark, for dark and light backgrounds, with favicon and phone icon. The README shows the version that matches the GitHub theme.
 
 ## 0.4.0 — 2026-12-21
