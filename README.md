@@ -3,7 +3,7 @@
 <p align="center">English · <a href="README.es.md">Español</a></p>
 
 <p align="center">
-  <a href="https://github.com/EDUERDEJESUSJARAMILLOBALBIN/meetsintonia/actions/workflows/ci.yml"><img src="https://github.com/EDUERDEJESUSJARAMILLOBALBIN/meetsintonia/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
+  <a href="https://github.com/eduer-jb/meetsintonia/actions/workflows/ci.yml"><img src="https://github.com/eduer-jb/meetsintonia/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-54EAD1" alt="MIT license"></a>
   <img src="https://img.shields.io/badge/macOS%20%C2%B7%20Linux%20%C2%B7%20Windows-103546" alt="macOS, Linux and Windows">
   <img src="https://img.shields.io/badge/dependencies-none-103546" alt="No third-party dependencies">
@@ -44,12 +44,12 @@ Run `python3 assistant.py --profile --open` in a terminal from this folder (on W
 If you prefer not to depend on the folder, install it with [pipx](https://pipx.pypa.io/) or try it with [uv](https://docs.astral.sh/uv/) and you will have the `meetsintonia` command in any terminal:
 
 ```sh
-pipx install git+https://github.com/EDUERDEJESUSJARAMILLOBALBIN/meetsintonia.git@v0.3.2
+pipx install git+https://github.com/eduer-jb/meetsintonia.git@v0.3.2
 meetsintonia --profile --open
 ```
 
 ```sh
-uvx --from git+https://github.com/EDUERDEJESUSJARAMILLOBALBIN/meetsintonia.git@v0.3.2 meetsintonia --profile --open
+uvx --from git+https://github.com/eduer-jb/meetsintonia.git@v0.3.2 meetsintonia --profile --open
 ```
 
 From a copy of the repository, `pipx install .` works. The package installs nothing else: Meet Sintonía only uses the Python standard library. It is not on PyPI yet.

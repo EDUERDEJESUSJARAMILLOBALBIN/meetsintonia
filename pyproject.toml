@@ -24,9 +24,9 @@ classifiers = [
 dependencies = []
 
 [project.urls]
-Repository = "https://github.com/EDUERDEJESUSJARAMILLOBALBIN/meetsintonia"
-Security = "https://github.com/EDUERDEJESUSJARAMILLOBALBIN/meetsintonia/blob/main/SECURITY.md"
-Changelog = "https://github.com/EDUERDEJESUSJARAMILLOBALBIN/meetsintonia/blob/main/CHANGELOG.md"
+Repository = "https://github.com/eduer-jb/meetsintonia"
+Security = "https://github.com/eduer-jb/meetsintonia/blob/main/SECURITY.md"
+Changelog = "https://github.com/eduer-jb/meetsintonia/blob/main/CHANGELOG.md"
 
 [project.scripts]
 meetsintonia = "sintonia.cli:main"

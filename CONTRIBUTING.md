@@ -7,7 +7,7 @@ Thank you for wanting to improve it. The project is small on purpose: standard-l
 You need Python 3.9 or later and, for the microphone tests, Node 22. There is nothing to install with `pip` or with `npm`: the panel starts from the folder.
 
 ```sh
-git clone https://github.com/EDUERDEJESUSJARAMILLOBALBIN/meetsintonia.git
+git clone https://github.com/eduer-jb/meetsintonia.git
 cd meetsintonia
 python3 assistant.py --profile --open
 ```
