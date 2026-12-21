@@ -1,0 +1,126 @@
+name: Setup guides
+
+# Runs the setup guides of the panel for real on each system: the commands a person copies, the downloads, and a spoken
+# question that has to come out transcribed and detected. It downloads hundreds of megabytes, so it runs every week, when
+# the guides change and by hand before a release, and is not a required check: a slow mirror must not block a change.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 6 * * 1"   # Mondays.
+  pull_request:
+    paths:
+      - meetintune/panel/index.html
+      - meetintune/whisper.py
+      - meetintune/parakeet.py
+      - meetintune/transcriber.py
+      - meetintune/system.py
+      - docs/setup.md
+      - tests/guides.py
+      - tests/fixtures/**
+      - .github/scripts/guide_check.py
+      - .github/workflows/guides.yml
+
+# It only reads the code and uses no secrets; the installers run on a machine that is thrown away afterwards.
+permissions:
+  contents: read
+
+concurrency:
+  group: guides-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  engines:
+    name: Transcription (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      PYTHONUTF8: "1"
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Follow the guides
+        run: python -B .github/scripts/guide_check.py --engines whisper-small,parakeet --head-only whisper-turbo
+      - name: Keep the log
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: guides-${{ matrix.os }}
+          path: guide-check.log
+          retention-days: 7
+
+  fresh-linux:
+    # A runner already has almost everything installed; a bare image shows what a new Linux is missing.
+    name: Transcription (fresh ${{ matrix.image }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    container: ${{ matrix.image }}@${{ matrix.digest }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { image: "ubuntu:22.04", digest: "sha256:f8094bc50f643efc04935a4bc01e4050c7e117cfaefc6653c8215aa876f7762f" }
+          - { image: "ubuntu:24.04", digest: "sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09" }
+          - { image: "debian:12", digest: "sha256:b67460dbc208490b4a9bc304fbf64bdbba683ac535343686e2fe5639eeffd9e6" }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Make it look like a desktop
+        # What a Linux desktop already has, and that a bare image does not: a person with sudo, curl, bzip2 and Python.
+        run: |
+          apt-get update -qq
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq sudo curl ca-certificates bzip2 python3
+          useradd -m person
+          echo 'person ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/person
+          cp -r "$GITHUB_WORKSPACE" /home/person/app
+          chown -R person /home/person/app
+      - name: Follow the guides as that person
+        run: |
+          su - person -c 'cd app && python3 -B .github/scripts/guide_check.py --engines whisper-small,parakeet --summary /tmp/summary.md --log /tmp/guide-check.log' || failed=1
+          cat /tmp/summary.md >> "$GITHUB_STEP_SUMMARY"
+          cp /tmp/guide-check.log guide-check.log
+          exit ${failed:-0}
+      - name: Keep the log
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: guides-fresh-${{ strategy.job-index }}
+          path: guide-check.log
+          retention-days: 7
+
+  agents:
+    # Only Linux and Windows: on macOS the guides use Homebrew, the way the maintainer installs them every day.
+    name: Agent (${{ matrix.agent }}, ${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    env:
+      PYTHONUTF8: "1"
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-latest]
+        agent: [claude, codex, antigravity, copilot, opencode]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Install it as the guide says, without signing in
+        run: python -B .github/scripts/guide_check.py --agents ${{ matrix.agent }}
+      - name: Keep the log
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: agent-${{ matrix.agent }}-${{ matrix.os }}
+          path: guide-check.log
+          retention-days: 7
