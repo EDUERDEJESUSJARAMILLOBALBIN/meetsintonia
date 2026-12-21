@@ -5,10 +5,10 @@ import unittest
 from html.parser import HTMLParser
 from pathlib import Path
 
-from sintonia import i18n
+from meetintune import i18n
 
 ROOT = Path(__file__).resolve().parent.parent
-PACKAGE = ROOT / 'sintonia'
+PACKAGE = ROOT / 'meetintune'
 PANEL = PACKAGE / 'panel'
 VALUES = re.compile(r'\{(\w+)\}')
 # A translatable text in JavaScript is always a literal inside `t(...)`, so this finds every one of them.

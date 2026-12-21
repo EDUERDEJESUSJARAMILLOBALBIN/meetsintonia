@@ -24,7 +24,7 @@ THOUSANDS = N_(',')
 def filename(session, now=None):
     name = unicodedata.normalize('NFKD', session.name).encode('ascii', 'ignore').decode().lower()
     slug = re.sub(r'[^a-z0-9]+', '-', name).strip('-') or t('session')
-    return f'sintonia-{slug}-{time.strftime("%Y-%m-%d", time.localtime(now))}.md'
+    return f'meetintune-{slug}-{time.strftime("%Y-%m-%d", time.localtime(now))}.md'
 
 
 def markdown(session, now=None):

@@ -7,7 +7,7 @@ const vm = require('node:vm');
 function capture() {
   const messages = [];
   let Processor;
-  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../sintonia/panel/microphone-worklet.js'), 'utf8'), {
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../meetintune/panel/microphone-worklet.js'), 'utf8'), {
     sampleRate: 16000,
     AudioWorkletProcessor: class {
       constructor() {

@@ -1,4 +1,4 @@
-class SintoniaCapture extends AudioWorkletProcessor {
+class MeetInTuneCapture extends AudioWorkletProcessor {
   constructor() {
     super();
     this.preRoll = [];
@@ -61,4 +61,4 @@ class SintoniaCapture extends AudioWorkletProcessor {
   }
 }
 
-registerProcessor('sintonia-capture', SintoniaCapture);
+registerProcessor('meetintune-capture', MeetInTuneCapture);

@@ -61,9 +61,9 @@ def number(value):
         raise ValueError(t('Invalid request.')) from None
 
 
-NO_KEY = N_('Open the panel with the link Meet Sintonía shows when it starts: it gives this browser the access '
+NO_KEY = N_('Open the panel with the link Meet in Tune shows when it starts: it gives this browser the access '
             'key of this computer, which it does not have yet.')
-SPENT = N_('That link was already used or comes from an earlier start. Copy the most recent link Meet Sintonía '
+SPENT = N_('That link was already used or comes from an earlier start. Copy the most recent link Meet in Tune '
            'shows in the terminal.')
 
 
@@ -125,11 +125,11 @@ def handler_for(meeting, whisper, log_phrases=False, key=None, entry=None):
 
         def speak(self):
             """The panel says its language on every request: the messages of the reply come in it."""
-            i18n.use(self.headers.get('X-Sintonia-Language'))
+            i18n.use(self.headers.get('X-MeetInTune-Language'))
 
         def has_key(self):
             """`Host` and `Origin` only stop other pages: another program on the computer can fake them, not the key."""
-            given = self.headers.get('X-Sintonia-Key') or ''
+            given = self.headers.get('X-MeetInTune-Key') or ''
             return key is None or hmac.compare_digest(given.encode(), key.encode())
 
         def do_GET(self):
@@ -245,7 +245,7 @@ def handler_for(meeting, whisper, log_phrases=False, key=None, entry=None):
         def transcribe_audio(self, count):
             if not 0 < count <= MAX_WAV_BYTES or self.headers.get_content_type() != 'audio/wav':
                 raise ValueError(t('Invalid audio chunk.'))
-            generation = number(self.headers.get('X-Sintonia-Generation', '0'))
+            generation = number(self.headers.get('X-MeetInTune-Generation', '0'))
             meeting.check_microphone(generation)
             audio = self.rfile.read(count)
             context = meeting.context

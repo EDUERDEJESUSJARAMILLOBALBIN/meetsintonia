@@ -4,7 +4,7 @@
 
 Do not open a public issue. Use **Security → Report a vulnerability** in this GitHub repository to send a private report. Include the steps to reproduce it and the operating system and its version, the version of Chrome and of the agent you use.
 
-## What Meet Sintonía protects
+## What Meet in Tune protects
 
 - **It only listens on your machine.** The panel opens the port on `127.0.0.1`, not on the network.
 - **It rejects other sites.** Every request must arrive with the panel's `Host` and every action (`POST`) with its `Origin`, so a web page open in the same browser cannot give orders to the panel or reach it through DNS rebinding.
@@ -21,7 +21,7 @@ Do not open a public issue. Use **Security → Report a vulnerability** in this 
 - **The web is optional and off by default.** Only when the session chooses "Folder and web" or "Web only" does Claude Code also receive its search tool (`WebSearch`). It never receives `WebFetch`: it cannot open an address built with content from the folder, which is the usual way to take data out with a malicious page. The instructions forbid it from copying file content into searches, but that is an instruction and not a technical barrier: for a confidential project use "Folder only". In "Web only" the agent has no file tools and works in an empty folder.
 - **The audio does not leave the machine.** Whisper and Parakeet transcribe locally and each temporary audio file is deleted after it is transcribed.
 - **The agent answers in read-only mode.** Claude Code receives only the `Read`, `Glob` and `Grep` tools without asking for permissions; Codex runs with a read-only profile that denies your home folder, the temporary folders and other disks except the context folder; Antigravity receives on each query rules that deny writing, running commands, using MCP and opening the web, and runs outside its automatic mode so that it does not read outside the context folder; Copilot receives rules that deny the terminal, writing, memory and the web; OpenCode uses a temporary copy of its configuration with rules and policies that deny editing, running, opening the web and reading outside the folder, and does not load the `opencode.json` or the plugins in `.opencode/` that the context folder brings: OpenCode would run them on startup. None of these rules changes the agent's configuration on your machine. A linked conversation is queried on a copy.
-- **Sessions are saved for your user only**, in `sessions.json` inside the data folder (`~/Library/Application Support/Sintonia` on macOS, `~/.local/share/Sintonia` on Linux, `%LOCALAPPDATA%\Sintonia` on Windows). On macOS and Linux the folder is left with `700` permissions; on Windows it is protected by the permissions of the user profile.
+- **Sessions are saved for your user only**, in `sessions.json` inside the data folder (`~/Library/Application Support/MeetInTune` on macOS, `~/.local/share/MeetInTune` on Linux, `%LOCALAPPDATA%\MeetInTune` on Windows). On macOS and Linux the folder is left with `700` permissions; on Windows it is protected by the permissions of the user profile.
 - **On Windows only `.exe` programs are run.** A `.cmd` or `.bat` shim goes through `cmd.exe`, which would interpret the text of the question again; that is why the panel does not use agents installed with `npm` on Windows.
 - **Windows directory junctions count as links** that leave the folder, with Python 3.12 or later; with earlier versions they are not detected.
 

@@ -62,7 +62,7 @@ class Codex:
         return command
 
     def ask(self, context, question):
-        with tempfile.TemporaryDirectory(prefix='sintonia-codex-') as directory:
+        with tempfile.TemporaryDirectory(prefix='meetintune-codex-') as directory:
             schema = Path(directory) / 'schema.json'
             answer = Path(directory) / 'answer.json'
             schema.write_text(json.dumps(SCHEMA))
@@ -74,7 +74,7 @@ class Codex:
             # --ignore-user-config: a `sandbox_mode` in the global settings would override the permission profile, and
             # its MCP servers and hooks ask for approvals a query with nobody in front of it cannot give.
             command.extend(['--json', '--skip-git-repo-check', '--ephemeral', '--ignore-user-config', '--ignore-rules',
-                            '-c', 'default_permissions="sintonia"', '-c', f'permissions.sintonia={permissions(context)}',
+                            '-c', 'default_permissions="meetintune"', '-c', f'permissions.meetintune={permissions(context)}',
                             '-c', 'approval_policy="never"',
                             '-c', f'model_reasoning_effort="{self.effort}"',
                             '--output-schema', str(schema), '-o', str(answer)])

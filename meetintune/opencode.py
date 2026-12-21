@@ -97,7 +97,7 @@ class OpenCode:
                      else t('the folder is too large to check its links'))
             raise NeedsPermission(t('OpenCode did not run the query: {found} and OpenCode would follow it. To allow it, turn on '
                                     '"Links that leave the folder" in Session permissions, or choose another agent.', found=found))
-        with tempfile.TemporaryDirectory(prefix='sintonia-opencode-') as home:
+        with tempfile.TemporaryDirectory(prefix='meetintune-opencode-') as home:
             prepare(home, extensions='extensions' in context.allow)
             # --standalone: the background service of OpenCode would not see these settings.
             command = [self.executable, 'run', '--standalone', '--format', 'json', '--archived']

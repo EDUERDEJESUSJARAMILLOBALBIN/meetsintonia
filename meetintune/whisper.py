@@ -68,7 +68,7 @@ class Whisper:
         if not self.lock.acquire(blocking=False):
             raise RuntimeError(t('Whisper is still processing the previous phrase.'))
         try:
-            with tempfile.TemporaryDirectory(prefix='sintonia-audio-') as directory:
+            with tempfile.TemporaryDirectory(prefix='meetintune-audio-') as directory:
                 wav = Path(directory) / 'input.wav'
                 output = Path(directory) / 'text'
                 wav.write_bytes(data)

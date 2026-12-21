@@ -1,19 +1,21 @@
-<p align="center"><img src="sintonia/panel/brand/meet-sintonia.svg" alt="Meet Sintonía" width="520"></p>
+<p align="center"><img src="meetintune/panel/brand/meet-in-tune.svg" alt="Meet in Tune" width="520"></p>
+
+<p align="center"><em>Your AI coding agent, in tune with the meeting.</em></p>
 
 <p align="center">English · <a href="README.es.md">Español</a></p>
 
 <p align="center">
-  <a href="https://github.com/eduer-jb/meetsintonia/actions/workflows/ci.yml"><img src="https://github.com/eduer-jb/meetsintonia/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
+  <a href="https://github.com/eduer-jb/meetintune/actions/workflows/ci.yml"><img src="https://github.com/eduer-jb/meetintune/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-54EAD1" alt="MIT license"></a>
   <img src="https://img.shields.io/badge/macOS%20%C2%B7%20Linux%20%C2%B7%20Windows-103546" alt="macOS, Linux and Windows">
   <img src="https://img.shields.io/badge/dependencies-none-103546" alt="No third-party dependencies">
 </p>
 
-# Meet Sintonía
+# Meet in Tune
 
 A local panel that listens to a meeting, detects the questions and answers them in seconds with the agent you already use: Claude Code, Codex, Antigravity, Copilot or OpenCode. The answer comes from your project folder, from the web or from both, and always cites its source.
 
-<p align="center"><img src="docs/screenshots/panel.png" alt="The Meet Sintonía panel with a session, its sources, the chosen agent and the answers" width="900"></p>
+<p align="center"><img src="docs/screenshots/panel.png" alt="The Meet in Tune panel with a session, its sources, the chosen agent and the answers" width="900"></p>
 
 - **The audio does not leave your machine.** It is transcribed locally with Whisper or Parakeet; the agent only receives the text of the question.
 - **The agents only read.** Each query runs in the agent's read-only mode: it cannot write or change anything. How far each agent can read, and what each one can still do, is in [SECURITY.md](SECURITY.md).
@@ -30,7 +32,7 @@ A meeting in English can be read in Spanish, or the other way round: the card sh
 
 - **The audio and the conversation stay.** The audio is transcribed on your machine and deleted. Phrases that are not questions are discarded there: they are not saved and they are not sent anywhere.
 - **Each detected question goes to your agent**, one per query, with the name of the folder and its projects, the vocabulary of the session and fixed instructions. Nothing else from the meeting travels with it; a test (`test_only_the_question_reaches_the_agent_and_never_the_rest_of_the_conversation`) fails if that changes.
-- **What the agent reads to answer goes to its provider**, with your own account, exactly as when you use that agent by hand in that folder. Meet Sintonía adds no other destination and has no server of its own.
+- **What the agent reads to answer goes to its provider**, with your own account, exactly as when you use that agent by hand in that folder. Meet in Tune adds no other destination and has no server of its own.
 - **Web searches go out only if you choose "Folder and web" or "Web only".**
 
 How it protects your data and what its limits are is in [SECURITY.md](SECURITY.md).
@@ -41,18 +43,18 @@ Run `python3 assistant.py --profile --open` in a terminal from this folder (on W
 
 ### Install it as a command
 
-If you prefer not to depend on the folder, install it with [pipx](https://pipx.pypa.io/) or try it with [uv](https://docs.astral.sh/uv/) and you will have the `meetsintonia` command in any terminal:
+If you prefer not to depend on the folder, install it with [pipx](https://pipx.pypa.io/) or try it with [uv](https://docs.astral.sh/uv/) and you will have the `meetintune` command in any terminal:
 
 ```sh
-pipx install git+https://github.com/eduer-jb/meetsintonia.git@v0.3.2
-meetsintonia --profile --open
+pipx install git+https://github.com/eduer-jb/meetintune.git@v0.4.0
+meetintune --profile --open
 ```
 
 ```sh
-uvx --from git+https://github.com/eduer-jb/meetsintonia.git@v0.3.2 meetsintonia --profile --open
+uvx --from git+https://github.com/eduer-jb/meetintune.git@v0.4.0 meetintune --profile --open
 ```
 
-From a copy of the repository, `pipx install .` works. The package installs nothing else: Meet Sintonía only uses the Python standard library. It is not on PyPI yet.
+From a copy of the repository, `pipx install .` works. The package installs nothing else: Meet in Tune only uses the Python standard library. It is not on PyPI yet.
 
 ### Systems
 
@@ -60,7 +62,7 @@ It works on macOS, Linux and Windows with Python 3.9 or later and without instal
 
 | | macOS | Linux | Windows |
 | --- | --- | --- | --- |
-| Data folder | `~/Library/Application Support/Sintonia` | `~/.local/share/Sintonia` (or `$XDG_DATA_HOME/Sintonia`) | `%LOCALAPPDATA%\Sintonia` |
+| Data folder | `~/Library/Application Support/MeetInTune` | `~/.local/share/MeetInTune` (or `$XDG_DATA_HOME/MeetInTune`) | `%LOCALAPPDATA%\MeetInTune` |
 | Choose folder | System picker | `zenity` or `kdialog`; if they are missing, type the path | System picker |
 | **Go deeper** opens | Terminal | The installed terminal emulator | A new console with the agent |
 
@@ -72,11 +74,11 @@ Listening requires `whisper.cpp` and a multilingual model in the `models` subfol
 
 Under the listening buttons, the panel says what it transcribes with, which model it uses and whether the voice detector is active. If the program or the model is missing, it says so right there and opens **How to set it up** with the commands; when the installation finishes, it recognizes it on its own.
 
-With the voice detector `ggml-silero-v5.1.2.bin` in that same folder, Whisper returns a fragment of noise as empty instead of making up a phrase. It is downloaded from `https://huggingface.co/ggml-org/whisper-vad` (SHA-256 `29940d98d42b91fbd05ce489f3ecf7c72f0a42f027e4875919a28fb4c04ea2cf`). Without that file, Meet Sintonía still transcribes, with more false phrases when there is background noise.
+With the voice detector `ggml-silero-v5.1.2.bin` in that same folder, Whisper returns a fragment of noise as empty instead of making up a phrase. It is downloaded from `https://huggingface.co/ggml-org/whisper-vad` (SHA-256 `29940d98d42b91fbd05ce489f3ecf7c72f0a42f027e4875919a28fb4c04ea2cf`). Without that file, Meet in Tune still transcribes, with more false phrases when there is background noise.
 
 ### Why there is no Docker
 
-It is a design decision. Meet Sintonía is not a service: it is a panel that uses what is already on your machine.
+It is a design decision. Meet in Tune is not a service: it is a panel that uses what is already on your machine.
 
 - **The agents are yours.** Each query launches the CLI you have installed, with your session. A container would force you to install them inside and sign in again, or to mount your credentials in it.
 - **It uses system features:** the folder picker, the terminal that **Go deeper** opens and the browser.
@@ -106,15 +108,15 @@ Each query uses the agent's CLI with your authentication, in read-only mode and 
 
 ## Listening
 
-**Listen to meeting** captures the audio of the call and your microphone. Chrome asks you to choose what to share. For Meet, Zoom or Teams in the browser, choose the tab of the call and leave "Also share tab audio" turned on. For a desktop application, choose the entire screen and turn on system audio if Chrome offers it. If you do not share audio, Meet Sintonía warns you and does not start listening. Use headphones so that your microphone does not repeat the voices of the others.
+**Listen to meeting** captures the audio of the call and your microphone. Chrome asks you to choose what to share. For Meet, Zoom or Teams in the browser, choose the tab of the call and leave "Also share tab audio" turned on. For a desktop application, choose the entire screen and turn on system audio if Chrome offers it. If you do not share audio, Meet in Tune warns you and does not start listening. Use headphones so that your microphone does not repeat the voices of the others.
 
 **Listen to microphone** captures only your voice. It is useful for testing or for asking your own questions.
 
-The audio is transcribed on your machine. Meet Sintonía discards what is not a question and only sends the questions to the agent. A pause of up to 1.7 s when you start speaking does not cut the question; if the question arrives in two parts, Meet Sintonía joins them before sending it.
+The audio is transcribed on your machine. Meet in Tune discards what is not a question and only sends the questions to the agent. A pause of up to 1.7 s when you start speaking does not cut the question; if the question arrives in two parts, Meet in Tune joins them before sending it.
 
 ## Questions and answers
 
-Each question appears in its own card, from the most recent to the oldest, in pages of five. Listening does not wait for the agent: Meet Sintonía keeps detecting questions while it queries, processes up to two at a time and leaves the rest queued. When you stop listening, the questions already received keep being processed. The header of a card collapses or expands it and the trash can deletes it.
+Each question appears in its own card, from the most recent to the oldest, in pages of five. Listening does not wait for the agent: Meet in Tune keeps detecting questions while it queries, processes up to two at a time and leaves the rest queued. When you stop listening, the questions already received keep being processed. The header of a card collapses or expands it and the trash can deletes it.
 
 A filler phrase or a question that names nothing to search for ("Isn't that right?", "What is it being used for?") does not spend a query: it stays as **Not asked**, with an **Ask** button in case you want the answer. A repeated question shows the answer that is already in the session; if there was no evidence, the agent does not receive it again until ten minutes have passed.
 
@@ -126,13 +128,13 @@ The agent rereads its whole context at every step of every query, so the spend g
 
 ## Meeting Transcriber
 
-macOS only. As an alternative to sharing the audio in Chrome, Meet Sintonía can read the live transcript of Meeting Transcriber. Start the panel with `--auto-capture`, or with `--transcript /path/to/file_live.jsonl` if the recording is already running, and use **Use Meeting Transcriber**. [Transcript export](https://github.com/pasrom/meeting-transcriber/blob/main/docs/live-transcript.md), [local API](https://github.com/pasrom/meeting-transcriber/blob/main/docs/automation-api.md)
+macOS only. As an alternative to sharing the audio in Chrome, Meet in Tune can read the live transcript of Meeting Transcriber. Start the panel with `--auto-capture`, or with `--transcript /path/to/file_live.jsonl` if the recording is already running, and use **Use Meeting Transcriber**. [Transcript export](https://github.com/pasrom/meeting-transcriber/blob/main/docs/live-transcript.md), [local API](https://github.com/pasrom/meeting-transcriber/blob/main/docs/automation-api.md)
 
 ## Code and tests
 
-`assistant.py` starts the application from the folder and `pyproject.toml` declares the `meetsintonia` command; both call `sintonia/cli.py`. `sintonia/` holds the transcription engines (`transcriber.py`, `whisper.py`, `parakeet.py`), the listening state (`meeting.py`), the saved sessions (`sessions.py`), the Markdown summary (`export.py`), the question detector, Whisper, the adapters of each agent (`claude.py`, `codex.py`, `antigravity.py`, `copilot.py`, `opencode.py`), and the local API. The panel is in `sintonia/panel/`: `microphone.js` captures the audio and groups it into phrases, `history.js` shows the cards and `panel.js` coordinates the panel. The server deletes each temporary audio file after transcribing it.
+`assistant.py` starts the application from the folder and `pyproject.toml` declares the `meetintune` command; both call `meetintune/cli.py`. `meetintune/` holds the transcription engines (`transcriber.py`, `whisper.py`, `parakeet.py`), the listening state (`meeting.py`), the saved sessions (`sessions.py`), the Markdown summary (`export.py`), the question detector, Whisper, the adapters of each agent (`claude.py`, `codex.py`, `antigravity.py`, `copilot.py`, `opencode.py`), and the local API. The panel is in `meetintune/panel/`: `microphone.js` captures the audio and groups it into phrases, `history.js` shows the cards and `panel.js` coordinates the panel. The server deletes each temporary audio file after transcribing it.
 
-English is the source language of every text. The Spanish translations live in `sintonia/locales/es.json` (server and terminal messages) and `sintonia/panel/locales/es.json` (panel texts); `sintonia/i18n.py` and `sintonia/panel/i18n.js` apply them. `tests/test_i18n.py` fails if a text has no translation or a translation is unused.
+English is the source language of every text. The Spanish translations live in `meetintune/locales/es.json` (server and terminal messages) and `meetintune/panel/locales/es.json` (panel texts); `meetintune/i18n.py` and `meetintune/panel/i18n.js` apply them. `tests/test_i18n.py` fails if a text has no translation or a translation is unused.
 
 If it stops detecting questions, start the panel with `--log-phrases`: the terminal shows each transcribed phrase, its duration and whether a question was detected.
 
@@ -144,8 +146,8 @@ To propose a change, see [CONTRIBUTING.md](CONTRIBUTING.md). The changes of each
 
 ## Brand and typography
 
-The logos are in `sintonia/panel/brand/` with their usage and color guide (`GUIDE.txt`). The panel uses Red Hat Display, Red Hat Text and Red Hat Mono, served from `sintonia/panel/fonts/` under the SIL Open Font License 1.1 (`OFL.txt`); no third-party font or resource is loaded.
+The logos are in `meetintune/panel/brand/` with their usage and color guide (`GUIDE.txt`). The panel uses Red Hat Display, Red Hat Text and Red Hat Mono, served from `meetintune/panel/fonts/` under the SIL Open Font License 1.1 (`OFL.txt`); no third-party font or resource is loaded.
 
 ## Third-party trademarks
 
-Claude Code, Codex, Antigravity, Copilot, OpenCode, Whisper, Parakeet and Chrome are trademarks of their respective owners. Meet Sintonía names them only to indicate which tools it works with: it is not affiliated with those companies nor sponsored or endorsed by them, and it does not include or distribute their logos or their software.
+Claude Code, Codex, Antigravity, Copilot, OpenCode, Whisper, Parakeet and Chrome are trademarks of their respective owners. Meet in Tune names them only to indicate which tools it works with: it is not affiliated with those companies nor sponsored or endorsed by them, and it does not include or distribute their logos or their software.

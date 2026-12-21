@@ -161,7 +161,7 @@ class SessionStore:
                 raise ValueError(t('The saved sessions are invalid and a copy could not be set aside: check {path}.',
                                    path=self.path)) from error
             raise ValueError(t('The saved sessions could not be read. A copy was left in {name}, '
-                               'inside the Sintonia data folder.', name=backup.name)) from error
+                               'inside the MeetInTune data folder.', name=backup.name)) from error
 
     def read_legacy(self):
         """Turns the folder saved by earlier versions into the first session."""

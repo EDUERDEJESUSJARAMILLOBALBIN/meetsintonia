@@ -2,7 +2,7 @@
 // `locales/<language>.json` maps it to its translation. A text without a translation stays in English.
 const i18n = (() => {
   const LANGUAGES = ['en', 'es'];
-  const STORED = 'sintonia-language';
+  const STORED = 'meetintune-language';
   const ATTRIBUTES = ['aria-label', 'title', 'placeholder', 'alt'];
   const sources = new WeakMap();
   let language = 'en';

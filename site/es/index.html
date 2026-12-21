@@ -7,16 +7,16 @@
   <!-- La página solo carga sus propios archivos y no ejecuta scripts. -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
-  <title>Meet Sintonía · Las preguntas de la reunión, respondidas desde tu código</title>
+  <title>Meet in Tune · Las preguntas de la reunión, respondidas desde tu código</title>
   <meta name="description" content="Un panel local y de código abierto que escucha tu reunión, detecta las preguntas y las responde con el agente de código que ya usas, en modo de solo lectura. El audio se queda en tu equipo.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Meet Sintonía · Las preguntas de la reunión, respondidas desde tu código">
+  <meta property="og:title" content="Meet in Tune · Las preguntas de la reunión, respondidas desde tu código">
   <meta property="og:description" content="Local, de código abierto y de solo lectura. El audio se queda en tu equipo; al agente de código que ya usas solo le llega cada pregunta.">
-  <meta property="og:url" content="https://eduer-jb.github.io/meetsintonia/es/">
-  <meta property="og:image" content="https://eduer-jb.github.io/meetsintonia/assets/screenshots/social-card.png">
+  <meta property="og:url" content="https://eduer-jb.github.io/meetintune/es/">
+  <meta property="og:image" content="https://eduer-jb.github.io/meetintune/assets/screenshots/social-card.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="627">
-  <meta property="og:image:alt" content="El panel de Meet Sintonía escuchando una reunión, con una pregunta respondida desde el código">
+  <meta property="og:image:alt" content="El panel de Meet in Tune escuchando una reunión, con una pregunta respondida desde el código">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="alternate" hreflang="en" href="../">
   <link rel="icon" href="../assets/brand/icon.svg" type="image/svg+xml">
@@ -26,12 +26,12 @@
   <a class="skip" href="#main">Saltar al contenido</a>
   <header class="topbar">
     <div class="shell">
-      <a class="brand" href="./"><img src="../assets/brand/logo-on-dark.svg" alt="Meet Sintonía" width="184" height="36"></a>
+      <a class="brand" href="./"><img src="../assets/brand/logo-on-dark.svg" alt="Meet in Tune" width="166" height="36"></a>
       <nav class="nav" aria-label="Secciones">
         <a href="#how">Cómo funciona</a>
         <a href="#privacy">Qué sale de tu equipo</a>
         <a href="#start">Empezar</a>
-        <a href="https://github.com/eduer-jb/meetsintonia" rel="noopener noreferrer">GitHub</a>
+        <a href="https://github.com/eduer-jb/meetintune" rel="noopener noreferrer">GitHub</a>
         <a href="../" lang="en" hreflang="en">English</a>
       </nav>
     </div>
@@ -42,10 +42,10 @@
       <div class="shell">
         <div>
           <h1>Las preguntas de la reunión, respondidas desde tu código</h1>
-          <p class="lead">Meet Sintonía transcribe la llamada en tu equipo, se queda solo con las preguntas y se las hace al agente de código que ya usas, en su modo de solo lectura. <strong>Cada respuesta muestra su fuente: archivo y línea, o la página web.</strong></p>
+          <p class="lead">Meet in Tune transcribe la llamada en tu equipo, se queda solo con las preguntas y se las hace al agente de código que ya usas, en su modo de solo lectura. <strong>Cada respuesta muestra su fuente: archivo y línea, o la página web.</strong></p>
           <div class="actions">
             <a class="button primary" href="#start">Empezar</a>
-            <a class="button" href="https://github.com/eduer-jb/meetsintonia" rel="noopener noreferrer">Ver el código en GitHub</a>
+            <a class="button" href="https://github.com/eduer-jb/meetintune" rel="noopener noreferrer">Ver el código en GitHub</a>
           </div>
           <p class="fine">Código abierto, licencia MIT. macOS, Linux y Windows. Funciona con Python 3.9+, Chrome y la CLI del agente que ya tienes.</p>
         </div>
@@ -76,7 +76,7 @@
         <figure class="shot">
           <picture>
             <source media="(max-width: 600px)" srcset="../assets/screenshots/answers.png" width="1612" height="1914">
-            <img src="../assets/screenshots/panel.png" alt="El panel de Meet Sintonía escuchando una reunión: las sesiones a la izquierda, la señal de audio en vivo y las últimas respuestas con el archivo y la línea de donde salen" width="2400" height="1600" loading="lazy">
+            <img src="../assets/screenshots/panel.png" alt="El panel de Meet in Tune escuchando una reunión: las sesiones a la izquierda, la señal de audio en vivo y las últimas respuestas con el archivo y la línea de donde salen" width="2400" height="1600" loading="lazy">
           </picture>
         </figure>
         <ol class="steps">
@@ -91,7 +91,7 @@
     <section id="privacy">
       <div class="shell">
         <h2 class="title">Qué sale de tu equipo y qué no</h2>
-        <p class="intro">No toma actas: no graba la reunión ni guarda la transcripción. No existe un servidor de Meet Sintonía: tus datos solo pueden ir a donde ya los envía tu agente.</p>
+        <p class="intro">No toma actas: no graba la reunión ni guarda la transcripción. No existe un servidor de Meet in Tune: tus datos solo pueden ir a donde ya los envía tu agente.</p>
         <div class="ledger">
           <div class="stays">
             <h3>Se queda en tu equipo</h3>
@@ -111,14 +111,14 @@
           </div>
         </div>
         <p class="note">Leer archivos con secretos (.env, llaves), seguir enlaces simbólicos fuera de la carpeta, ejecutar hooks y servidores MCP, y usar carpetas muy amplias vienen desactivados. Cuando una consulta necesita uno, el panel dice cuál y tú lo activas para esa sesión.</p>
-        <p class="note">La solo lectura la impone el modo propio de cada agente: es tan sólida como ese agente la haga. Lo que cada uno todavía puede hacer y los límites conocidos están en <a href="https://github.com/eduer-jb/meetsintonia/blob/main/SECURITY.md" rel="noopener noreferrer">SECURITY.md</a>. Cualquiera en la llamada puede hacer una pregunta que el agente responderá leyendo la carpeta: elige una carpeta sin secretos y no compartas la pantalla del panel si las respuestas pueden citar código privado.</p>
+        <p class="note">La solo lectura la impone el modo propio de cada agente: es tan sólida como ese agente la haga. Lo que cada uno todavía puede hacer y los límites conocidos están en <a href="https://github.com/eduer-jb/meetintune/blob/main/SECURITY.md" rel="noopener noreferrer">SECURITY.md</a>. Cualquiera en la llamada puede hacer una pregunta que el agente responderá leyendo la carpeta: elige una carpeta sin secretos y no compartas la pantalla del panel si las respuestas pueden citar código privado.</p>
       </div>
     </section>
 
     <section id="agents">
       <div class="shell">
         <h2 class="title">Funciona con el agente que ya tienes</h2>
-        <p class="intro">Meet Sintonía no trae un modelo propio. Usa el agente de línea de comandos que ya tienes instalado y con sesión iniciada, con tu plan, y esto es lo que mantiene a cada uno en solo lectura.</p>
+        <p class="intro">Meet in Tune no trae un modelo propio. Usa el agente de línea de comandos que ya tienes instalado y con sesión iniciada, con tu plan, y esto es lo que mantiene a cada uno en solo lectura.</p>
         <dl class="agents">
           <dt>Claude Code</dt><dd>Solo las herramientas Read, Glob y Grep.</dd>
           <dt>Codex</dt><dd>Su sandbox de solo lectura, más un perfil que niega tu carpeta personal salvo la carpeta de contexto.</dd>
@@ -155,17 +155,17 @@
         <div class="commands">
           <div class="command">
             <p>Desde el repositorio</p>
-<pre tabindex="0"><code>git clone https://github.com/eduer-jb/meetsintonia.git
-cd meetsintonia
+<pre tabindex="0"><code>git clone https://github.com/eduer-jb/meetintune.git
+cd meetintune
 python3 assistant.py --profile --open
 # Windows (PowerShell): python assistant.py --profile --open</code></pre>
           </div>
           <div class="command">
             <p>O como comando, con pipx</p>
-<pre tabindex="0"><code>pipx install git+https://github.com/eduer-jb/meetsintonia.git@v0.3.2
-meetsintonia --profile --open</code></pre>
+<pre tabindex="0"><code>pipx install git+https://github.com/eduer-jb/meetintune.git@v0.4.0
+meetintune --profile --open</code></pre>
           </div>
-          <p class="note">El panel se abre en Chrome en http://127.0.0.1:8767/. Es Python de la biblioteca estándar y HTML, CSS y JavaScript sin frameworks: ningún paquete de pip y nada cargado desde internet. Las únicas piezas externas son el motor de transcripción y tu agente. La guía completa está en <a href="https://github.com/eduer-jb/meetsintonia/blob/main/docs/setup.md" rel="noopener noreferrer">docs/setup.md</a> (en inglés).</p>
+          <p class="note">El panel se abre en Chrome en http://127.0.0.1:8767/. Es Python de la biblioteca estándar y HTML, CSS y JavaScript sin frameworks: ningún paquete de pip y nada cargado desde internet. Las únicas piezas externas son el motor de transcripción y tu agente. La guía completa está en <a href="https://github.com/eduer-jb/meetintune/blob/main/docs/setup.md" rel="noopener noreferrer">docs/setup.md</a> (en inglés).</p>
         </div>
       </div>
     </section>
@@ -174,16 +174,16 @@ meetsintonia --profile --open</code></pre>
   <footer class="footer">
     <div class="shell">
       <div class="footer-row">
-        <p class="footer-brand"><img src="../assets/brand/icon.svg" alt="" width="28" height="28">Meet Sintonía</p>
+        <p class="footer-brand"><img src="../assets/brand/icon.svg" alt="" width="28" height="28">Meet in Tune<span>Tu agente de IA, en sintonía con la reunión.</span></p>
         <p class="footer-links">
-          <a href="https://github.com/eduer-jb/meetsintonia" rel="noopener noreferrer">GitHub</a>
-          <a href="https://github.com/eduer-jb/meetsintonia/blob/main/SECURITY.md" rel="noopener noreferrer">Seguridad</a>
-          <a href="https://github.com/eduer-jb/meetsintonia/blob/main/CHANGELOG.md" rel="noopener noreferrer">Cambios</a>
-          <a href="https://github.com/eduer-jb/meetsintonia/blob/main/LICENSE" rel="noopener noreferrer">Licencia MIT</a>
+          <a href="https://github.com/eduer-jb/meetintune" rel="noopener noreferrer">GitHub</a>
+          <a href="https://github.com/eduer-jb/meetintune/blob/main/SECURITY.md" rel="noopener noreferrer">Seguridad</a>
+          <a href="https://github.com/eduer-jb/meetintune/blob/main/CHANGELOG.md" rel="noopener noreferrer">Cambios</a>
+          <a href="https://github.com/eduer-jb/meetintune/blob/main/LICENSE" rel="noopener noreferrer">Licencia MIT</a>
           <a href="../" lang="en" hreflang="en">English</a>
         </p>
       </div>
-      <p class="legal">Hecho por <a href="https://github.com/eduer-jb" rel="noopener noreferrer">Eduer Jaramillo</a>. Claude Code, Codex, Antigravity, Copilot, OpenCode, Whisper, Parakeet y Chrome son marcas de sus respectivos dueños. Meet Sintonía las nombra solo para decir con qué herramientas funciona: no está afiliado a esas empresas ni patrocinado o avalado por ellas. Esta página no usa cookies, analítica ni scripts.</p>
+      <p class="legal">Hecho por <a href="https://github.com/eduer-jb" rel="noopener noreferrer">Eduer Jaramillo</a>. Claude Code, Codex, Antigravity, Copilot, OpenCode, Whisper, Parakeet y Chrome son marcas de sus respectivos dueños. Meet in Tune las nombra solo para decir con qué herramientas funciona: no está afiliado a esas empresas ni patrocinado o avalado por ellas. Esta página no usa cookies, analítica ni scripts.</p>
     </div>
   </footer>
 </body>

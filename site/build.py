@@ -11,8 +11,8 @@ ROOT = SITE.parent
 OUTPUT = ROOT / '_site'
 PAGES = ('index.html', 'es/index.html', 'site.css')
 ASSETS = {
-    'fonts': (ROOT / 'sintonia/panel/fonts', ('RedHatDisplay.ttf', 'RedHatText.ttf', 'RedHatMono.ttf', 'OFL.txt')),
-    'brand': (ROOT / 'sintonia/panel/brand', ('icon.svg', 'logo-on-dark.svg')),
+    'fonts': (ROOT / 'meetintune/panel/fonts', ('RedHatDisplay.ttf', 'RedHatText.ttf', 'RedHatMono.ttf', 'OFL.txt')),
+    'brand': (ROOT / 'meetintune/panel/brand', ('icon.svg', 'logo-on-dark.svg')),
     'screenshots': (ROOT / 'docs/screenshots', ('panel.png', 'answers.png', 'reply-language.png', 'social-card.png')),
 }
 

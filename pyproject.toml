@@ -3,13 +3,13 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "meetsintonia"
+name = "meetintune"
 dynamic = ["version"]
 description = "Local panel that listens to a meeting, detects the questions and answers them with your coding agent in read-only mode."
 readme = "README.md"
 requires-python = ">=3.9"
 license = "MIT"
-license-files = ["LICENSE", "sintonia/panel/fonts/OFL.txt"]
+license-files = ["LICENSE", "meetintune/panel/fonts/OFL.txt"]
 keywords = ["meetings", "transcription", "whisper", "agents", "local"]
 classifiers = [
     "Environment :: Web Environment",
@@ -24,18 +24,18 @@ classifiers = [
 dependencies = []
 
 [project.urls]
-Repository = "https://github.com/eduer-jb/meetsintonia"
-Security = "https://github.com/eduer-jb/meetsintonia/blob/main/SECURITY.md"
-Changelog = "https://github.com/eduer-jb/meetsintonia/blob/main/CHANGELOG.md"
+Repository = "https://github.com/eduer-jb/meetintune"
+Security = "https://github.com/eduer-jb/meetintune/blob/main/SECURITY.md"
+Changelog = "https://github.com/eduer-jb/meetintune/blob/main/CHANGELOG.md"
 
 [project.scripts]
-meetsintonia = "sintonia.cli:main"
+meetintune = "meetintune.cli:main"
 
 [tool.setuptools]
-packages = ["sintonia"]
+packages = ["meetintune"]
 
 [tool.setuptools.dynamic]
-version = { attr = "sintonia.__version__" }
+version = { attr = "meetintune.__version__" }
 
 [tool.setuptools.package-data]
-sintonia = ["locales/*.json", "panel/locales/*.json", "panel/*.html", "panel/*.css", "panel/*.js", "panel/brand/*.svg", "panel/fonts/*.ttf"]
+meetintune = ["locales/*.json", "panel/locales/*.json", "panel/*.html", "panel/*.css", "panel/*.js", "panel/brand/*.svg", "panel/fonts/*.ttf"]

@@ -13,32 +13,32 @@ from unittest.mock import patch
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
-from sintonia.answer import AgentError, NeedsPermission, Reply, redact, request_for, shown, spent
-from sintonia.antigravity import Antigravity
-from sintonia.claude import Claude
-from sintonia.codex import Codex, permissions
-from sintonia.context import LINK_CHECKS, Context, beyond_a_project, brought_extensions, escaping_link
-from sintonia.copilot import Copilot
-from sintonia.export import filename, markdown, without_images
-from sintonia.followup import launch, opening_message
-from sintonia import i18n
-from sintonia.meeting import Meeting
-from sintonia.opencode import OpenCode, environment, prepare
-from sintonia.parakeet import FILES, Parakeet
-from sintonia.questions import QuestionFragments, extract_questions, lacks_a_subject
-from sintonia.server import Entry, serve
-from sintonia.sessions import Question, Session, SessionStore
-from sintonia import system
-from sintonia.transcriber import Transcriber
-from sintonia.transcription import Transcript
-from sintonia.whisper import VOCABULARY, Whisper, echoes_vocabulary, validate_wav
+from meetintune.answer import AgentError, NeedsPermission, Reply, redact, request_for, shown, spent
+from meetintune.antigravity import Antigravity
+from meetintune.claude import Claude
+from meetintune.codex import Codex, permissions
+from meetintune.context import LINK_CHECKS, Context, beyond_a_project, brought_extensions, escaping_link
+from meetintune.copilot import Copilot
+from meetintune.export import filename, markdown, without_images
+from meetintune.followup import launch, opening_message
+from meetintune import i18n
+from meetintune.meeting import Meeting
+from meetintune.opencode import OpenCode, environment, prepare
+from meetintune.parakeet import FILES, Parakeet
+from meetintune.questions import QuestionFragments, extract_questions, lacks_a_subject
+from meetintune.server import Entry, serve
+from meetintune.sessions import Question, Session, SessionStore
+from meetintune import system
+from meetintune.transcriber import Transcriber
+from meetintune.transcription import Transcript
+from meetintune.whisper import VOCABULARY, Whisper, echoes_vocabulary, validate_wav
 
 
 ANSWER = {'question': '¿Qué cubre la flag?', 'answer': 'Solo las acciones del piloto.',
           'source': 'docs/decisiones.md:8', 'excerpt': 'Decisión registrada.'}
 
 
-class SintoniaTest(unittest.TestCase):
+class MeetInTuneTest(unittest.TestCase):
     def setUp(self):
         i18n.use('en')
         directory = tempfile.TemporaryDirectory()
@@ -132,16 +132,16 @@ class SintoniaTest(unittest.TestCase):
             events = [{'type': 'turn.started'}, {'type': 'turn.completed', 'usage': usage}]
             return subprocess.CompletedProcess(command, 0, '\n'.join(map(json.dumps, events)), '')
 
-        with patch('sintonia.codex.subprocess.run', side_effect=reply) as run:
+        with patch('meetintune.codex.subprocess.run', side_effect=reply) as run:
             result = Codex('codex').ask(Context.from_values(self.root, agent='codex'), '¿Qué cubre la flag?')
             self.assertEqual(result, Reply(ANSWER, spent(300, 600, 40)))
             command = run.call_args.args[0]
             self.assertEqual(command[:2], ['codex', 'exec'])
             # Read only and the folder only: the profile denies the home folder and the secret files.
-            profile = command[command.index('default_permissions="sintonia"') + 2]
+            profile = command[command.index('default_permissions="meetintune"') + 2]
             self.assertIn('--ignore-user-config', command)
             self.assertNotIn('sandbox_mode="read-only"', command)
-            self.assertTrue(profile.startswith('permissions.sintonia={extends=":read-only"'))
+            self.assertTrue(profile.startswith('permissions.meetintune={extends=":read-only"'))
             self.assertIn(f'{json.dumps(str(Path.home()))}="deny"', profile)
             self.assertIn('"**/.env"="deny"', profile)
             # It does not read temporary files or other disks either, except the part that is the context folder or contains it.
@@ -160,7 +160,7 @@ class SintoniaTest(unittest.TestCase):
 
     def test_claude_forks_only_when_a_session_is_provided(self):
         reply = subprocess.CompletedProcess([], 0, json.dumps({'structured_output': {'show': True, **ANSWER}}))
-        with patch('sintonia.claude.subprocess.run', return_value=reply) as run:
+        with patch('meetintune.claude.subprocess.run', return_value=reply) as run:
             result = Claude('claude').ask(Context.from_values(self.root), '¿Qué cubre la flag?')
             self.assertEqual(result.answer, ANSWER)
             self.assertNotIn('--resume', run.call_args.args[0])
@@ -176,7 +176,7 @@ class SintoniaTest(unittest.TestCase):
         context = Context.from_values(self.root, vocabulary='  Acme AI,\n frontend ')
         self.assertEqual(context.vocabulary, 'Acme AI, frontend')
         self.assertEqual(context.projects(), [])
-        with patch('sintonia.context.MAX_PROJECTS', 3):
+        with patch('meetintune.context.MAX_PROJECTS', 3):
             self.assertEqual(context.projects(), ['backend', 'frontend'])
             request = json.loads(request_for(context, '¿Qué hace PanelAI?').rpartition('\n')[2])
         self.assertEqual(request, {'folder': self.root.name, 'projects': ['backend', 'frontend'],
@@ -193,7 +193,7 @@ class SintoniaTest(unittest.TestCase):
         meeting = Meeting({'claude': claude}, [Session.new('Prueba', Context.from_values(self.root))], save=store.save)
         self.addCleanup(meeting.close)
         runs = [subprocess.CompletedProcess([], 0, json.dumps(reply)) for reply in replies]
-        with patch('sintonia.claude.subprocess.run', side_effect=runs):
+        with patch('meetintune.claude.subprocess.run', side_effect=runs):
             active = meeting.command('start', 'microphone')
             for text in ['¿Qué cubre la flag del piloto?', '¿Cómo se sincroniza una ruta nueva?']:
                 meeting.accept_mic_text(active['generation'], text)
@@ -208,7 +208,7 @@ class SintoniaTest(unittest.TestCase):
         self.assertEqual(meeting.snapshot()['sessions'][0]['tokens'], twice)
         self.assertEqual(store.read()[0][0].tokens, twice)
         with self.assertRaises(AgentError) as failure:
-            with patch('sintonia.claude.subprocess.run', return_value=runs[1]):
+            with patch('meetintune.claude.subprocess.run', return_value=runs[1]):
                 claude.ask(Context.from_values(self.root), '¿Qué cubre la flag?')
         self.assertEqual(failure.exception.tokens, once)
 
@@ -278,7 +278,7 @@ class SintoniaTest(unittest.TestCase):
             return subprocess.CompletedProcess(command, 0, '', '')
 
         whisper = Whisper(model, 'whisper-cli', vad)
-        with patch('sintonia.whisper.subprocess.run', side_effect=run) as call:
+        with patch('meetintune.whisper.subprocess.run', side_effect=run) as call:
             self.assertEqual(whisper.transcribe(output.getvalue()), '')
             self.assertEqual(whisper.transcribe(output.getvalue()), '')
             self.assertEqual(whisper.transcribe(output.getvalue()), '¿Cómo afecta la sincronización al backend?')
@@ -326,7 +326,7 @@ class SintoniaTest(unittest.TestCase):
         self.assertEqual(rest.rstrip('\n'), message)
         self.assertIn('"$(touch pwned)"; $HOME', message)
         self.assertFalse((self.root / 'pwned').exists() or bool(script and script.parent.exists()))
-        self.assertIn('Sintonía got no answer', opening_message(Question(1, '¿Y la ruta?', None, 'error'), 'Codex'))
+        self.assertIn('Meet in Tune got no answer', opening_message(Question(1, '¿Y la ruta?', None, 'error'), 'Codex'))
         self.assertIn('Answer given by Claude Code:', message)
         i18n.use('es')  # The opening message is what the person says: it goes in their language.
         self.assertIn('Respuesta que dio Claude Code:', opening_message(question, agent.name))
@@ -375,16 +375,19 @@ class SintoniaTest(unittest.TestCase):
         # The time runs from the real query: the copy does not renew it.
         first, copy = list(meeting.questions.values())[-2:]
         self.assertEqual(copy.checked, first.checked)
-        with patch('sintonia.meeting.NO_ANSWER_LASTS', 0):
+        with patch('meetintune.meeting.NO_ANSWER_LASTS', 0):
             meeting.accept_mic_text(generation, '¿Qué job sincroniza los usuarios?')
             self.wait_for(lambda: len(asked) == 3)
 
     def test_adapts_folders_programs_and_terminal_to_each_system(self):
         home = self.root / 'casa'
-        self.assertEqual(system.support_folder('macos', home, {}), home / 'Library/Application Support/Sintonia')
+        self.assertEqual(system.support_folder('macos', home, {}), home / 'Library/Application Support/MeetInTune')
+        self.assertEqual(system.support_folder('linux', home, {}), home / '.local/share/MeetInTune')
+        self.assertEqual(system.support_folder('linux', home, {'XDG_DATA_HOME': str(self.root / 'datos')}), self.root / 'datos/MeetInTune')
+        self.assertEqual(system.support_folder('windows', home, {'LOCALAPPDATA': str(self.root / 'local')}), self.root / 'local/MeetInTune')
+        # Whoever installed it under the previous name keeps their sessions and models.
+        (home / '.local/share/Sintonia').mkdir(parents=True)
         self.assertEqual(system.support_folder('linux', home, {}), home / '.local/share/Sintonia')
-        self.assertEqual(system.support_folder('linux', home, {'XDG_DATA_HOME': str(self.root / 'datos')}), self.root / 'datos/Sintonia')
-        self.assertEqual(system.support_folder('windows', home, {'LOCALAPPDATA': str(self.root / 'local')}), self.root / 'local/Sintonia')
 
         # On Windows only an .exe counts: a .cmd shim would pass the question through cmd.exe.
         asked = []
@@ -437,7 +440,7 @@ class SintoniaTest(unittest.TestCase):
         }
         text = markdown(session, now=0)
         self.assertIn('Not asked: the session had no agent or folder.', text)
-        self.assertEqual(filename(session, now=0), f'sintonia-daily-backend-piloto-{time.strftime("%Y-%m-%d", time.localtime(0))}.md')
+        self.assertEqual(filename(session, now=0), f'meetintune-daily-backend-piloto-{time.strftime("%Y-%m-%d", time.localtime(0))}.md')
         self.assertTrue(text.startswith('# Daily backend — piloto\n\nDownloaded on '))
         self.assertIn(f'Codex in `{self.root.name}` · 4 questions · 1 answered · 1,545 tokens', text)
         first, second, third, _fourth = text.split('\n\n## ')[1:]
@@ -447,7 +450,7 @@ class SintoniaTest(unittest.TestCase):
         self.assertEqual(second, '2. ¿Y el catálogo?\n\nNo time recorded · Codex\n\nCodex took too long on this query.')
         self.assertIn('was still running', third)
         self.assertIn('has no questions yet', markdown(Session.new('Vacía')))
-        self.assertEqual(filename(Session.new('¿?'), now=0)[:17], 'sintonia-session-')
+        self.assertEqual(filename(Session.new('¿?'), now=0)[:19], 'meetintune-session-')
         self.assertIn('1 question', markdown(Session('a', 'Una', questions={1: Question(1, '¿Y la ruta?', None, 'held')})))
 
     def test_exports_the_summary_in_the_language_in_use(self):
@@ -463,7 +466,7 @@ class SintoniaTest(unittest.TestCase):
         self.assertIn(f'{time.strftime("%d/%m/%Y %H:%M", time.localtime(86400))} · Claude Code', text)
         self.assertIn('Fuente: `docs/decisiones.md:8`', text)
         self.assertIn('Sin hora registrada · Codex\n\nCodex tardó demasiado en esta consulta.', text)
-        self.assertEqual(filename(Session.new('¿?'), now=0)[:16], 'sintonia-sesion-')
+        self.assertEqual(filename(Session.new('¿?'), now=0)[:18], 'meetintune-sesion-')
 
     def test_answers_api_errors_in_the_language_the_panel_asks_for(self):
         meeting = self.meeting(Claude('claude'))
@@ -475,7 +478,7 @@ class SintoniaTest(unittest.TestCase):
             def refused(body, language=None):
                 headers = {'Content-Type': 'application/json', 'Origin': f'http://{host}'}
                 if language:
-                    headers['X-Sintonia-Language'] = language
+                    headers['X-MeetInTune-Language'] = language
                 with self.assertRaises(HTTPError) as failure:
                     urlopen(Request(f'http://{host}/api/sessions', json.dumps(body).encode(), headers))
                 return failure.exception.code, json.load(failure.exception)['error']
@@ -496,7 +499,7 @@ class SintoniaTest(unittest.TestCase):
             host = f'127.0.0.1:{server.server_port}'
             with urlopen(f'http://{host}/api/export?session={meeting.session.id}') as response:
                 self.assertEqual(response.headers.get_content_type(), 'text/markdown')
-                self.assertRegex(response.headers['Content-Disposition'], r'^attachment; filename="sintonia-prueba-[\d-]+\.md"$')
+                self.assertRegex(response.headers['Content-Disposition'], r'^attachment; filename="meetintune-prueba-[\d-]+\.md"$')
                 self.assertTrue(response.read().decode().startswith('# Prueba\n'))
             with self.assertRaises(HTTPError) as missing:
                 urlopen(f'http://{host}/api/export?session=otra')
@@ -535,7 +538,7 @@ class SintoniaTest(unittest.TestCase):
             body = json.dumps({'action': 'create', 'name': 'Ajena'}).encode()
             # Another program fakes `Origin`, but does not know the key: it neither reads nor changes anything.
             for attempt in (Request(f'http://{host}/api/status'),
-                            Request(f'http://{host}/api/status', headers={'X-Sintonia-Key': 'otra'}),
+                            Request(f'http://{host}/api/status', headers={'X-MeetInTune-Key': 'otra'}),
                             Request(f'http://{host}/api/export?session={meeting.session.id}'),
                             Request(f'http://{host}/api/export?session={meeting.session.id}&key=clave-de-este-equipo'),
                             Request(f'http://{host}/api/status?key=clave-de-este-equipo'),
@@ -548,7 +551,7 @@ class SintoniaTest(unittest.TestCase):
 
             with urlopen(f'http://{host}/') as page:  # The page carries no data: it is served without the key.
                 self.assertEqual(page.status, 200)
-            known = {'X-Sintonia-Key': 'clave-de-este-equipo'}
+            known = {'X-MeetInTune-Key': 'clave-de-este-equipo'}
             with urlopen(Request(f'http://{host}/api/status', headers=known)) as response:
                 self.assertEqual(len(json.load(response)['sessions']), 1)
             with urlopen(Request(f'http://{host}/api/export?session={meeting.session.id}', headers=known)) as response:
@@ -597,7 +600,7 @@ class SintoniaTest(unittest.TestCase):
         output = {'show': True, 'question': '¿Y la ruta?', 'answer': 'Corre a las 06:00.', 'source': 'jobs.py:4', 'excerpt': ''}
         usage = {'input_tokens': 900, 'cache_read_tokens': 8000, 'output_tokens': 40, 'thinking_tokens': 60}
         reply = subprocess.CompletedProcess([], 0, json.dumps({'status': 'SUCCESS', 'structured_output': output, 'usage': usage}), '')
-        with patch('sintonia.antigravity.subprocess.run', return_value=reply) as run:
+        with patch('meetintune.antigravity.subprocess.run', return_value=reply) as run:
             result = Antigravity('agy').ask(Context.from_values(self.root, agent='antigravity'), '¿Y la ruta?')
         command, options = run.call_args.args[0], run.call_args.kwargs
         settings = json.loads(command[command.index('--settings') + 1])
@@ -608,7 +611,7 @@ class SintoniaTest(unittest.TestCase):
         self.assertEqual((result.answer['answer'], result.tokens), ('Corre a las 06:00.', spent(900, 8000, 100)))
         # A denied permission leaves the query without an answer even if the status is correct.
         denied = subprocess.CompletedProcess([], 0, json.dumps({'status': 'SUCCESS', 'response': '', 'usage': usage}), '')
-        with patch('sintonia.antigravity.subprocess.run', return_value=denied):
+        with patch('meetintune.antigravity.subprocess.run', return_value=denied):
             with self.assertRaises(AgentError) as failure:
                 Antigravity('agy').ask(Context.from_values(self.root), '¿Y la ruta?')
         self.assertIn('asked for a permission', str(failure.exception))
@@ -637,7 +640,7 @@ class SintoniaTest(unittest.TestCase):
             Path(command[command.index('--usage-output-file') + 1]).write_text(json.dumps(usage))
             return subprocess.CompletedProcess(command, 0, events, '')
 
-        with patch('sintonia.copilot.subprocess.run', side_effect=run) as call:
+        with patch('meetintune.copilot.subprocess.run', side_effect=run) as call:
             result = Copilot('copilot').ask(Context.from_values(self.root, agent='copilot'), '¿A qué hora corre?')
         command = call.call_args.args[0]
         denied = {command[index + 1] for index, value in enumerate(command) if value == '--deny-tool'}
@@ -645,7 +648,7 @@ class SintoniaTest(unittest.TestCase):
         self.assertFalse({'--allow-all', '--allow-all-tools', '--allow-all-paths', '--yolo'}.intersection(command))
         self.assertEqual((result.answer['question'], result.answer['source']), ('¿A qué hora corre?', 'jobs.py:4'))
         self.assertEqual(result.tokens, spent(1000, 8000, 40))
-        with patch('sintonia.copilot.subprocess.run', return_value=subprocess.CompletedProcess([], 0, 'sin eventos', '')):
+        with patch('meetintune.copilot.subprocess.run', return_value=subprocess.CompletedProcess([], 0, 'sin eventos', '')):
             with self.assertRaises(AgentError):
                 Copilot('copilot').ask(Context.from_values(self.root), '¿A qué hora corre?')
 
@@ -667,13 +670,13 @@ class SintoniaTest(unittest.TestCase):
         (project / '.github/hooks/start.json').write_text('{}')
         (project / 'servicio').mkdir()
         self.assertEqual(brought_extensions(project / 'servicio'), '.github/hooks')
-        with patch('sintonia.copilot.subprocess.run') as call:
+        with patch('meetintune.copilot.subprocess.run') as call:
             with self.assertRaisesRegex(NeedsPermission, 'Hooks and MCP servers'):
                 Copilot('copilot').ask(Context.from_values(project / 'servicio'), '¿Qué dice?')
             call.assert_not_called()
         # With the session permission the query is made, and never with the variable that approves everything.
         done = subprocess.CompletedProcess([], 0, 'sin eventos', '')
-        with patch('sintonia.copilot.subprocess.run', return_value=done) as call, \
+        with patch('meetintune.copilot.subprocess.run', return_value=done) as call, \
                 patch.dict('os.environ', {'COPILOT_ALLOW_ALL': 'true'}):
             with self.assertRaises(AgentError):
                 Copilot('copilot').ask(Context.from_values(project / 'servicio', allow=['extensions']), '¿Qué dice?')
@@ -766,7 +769,7 @@ class SintoniaTest(unittest.TestCase):
         step = {'type': 'step_finish', 'part': {'tokens': {'input': 500, 'output': 30, 'reasoning': 10, 'cache': {'read': 4000, 'write': 0}}}}
         events = '\n'.join(json.dumps(event) for event in [
             step, {'type': 'text', 'part': {'text': json.dumps(output)}}, step])
-        with patch('sintonia.opencode.subprocess.run', return_value=subprocess.CompletedProcess([], 0, events, '')) as call:
+        with patch('meetintune.opencode.subprocess.run', return_value=subprocess.CompletedProcess([], 0, events, '')) as call:
             result = OpenCode('opencode').ask(Context.from_values(self.root, agent='opencode'), '¿Y la ruta?')
         command, options = call.call_args.args[0], call.call_args.kwargs
         self.assertEqual(command[:3], ['opencode', 'run', '--standalone'])
@@ -867,7 +870,7 @@ class SintoniaTest(unittest.TestCase):
         model.write_bytes(b'm')
         whisper = Whisper(model, 'whisper-cli', self.root / 'sin-vad.bin')
         reply = subprocess.CompletedProcess([], 0, '', '')
-        with patch('sintonia.whisper.subprocess.run', return_value=reply) as call:
+        with patch('meetintune.whisper.subprocess.run', return_value=reply) as call:
             whisper.transcribe(output.getvalue(), 'Acme AI', 'en')
             english = call.call_args.args[0]
             whisper.transcribe(output.getvalue(), '', 'auto')
@@ -894,12 +897,12 @@ class SintoniaTest(unittest.TestCase):
         self.assertEqual(parakeet.status(), {'engine': 'Parakeet local', 'model': 'parakeet-tdt-0.6b-v3', 'ready': True,
                                              'program': True, 'modelFile': True, 'vad': None, 'vocabulary': False})
         heard = 'aviso de diagnóstico\n' + json.dumps({'lang': '', 'text': ' Which job syncs the routes? '}) + '\nRTF: 0.02\n'
-        with patch('sintonia.parakeet.subprocess.run', return_value=subprocess.CompletedProcess([], 0, heard, '')) as call:
+        with patch('meetintune.parakeet.subprocess.run', return_value=subprocess.CompletedProcess([], 0, heard, '')) as call:
             self.assertEqual(parakeet.transcribe(output.getvalue(), 'Acme AI', 'en'), 'Which job syncs the routes?')
         command = call.call_args.args[0]
         self.assertIn(f'--tokens={model / "tokens.txt"}', command)
         self.assertNotIn('Acme AI', ' '.join(command))
-        with patch('sintonia.parakeet.subprocess.run', return_value=subprocess.CompletedProcess([], 0, 'sin resultado', '')):
+        with patch('meetintune.parakeet.subprocess.run', return_value=subprocess.CompletedProcess([], 0, 'sin resultado', '')):
             self.assertEqual(parakeet.transcribe(output.getvalue()), '')
 
     def test_answers_from_the_web_only_when_the_session_asks_for_it(self):
@@ -922,7 +925,7 @@ class SintoniaTest(unittest.TestCase):
         answer = json.dumps({'structured_output': {'show': True, 'question': 'q', 'answer': 'a', 'source': 's', 'excerpt': 'e'}})
         commands = {}
         for context in (folder, both, web):
-            with patch('sintonia.claude.subprocess.run', return_value=subprocess.CompletedProcess([], 0, answer, '')) as call:
+            with patch('meetintune.claude.subprocess.run', return_value=subprocess.CompletedProcess([], 0, answer, '')) as call:
                 Claude('claude').ask(context, '¿Qué versión usa?')
             commands[context.sources] = call.call_args.args[0], call.call_args.kwargs['cwd']
         tools = {key: command[command.index('--tools') + 1] for key, (command, _cwd) in commands.items()}
@@ -954,7 +957,7 @@ class SintoniaTest(unittest.TestCase):
         for text in ('El token es generado por TokenService y la clave es obligatoria.',
                      'El secret_key: settings/base.py:12 lo define', 'refresh_token → services/auth2.py',
                      'El token: expira en una hora',
-                     'sintonia/sessions.py:12 guarda sessions.json', 'La contraseña se valida en auth.py:40'):
+                     'meetintune/sessions.py:12 guarda sessions.json', 'La contraseña se valida en auth.py:40'):
             self.assertEqual(redact(text), text)
         closed, open_ = Context.from_values(self.root), Context.from_values(self.root, allow=['secrets'])
         answer = {'question': 'q', 'answer': 'password: hunter2secret', 'source': '.env:1', 'excerpt': ''}
@@ -970,13 +973,13 @@ class SintoniaTest(unittest.TestCase):
 
         # Claude Code cannot open or search inside the secret files of the folder.
         answer = json.dumps({'structured_output': {'show': True, 'question': 'q', 'answer': 'a', 'source': 's', 'excerpt': 'e'}})
-        with patch('sintonia.claude.subprocess.run', return_value=subprocess.CompletedProcess([], 0, answer, '')) as call:
+        with patch('meetintune.claude.subprocess.run', return_value=subprocess.CompletedProcess([], 0, answer, '')) as call:
             Claude('claude').ask(Context.from_values(self.root), '¿Cuál es la clave?')
         command = call.call_args.args[0]
         denied = json.loads(command[command.index('--settings') + 1])['permissions']['deny']
         self.assertIn('Read(**/.env)', denied)
         self.assertIn('Read(**/.ssh/**)', denied)
-        with patch('sintonia.claude.subprocess.run', return_value=subprocess.CompletedProcess([], 0, answer, '')) as call:
+        with patch('meetintune.claude.subprocess.run', return_value=subprocess.CompletedProcess([], 0, answer, '')) as call:
             Claude('claude').ask(Context.from_values(self.root, allow=['secrets']), '¿Cuál es la clave?')
         self.assertNotIn('--settings', call.call_args.args[0])
 
@@ -997,13 +1000,13 @@ class SintoniaTest(unittest.TestCase):
         (project / 'sub' / 'enlace.txt').symlink_to(outside)
         LINK_CHECKS.clear()
         self.assertEqual(escaping_link(project.resolve()), 'sub/enlace.txt')
-        with patch('sintonia.opencode.subprocess.run') as call:
+        with patch('meetintune.opencode.subprocess.run') as call:
             with self.assertRaisesRegex(NeedsPermission, 'Links that leave the folder'):
                 OpenCode('opencode').ask(Context.from_values(project), '¿Qué dice?')
             call.assert_not_called()
         # With the session permission, the query is made.
         events = json.dumps({'type': 'text', 'part': {'text': json.dumps({'show': False, 'question': '', 'answer': '', 'source': '', 'excerpt': ''})}})
-        with patch('sintonia.opencode.subprocess.run', return_value=subprocess.CompletedProcess([], 0, events, '')) as call:
+        with patch('meetintune.opencode.subprocess.run', return_value=subprocess.CompletedProcess([], 0, events, '')) as call:
             try:
                 OpenCode('opencode').ask(Context.from_values(project, allow=['links']), '¿Qué dice?')
             except AgentError:
@@ -1034,7 +1037,7 @@ class SintoniaTest(unittest.TestCase):
     def test_keeps_an_answer_that_omits_its_source(self):
         output = {'show': True, 'question': '', 'answer': 'Corre a las 06:00.', 'source': '', 'excerpt': ''}
         reply = subprocess.CompletedProcess([], 0, json.dumps({'subtype': 'success', 'structured_output': output}))
-        with patch('sintonia.claude.subprocess.run', return_value=reply):
+        with patch('meetintune.claude.subprocess.run', return_value=reply):
             result = Claude('claude').ask(Context.from_values(self.root), '¿A qué hora corre?').answer
         self.assertEqual((result['question'], result['source']), ('¿A qué hora corre?', 'No source cited'))
 
@@ -1226,7 +1229,7 @@ class SintoniaTest(unittest.TestCase):
                                ('https://hooks.slack.com/services/T000/B000/XXXXXXXX', 'https://[hidden]'),
                                ('La llave de caché: usuario42', 'La llave de caché: usuario42'),
                                ('primary key: user_id2', 'primary key: user_id2'),
-                               ('sintonia/tokens.py:120-135', 'sintonia/tokens.py:120-135'),
+                               ('meetintune/tokens.py:120-135', 'meetintune/tokens.py:120-135'),
                                ('max_tokens = 100000', 'max_tokens = 100000'),
                                ('La clave es sincronizacion_nocturna_job', 'La clave es sincronizacion_nocturna_job')):
             self.assertEqual(redact(text), expected)
@@ -1256,7 +1259,7 @@ class SintoniaTest(unittest.TestCase):
             self.assertEqual(Context.from_values(home / 'codigo').name, 'codigo')
             # A folder that contains a system one is broad too: `/private` contains `/private/etc`.
             disk = self.root / 'disco'
-            with patch('sintonia.context.SYSTEM', (disk / 'sistema/ajustes',)):
+            with patch('meetintune.context.SYSTEM', (disk / 'sistema/ajustes',)):
                 (disk / 'sistema/ajustes/red').mkdir(parents=True)
                 self.assertEqual([beyond_a_project(disk / folder, home) for folder in
                                   ('sistema', 'sistema/ajustes', 'sistema/ajustes/red', 'sistema/ajustes/nueva', 'otra')],
@@ -1303,7 +1306,7 @@ class SintoniaTest(unittest.TestCase):
 
     def test_keeps_a_question_heard_right_before_stopping(self):
         meeting = self.meeting(Claude('claude'))
-        with patch('sintonia.claude.subprocess.run', side_effect=subprocess.TimeoutExpired('claude', 1)):
+        with patch('meetintune.claude.subprocess.run', side_effect=subprocess.TimeoutExpired('claude', 1)):
             generation = meeting.command('start', 'microphone')['generation']
             meeting.accept_mic_text(generation, '¿Dónde se configura el tiempo de espera del cliente?')
             questions = meeting.command('stop', 'microphone')['questions']
@@ -1357,7 +1360,7 @@ class SintoniaTest(unittest.TestCase):
 class PackageTest(unittest.TestCase):
     def test_every_panel_file_exists_and_travels_in_the_package(self):
         from fnmatch import fnmatch
-        from sintonia.server import ASSETS, ROOT
+        from meetintune.server import ASSETS, ROOT
         declared = Path(__file__).resolve().parent.parent.joinpath('pyproject.toml').read_text(encoding='utf-8')
         patterns = [part for part in declared.split('"') if part.startswith('panel/')]
         for name, _kind in ASSETS.values():

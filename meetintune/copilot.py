@@ -43,7 +43,7 @@ class Copilot:
                                     'Copilot could run them. To allow it, turn on "Hooks and MCP servers" in Session '
                                     'permissions, or choose another agent.', found=found))
         environment = {name: value for name, value in os.environ.items() if name.upper() != ALLOW_ALL}
-        with tempfile.TemporaryDirectory(prefix='sintonia-copilot-') as directory:
+        with tempfile.TemporaryDirectory(prefix='meetintune-copilot-') as directory:
             usage = Path(directory) / 'usage.json'
             command = [self.executable, '--prompt', f'{INSTRUCTIONS}\n{AS_JSON}\n\n{request_for(context, question)}',
                        *READ_ONLY, '--output-format', 'json', '--stream', 'off', '--no-auto-update',

@@ -3,7 +3,7 @@ name: Site
 on:
   push:
     branches: [main]
-    paths: ["site/**", "docs/screenshots/**", "sintonia/panel/fonts/**", "sintonia/panel/brand/**", ".github/workflows/pages.yml"]
+    paths: ["site/**", "docs/screenshots/**", "meetintune/panel/fonts/**", "meetintune/panel/brand/**", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 # Only the deploy job can publish, and only to GitHub Pages. The actions are pinned by hash, as in CI.

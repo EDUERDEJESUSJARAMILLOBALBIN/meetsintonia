@@ -27,11 +27,11 @@ def in_utf8():
     """
     if sys.platform != 'win32' or sys.flags.utf8_mode:
         return
-    # It relaunches as a module: that works whether it started with `assistant.py` or the installed `meetsintonia` command.
+    # It relaunches as a module: that works whether it started with `assistant.py` or the installed `meetintune` command.
     package = str(Path(__file__).resolve().parent.parent)
     path = os.pathsep.join(filter(None, (package, os.environ.get('PYTHONPATH'))))
     try:
-        sys.exit(subprocess.run([sys.executable, '-X', 'utf8', '-m', 'sintonia', *sys.argv[1:]],
+        sys.exit(subprocess.run([sys.executable, '-X', 'utf8', '-m', 'meetintune', *sys.argv[1:]],
                                 env={**os.environ, 'PYTHONPATH': path}).returncode)
     except KeyboardInterrupt:
         sys.exit(0)
@@ -41,8 +41,8 @@ def main():
     in_utf8()
     # The terminal speaks the language of the system; the panel says its own on every request.
     i18n.use(i18n.system_language())
-    parser = argparse.ArgumentParser(prog='meetsintonia', description=t('Local Meet Sintonía panel'))
-    parser.add_argument('--version', action='version', version=f'Meet Sintonía {__version__}')
+    parser = argparse.ArgumentParser(prog='meetintune', description=t('Local Meet in Tune panel'))
+    parser.add_argument('--version', action='version', version=f'Meet in Tune {__version__}')
     parser.add_argument('--workspace', type=Path, help=t('Context folder'))
     parser.add_argument('--agent', choices=AGENTS, help=t('Answering agent'))
     parser.add_argument('--session', help=t('Name or ID of an agent session'))
@@ -102,7 +102,7 @@ def main():
     try:
         entry = Entry(access_key())
     except OSError as error:
-        parser.exit(1, t('The access key could not be saved in the Sintonia data folder. {error}', error=error) + '\n')
+        parser.exit(1, t('The access key could not be saved in the MeetInTune data folder. {error}', error=error) + '\n')
     transcript = options.transcript.expanduser().resolve() if options.transcript else None
     meeting = Meeting(detect(), sessions, active, store.save if store else None, transcript, options.auto_capture,
                       detect)
@@ -116,7 +116,7 @@ def main():
                 return f'http://127.0.0.1:{server.server_port}/#entry={entry.code}'
 
             entry.announce = lambda: print(t('Link for another browser: {link}', link=link()), flush=True)
-            print(t('Meet Sintonía is available at {link}\nThe link gives your browser the access key of this computer and '
+            print(t('Meet in Tune is available at {link}\nThe link gives your browser the access key of this computer and '
                     'works only once. Press Ctrl+C to close.', link=link()), flush=True)
             if options.open:
                 open_url(link())

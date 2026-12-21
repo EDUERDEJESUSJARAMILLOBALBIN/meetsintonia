@@ -56,7 +56,7 @@ class Parakeet:
         if not self.lock.acquire(blocking=False):
             raise RuntimeError(t('Parakeet is still processing the previous phrase.'))
         try:
-            with tempfile.TemporaryDirectory(prefix='sintonia-audio-') as directory:
+            with tempfile.TemporaryDirectory(prefix='meetintune-audio-') as directory:
                 wav = Path(directory) / 'input.wav'
                 wav.write_bytes(data)
                 command = [self.executable, f'--encoder={self.model / FILES[0]}', f'--decoder={self.model / FILES[1]}',

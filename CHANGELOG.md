@@ -2,6 +2,17 @@
 
 Versions follow [SemVer](https://semver.org/). While it is 0.x, a minor version may change behavior.
 
+## 0.4.0 — 2026-12-21
+
+The project is now called **Meet in Tune** (it was Meet Sintonía): the name says what it is for, a meeting in tune with the code.
+
+- The repository is `eduer-jb/meetintune`, the command and the package are `meetintune`, and the Python package folder is `meetintune/`. Reinstall with `pipx install git+https://github.com/eduer-jb/meetintune.git@v0.4.0`; `python3 assistant.py` works as before.
+- The data folder is now `MeetInTune`. If you already have the `Sintonia` folder, it keeps being used and nothing is moved; to adopt the new name, close the panel and rename the folder.
+- Each browser needs the entry link once more: the saved access key and the panel language are stored under the new name.
+- New wordmark with the new name, set in Red Hat Display; the icon does not change.
+- The project has a site: https://eduer-jb.github.io/meetintune/
+- The screenshots show the panel at work, with demo data.
+
 ## 0.3.2 — 2026-12-21
 
 - A browser without the access key now says so where you look: "Access key needed" on the main button and the steps in the questions area, instead of an "Open local panel" button that only reloaded the page.

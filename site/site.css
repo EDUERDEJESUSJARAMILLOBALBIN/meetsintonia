@@ -1,4 +1,4 @@
-/* The site of Meet Sintonía. Plain CSS, no build step and nothing loaded from other sites: the same rule as the panel. */
+/* The site of Meet in Tune. Plain CSS, no build step and nothing loaded from other sites: the same rule as the panel. */
 @font-face { font-family: 'Red Hat Display'; src: url('assets/fonts/RedHatDisplay.ttf') format('truetype'); font-weight: 300 900; font-display: swap; }
 @font-face { font-family: 'Red Hat Text'; src: url('assets/fonts/RedHatText.ttf') format('truetype'); font-weight: 300 700; font-display: swap; }
 @font-face { font-family: 'Red Hat Mono'; src: url('assets/fonts/RedHatMono.ttf') format('truetype'); font-weight: 300 700; font-display: swap; }
@@ -149,3 +149,6 @@ pre { padding: 14px 16px; background: #0a1220; border: 1px solid var(--border); 
   .agents dt { padding-bottom: 2px; }
   pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 }
+
+.footer-brand span { margin-left: 12px; color: var(--muted); font-size: .875rem; font-weight: 400; }
+@media (max-width: 600px) { .footer-brand { flex-wrap: wrap; } .footer-brand span { margin-left: 0; flex-basis: 100%; } }

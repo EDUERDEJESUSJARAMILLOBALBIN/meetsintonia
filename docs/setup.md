@@ -1,6 +1,6 @@
-# How to run Meet Sintonía
+# How to run Meet in Tune
 
-Meet Sintonía is a local panel that listens to a meeting, detects the questions and answers them with Claude Code, Codex, Antigravity, Copilot or OpenCode using a folder on your machine as context. Everything runs on your machine: the audio is transcribed with local Whisper and only the detected questions are sent to the agent.
+Meet in Tune is a local panel that listens to a meeting, detects the questions and answers them with Claude Code, Codex, Antigravity, Copilot or OpenCode using a folder on your machine as context. Everything runs on your machine: the audio is transcribed with local Whisper and only the detected questions are sent to the agent.
 
 ## Requirements
 
@@ -21,8 +21,8 @@ These steps are the ones for macOS. On Linux and Windows, open the panel and fol
 2. Download the transcription model (487 MB) and the voice detector (less than 1 MB):
 
    ```sh
-   mkdir -p ~/Library/Application\ Support/Sintonia/models
-   cd ~/Library/Application\ Support/Sintonia/models
+   mkdir -p ~/Library/Application\ Support/MeetInTune/models
+   cd ~/Library/Application\ Support/MeetInTune/models
    curl -fL -O https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.bin
    curl -fL -O https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v5.1.2.bin
    ```
@@ -31,20 +31,20 @@ These steps are the ones for macOS. On Linux and Windows, open the panel and fol
 
 ## Open the panel
 
-From the `meetsintonia` folder:
+From the `meetintune` folder:
 
 ```sh
-cd meetsintonia
+cd meetintune
 python3 assistant.py --profile --open
 ```
 
 On Windows, from PowerShell, the command is `python assistant.py --profile --open`.
 
-If you installed it with `pipx` or `uvx` (see the [README](../README.md)), the command is `meetsintonia --profile --open` from any folder.
+If you installed it with `pipx` or `uvx` (see the [README](../README.md)), the command is `meetintune --profile --open` from any folder.
 
 The panel is at `http://127.0.0.1:8767/`. The first time, open it with the full link that Terminal shows: it gives Chrome your machine's access key. Each link works only once; if it was opened in another browser, copy into Chrome the new link that Terminal shows below it. To close it, press Ctrl+C in Terminal.
 
-On macOS you can also double-click `Open Meet Sintonia.command`. If macOS blocks it because it comes from a downloaded file, use the Terminal command.
+On macOS you can also double-click `Open Meet in Tune.command`. If macOS blocks it because it comes from a downloaded file, use the Terminal command.
 
 ## First use
 
@@ -62,7 +62,7 @@ Listening and transcribing spend no tokens. Each detected question, however, is 
 
 ## If something fails
 
-- **The panel says local Whisper is not available yet:** `whisper-cpp` is missing or the file `ggml-small.bin` is not in the `models` subfolder of the data folder (on macOS, `~/Library/Application Support/Sintonia/models/`). The panel says so under **Transcription**, with the steps for your system.
+- **The panel says local Whisper is not available yet:** `whisper-cpp` is missing or the file `ggml-small.bin` is not in the `models` subfolder of the data folder (on macOS, `~/Library/Application Support/MeetInTune/models/`). The panel says so under **Transcription**, with the steps for your system.
 - **The panel says "Access key needed":** that browser does not have the key yet. It happens in another browser, in a private window and after clearing the site's data. Copy into it the most recent link that Terminal shows: after each use Terminal prints a new one under "Link for another browser". A private window forgets the key when it closes.
 - **Port 8767 is in use:** open the panel on another port, for example `python3 assistant.py --profile --open --port 8770`.
 - **A query error on every card:** the agent is not signed in or its version is old. Try it in Terminal inside the context folder.

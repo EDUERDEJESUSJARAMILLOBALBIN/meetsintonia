@@ -45,7 +45,7 @@ function write(id, value) {
 // link: the key does not travel in the link, and an invalid code does not replace a key that works.
 let accessKey = '';
 try {
-  accessKey = localStorage.getItem('sintonia-key') || '';
+  accessKey = localStorage.getItem('meetintune-key') || '';
 } catch {
   // Without storage, the key lasts as long as the tab.
 }
@@ -55,12 +55,12 @@ async function enter() {
   history.replaceState(null, '', location.pathname);
   try {
     const response = await fetch('/api/enter', { method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Sintonia-Language': i18n.language }, body: JSON.stringify({ code }) });
+      headers: { 'Content-Type': 'application/json', 'X-MeetInTune-Language': i18n.language }, body: JSON.stringify({ code }) });
     const result = await response.json();
     if (!response.ok) throw new Error(result.error);
     accessKey = result.key;
     try {
-      localStorage.setItem('sintonia-key', accessKey);
+      localStorage.setItem('meetintune-key', accessKey);
     } catch {
       // Same as above.
     }
@@ -75,7 +75,7 @@ let needsKey = '';
 
 let build = null;
 async function api(path, body) {
-  const options = { cache: 'no-store', headers: { 'X-Sintonia-Key': accessKey, 'X-Sintonia-Language': i18n.language } };
+  const options = { cache: 'no-store', headers: { 'X-MeetInTune-Key': accessKey, 'X-MeetInTune-Language': i18n.language } };
   if (body !== undefined) {
     options.method = 'POST';
     options.headers['Content-Type'] = 'application/json';
@@ -86,7 +86,7 @@ async function api(path, body) {
   try {
     result = await response.json();
   } catch {
-    throw new Error(t('The local panel did not recognize the action. Close Meet Sintonía and open it again to load the current version.'));
+    throw new Error(t('The local panel did not recognize the action. Close Meet in Tune and open it again to load the current version.'));
   }
   needsKey = response.status === 401 ? spentLink || result.error : '';
   if (response.ok) spentLink = '';
@@ -184,8 +184,8 @@ const mic = new LocalMicrophone(micStatus, (text) => {
 }, async (audio, signal) => {
   const response = await fetch('/api/audio', {
     method: 'POST', signal,
-    headers: { 'Content-Type': 'audio/wav', 'X-Sintonia-Generation': String(micGeneration), 'X-Sintonia-Key': accessKey,
-      'X-Sintonia-Language': i18n.language },
+    headers: { 'Content-Type': 'audio/wav', 'X-MeetInTune-Generation': String(micGeneration), 'X-MeetInTune-Key': accessKey,
+      'X-MeetInTune-Language': i18n.language },
     body: audio
   });
   const result = await response.json();
@@ -502,7 +502,7 @@ function listen(mode) {
 async function downloadSummary(link) {
   try {
     const response = await fetch(link.href, { cache: 'no-store',
-      headers: { 'X-Sintonia-Key': accessKey, 'X-Sintonia-Language': i18n.language } });
+      headers: { 'X-MeetInTune-Key': accessKey, 'X-MeetInTune-Language': i18n.language } });
     if (!response.ok) throw new Error();
     const file = document.createElement('a');
     file.href = URL.createObjectURL(await response.blob());
@@ -681,7 +681,7 @@ window.addEventListener('pagehide', () => {
     // `keepalive` lets the call finish even if the page closes; a `sendBeacon` cannot carry the key.
     if (shouldStop) {
       fetch('/api/listen', { method: 'POST', keepalive: true, body: '{"action":"stop"}',
-        headers: { 'Content-Type': 'application/json', 'X-Sintonia-Key': accessKey, 'X-Sintonia-Language': i18n.language } });
+        headers: { 'Content-Type': 'application/json', 'X-MeetInTune-Key': accessKey, 'X-MeetInTune-Language': i18n.language } });
     }
   }
 });

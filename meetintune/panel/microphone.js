@@ -44,7 +44,7 @@ class LocalMicrophone {
       this.onStatus(t('Preparing audio capture.'));
       this.audio = new AudioContext({ sampleRate: 16000 });
       await this.audio.audioWorklet.addModule('/microphone-worklet.js');
-      this.node = new AudioWorkletNode(this.audio, 'sintonia-capture', { outputChannelCount: [1] });
+      this.node = new AudioWorkletNode(this.audio, 'meetintune-capture', { outputChannelCount: [1] });
       this.node.port.onmessage = (event) => {
         if (event.data.samples) {
           this.enqueue(event.data.samples);

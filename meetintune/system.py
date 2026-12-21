@@ -15,19 +15,27 @@ NAME = 'windows' if sys.platform == 'win32' else 'macos' if sys.platform == 'dar
 ARCH = 'arm64' if platform.machine().lower() in ('arm64', 'aarch64') else 'x64'
 # With the full path: by its name, Windows would look for it first in the folder the panel was opened from.
 POWERSHELL = str(Path(os.environ.get('SystemRoot') or 'C:/Windows') / 'System32/WindowsPowerShell/v1.0/powershell.exe')
-PROMPT = N_('Select the context folder for Meet Sintonía')
+PROMPT = N_('Select the context folder for Meet in Tune')
+
+
+PREVIOUS = 'Sintonia'  # The data folder before the project was renamed.
 
 
 def support_folder(name=NAME, home=None, environ=None):
-    """Data folder of Meet Sintonía: sessions, transcription models and settings."""
+    """Data folder of Meet in Tune: sessions, transcription models and settings.
+
+    Whoever already has the folder with the previous name keeps using it: their sessions and models stay where they are.
+    """
     home = Path(home or Path.home())
     environ = os.environ if environ is None else environ
     if name == 'macos':
-        return home / 'Library/Application Support/Sintonia'
-    if name == 'windows':
+        base = home / 'Library/Application Support'
+    elif name == 'windows':
         # Local and not Roaming: the models weigh hundreds of megabytes and must not travel with the profile.
-        return Path(environ.get('LOCALAPPDATA') or home / 'AppData/Local') / 'Sintonia'
-    return Path(environ.get('XDG_DATA_HOME') or home / '.local/share') / 'Sintonia'
+        base = Path(environ.get('LOCALAPPDATA') or home / 'AppData/Local')
+    else:
+        base = Path(environ.get('XDG_DATA_HOME') or home / '.local/share')
+    return base / PREVIOUS if (base / PREVIOUS).is_dir() else base / 'MeetInTune'
 
 
 SUPPORT = support_folder()
