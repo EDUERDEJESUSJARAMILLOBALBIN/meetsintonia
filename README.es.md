@@ -36,6 +36,8 @@ Una reunión en inglés se puede leer en español, o al revés: la tarjeta muest
 - **Lo que el agente lee para responder va a su proveedor**, con tu propia cuenta, igual que cuando usas ese agente a mano en esa carpeta. Meet in Tune no añade ningún otro destino ni tiene servidor propio.
 - **Las búsquedas web solo salen si eliges «Carpeta y web» o «Solo web».**
 
+**Avisa a las personas de la llamada.** Meet in Tune transcribe lo que dicen todos, aunque solo guarde las preguntas. Según dónde estén tú y ellas, la ley puede exigir su consentimiento, y tu empresa o tu cliente pueden tener reglas sobre herramientas de reuniones y sobre enviar código o preguntas a un proveedor de IA. Comprobarlo te corresponde.
+
 Cómo protege tus datos y qué límites tiene está en [SECURITY.md](SECURITY.md).
 
 ## Abrir el panel
@@ -156,4 +158,4 @@ Los logos están en `meetintune/panel/brand/` con su guía de uso y colores (`GU
 
 ## Marcas de terceros
 
-Claude Code, Codex, Antigravity, Copilot, OpenCode, Whisper, Parakeet, Chrome, Edge, Brave, Firefox, Safari, BlackHole y VB-CABLE son marcas de sus respectivos dueños. Meet in Tune los nombra solo para indicar con qué herramientas funciona: no está afiliado a esas empresas ni patrocinado o avalado por ellas, y no incluye ni distribuye sus logos ni su software.
+Claude Code, Codex, Antigravity, Copilot, OpenCode, Whisper, Parakeet, Chrome, Edge, Brave, Firefox, Safari, BlackHole, VB-CABLE y los demás nombres mencionados son marcas de sus respectivos dueños. Meet in Tune los nombra solo para indicar con qué herramientas funciona: no está afiliado a esas empresas ni patrocinado o avalado por ellas, y no incluye ni distribuye sus logos ni su software.

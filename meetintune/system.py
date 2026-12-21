@@ -18,6 +18,18 @@ POWERSHELL = str(Path(os.environ.get('SystemRoot') or 'C:/Windows') / 'System32/
 PROMPT = N_('Select the context folder for Meet in Tune')
 
 
+def powershell_environment(environ=None):
+    """The environment for Windows PowerShell 5.1 without the module path of PowerShell 7.
+
+    Started from PowerShell 7, the panel inherits its PSModulePath, and 5.1 then loads the modules of 7 and fails on
+    commands as basic as Add-Type, Expand-Archive or Get-FileHash. Without the variable, 5.1 uses its own.
+    """
+    environ = dict(os.environ if environ is None else environ)
+    for key in [key for key in environ if key.upper() == 'PSMODULEPATH']:
+        del environ[key]
+    return environ
+
+
 PREVIOUS = 'Sintonia'  # The data folder before the project was renamed.
 
 
@@ -48,7 +60,8 @@ def install_folders(name=NAME, home=None, environ=None):
     if name == 'windows':
         local = Path(environ.get('LOCALAPPDATA') or home / 'AppData/Local')
         return (home / '.local/bin', local / 'Programs/OpenAI/Codex/bin', local / 'agy/bin',
-                local / 'Microsoft/WinGet/Links', home / '.opencode/bin')
+                local / 'Microsoft/WinGet/Links', Path(environ.get('ProgramFiles') or 'C:/Program Files') / 'WinGet/Links',
+                home / '.opencode/bin')
     return (home / '.local/bin', home / '.opencode/bin', Path('/opt/homebrew/bin'), Path('/usr/local/bin'),
             Path('/home/linuxbrew/.linuxbrew/bin'))
 
@@ -94,7 +107,7 @@ def choose_folder(name=NAME, run=subprocess.run, which=shutil.which):
                   f"$dialog.Description = '{prompt}'; "
                   "if ($dialog.ShowDialog() -eq 'OK') { $dialog.SelectedPath }")
         return run([POWERSHELL, '-NoProfile', '-STA', '-Command', script], capture_output=True, text=True,
-                   encoding='utf-8', timeout=120, check=True).stdout.strip()
+                   encoding='utf-8', timeout=120, check=True, env=powershell_environment()).stdout.strip()
     for program, arguments in (('zenity', ['--file-selection', '--directory', f'--title={prompt}']),
                                ('kdialog', ['--getexistingdirectory', str(Path.home()), '--title', prompt])):
         executable = which(program)

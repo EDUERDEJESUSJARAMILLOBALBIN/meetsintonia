@@ -421,6 +421,13 @@ class MeetInTuneTest(unittest.TestCase):
         run = lambda command, **_options: ran.append(command) or subprocess.CompletedProcess(command, 1, '/tmp/elegida\n', '')
         self.assertEqual(system.choose_folder('linux', run, lambda program: f'/usr/bin/{program}'), '/tmp/elegida')
         self.assertEqual(ran[0][0], '/usr/bin/zenity')
+        # Opened from PowerShell 7, Windows PowerShell must not load the modules of 7: Add-Type would fail.
+        options = []
+        run = lambda command, **given: options.append(given) or subprocess.CompletedProcess(command, 0, 'C:\\x\n', '')
+        with patch.dict(os.environ, {'PSModulePath': 'C:\\Program Files\\PowerShell\\7\\Modules'}):
+            self.assertEqual(system.choose_folder('windows', run), 'C:\\x')
+        self.assertNotIn('PSModulePath', options[0]['env'])
+        self.assertNotIn('PSMODULEPATH', {key.upper() for key in options[0]['env']})
 
         # On Windows there is no script: the message travels as one more argument of the agent command.
         opened = []

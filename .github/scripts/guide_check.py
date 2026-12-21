@@ -38,7 +38,13 @@ state = transcriber.missing(engine)
 state['executable'] = engine.executable or ''
 state['inside'] = bool(engine.executable) and Path(engine.executable).resolve().is_relative_to(system.SUPPORT.resolve())
 if state['ready'] and len(sys.argv) > 2:
-    text = engine.transcribe(Path(sys.argv[2]).read_bytes(), language='en')
+    try:
+        text = engine.transcribe(Path(sys.argv[2]).read_bytes(), language='en')
+    except RuntimeError as error:
+        cause = error.__cause__
+        detail = getattr(cause, 'stderr', None) or str(cause)
+        detail = detail.decode(errors='replace') if isinstance(detail, bytes) else str(detail)
+        raise SystemExit(f'{error} {detail.strip()[-600:]}')
     state.update(text=text, questions=list(extract_questions(text, 'en')))
 print(json.dumps(state))
 '''
@@ -53,8 +59,11 @@ def shell(command):
 
 def run(command, log):
     started = time.monotonic()
+    # A person opens Windows PowerShell from the Start menu; the runner starts it from PowerShell 7, whose modules
+    # would break Expand-Archive and Get-FileHash in 5.1.
+    environ = system.powershell_environment() if system.NAME == 'windows' else None
     done = subprocess.run(shell(command), cwd=Path.home(), stdin=subprocess.DEVNULL, capture_output=True, text=True,
-                          errors='replace', timeout=1200)
+                          errors='replace', timeout=1200, env=environ)
     log.append(f'$ {command}\n[exit {done.returncode}, {time.monotonic() - started:.0f} s]\n'
                f'{done.stdout[-3000:]}{done.stderr[-3000:]}')
     return done.returncode

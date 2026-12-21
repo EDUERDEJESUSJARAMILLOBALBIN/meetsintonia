@@ -35,6 +35,8 @@ A meeting in English can be read in Spanish, or the other way round: the card sh
 - **What the agent reads to answer goes to its provider**, with your own account, exactly as when you use that agent by hand in that folder. Meet in Tune adds no other destination and has no server of its own.
 - **Web searches go out only if you choose "Folder and web" or "Web only".**
 
+**Tell the people in the call.** Meet in Tune transcribes what everyone says, even though it keeps only the questions. Depending on where you and they are, the law may require their consent, and your employer or client may have rules about meeting tools and about sending code or questions to an AI provider. Checking this is your responsibility.
+
 How it protects your data and what its limits are is in [SECURITY.md](SECURITY.md).
 
 ## Open the panel
@@ -155,4 +157,4 @@ The logos are in `meetintune/panel/brand/` with their usage and color guide (`GU
 
 ## Third-party trademarks
 
-Claude Code, Codex, Antigravity, Copilot, OpenCode, Whisper, Parakeet, Chrome, Edge, Brave, Firefox, Safari, BlackHole and VB-CABLE are trademarks of their respective owners. Meet in Tune names them only to indicate which tools it works with: it is not affiliated with those companies nor sponsored or endorsed by them, and it does not include or distribute their logos or their software.
+Claude Code, Codex, Antigravity, Copilot, OpenCode, Whisper, Parakeet, Chrome, Edge, Brave, Firefox, Safari, BlackHole, VB-CABLE and other names mentioned are trademarks of their respective owners. Meet in Tune names them only to indicate which tools it works with: it is not affiliated with those companies nor sponsored or endorsed by them, and it does not include or distribute their logos or their software.
