@@ -19,14 +19,16 @@
   <meta property="og:image:alt" content="The Meet in Tune panel listening to a meeting, with a question answered from the code">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="alternate" hreflang="es" href="es/">
+  <link rel="icon" href="assets/brand/favicon.ico" sizes="32x32">
   <link rel="icon" href="assets/brand/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/brand/apple-touch-icon.png">
   <link rel="stylesheet" href="site.css">
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <header class="topbar">
     <div class="shell">
-      <a class="brand" href="./"><img src="assets/brand/logo-on-dark.svg" alt="Meet in Tune" width="166" height="36"></a>
+      <a class="brand" href="./"><img src="assets/brand/logo-on-dark.svg" alt="Meet in Tune" width="192" height="36"></a>
       <nav class="nav" aria-label="Sections">
         <a href="#how">How it works</a>
         <a href="#privacy">What leaves your computer</a>
@@ -47,7 +49,7 @@
             <a class="button primary" href="#start">Get started</a>
             <a class="button" href="https://github.com/eduer-jb/meetintune" rel="noopener noreferrer">View the code on GitHub</a>
           </div>
-          <p class="fine">Open source, MIT license. macOS, Linux and Windows. Runs with Python 3.9+, Chrome and the coding-agent CLI you already have.</p>
+          <p class="fine">Open source, MIT license. macOS, Linux and Windows. Runs with Python 3.9+, your browser and the coding-agent CLI you already have.</p>
         </div>
 
         <figure class="moment" aria-label="Example: of everything said in a meeting, only the question goes to the agent and comes back answered">
@@ -72,7 +74,7 @@
     <section id="how">
       <div class="shell">
         <h2 class="title">From a spoken question to an answer with its source</h2>
-        <p class="intro">It runs as a small panel in Chrome, next to your call. You choose a folder and an agent once per session, and the panel does the rest while the meeting goes on.</p>
+        <p class="intro">It runs as a small panel in your browser, next to your call. You choose a folder and an agent once per session, and the panel does the rest while the meeting goes on.</p>
         <figure class="shot">
           <picture>
             <source media="(max-width: 600px)" srcset="assets/screenshots/answers.png" width="1612" height="1914">
@@ -80,7 +82,7 @@
           </picture>
         </figure>
         <ol class="steps">
-          <li><h3>Listen</h3><p>Chrome shares the tab of the call or your microphone. Whisper or Parakeet transcribe the audio on your machine and the audio is deleted.</p></li>
+          <li><h3>Listen</h3><p>The browser shares the tab of the call, or reads it from an audio input, plus your microphone. Whisper or Parakeet transcribe the audio on your machine and the audio is deleted.</p></li>
           <li><h3>Detect</h3><p>Rules, not a model, pick out the phrases that are questions. Everything else is discarded and never saved.</p></li>
           <li><h3>Ask</h3><p>Each question is one read-only query to your agent, in the folder you chose, on the web, or both.</p></li>
           <li><h3>Answer</h3><p>A card shows a short answer with its source: file and line, or web page. With no evidence, it says so. Copy it, or open the agent with your own settings to go further.</p></li>
@@ -145,7 +147,7 @@
           <h2 class="title">Get started</h2>
           <p class="intro">You need four things. The panel checks them and shows the steps for your system when one is missing.</p>
           <ul class="needs">
-            <li><strong>Python 3.9 or later</strong> and <strong>Chrome</strong>.</li>
+            <li><strong>Python 3.9 or later</strong> and <strong>a current browser</strong>. To share a tab with its audio: Chrome, Edge or another Chromium-based browser. In Firefox or Safari, and for desktop Zoom or Teams, a virtual audio device brings the call; the panel shows how.</li>
             <li><strong>One agent</strong> installed and signed in.</li>
             <li><strong>A transcription engine:</strong> whisper.cpp or sherpa-onnx, with its model.</li>
             <li><strong>A folder</strong> with the project the meeting is about, or web only.</li>
@@ -165,7 +167,7 @@ python3 assistant.py --profile --open
 <pre tabindex="0"><code>pipx install git+https://github.com/eduer-jb/meetintune.git@v0.4.0
 meetintune --profile --open</code></pre>
           </div>
-          <p class="note">The panel opens in Chrome at http://127.0.0.1:8767/. It is standard-library Python and plain HTML, CSS and JavaScript: no pip packages and nothing loaded from the internet. The only outside pieces are the transcription engine and your agent. The full guide is in <a href="https://github.com/eduer-jb/meetintune/blob/main/docs/setup.md" rel="noopener noreferrer">docs/setup.md</a>.</p>
+          <p class="note">The panel opens in your browser at http://127.0.0.1:8767/. It is standard-library Python and plain HTML, CSS and JavaScript: no pip packages and nothing loaded from the internet. The only outside pieces are the transcription engine and your agent. The full guide is in <a href="https://github.com/eduer-jb/meetintune/blob/main/docs/setup.md" rel="noopener noreferrer">docs/setup.md</a>.</p>
         </div>
       </div>
     </section>
@@ -183,7 +185,7 @@ meetintune --profile --open</code></pre>
           <a href="es/" lang="es" hreflang="es">Español</a>
         </p>
       </div>
-      <p class="legal">Made by <a href="https://github.com/eduer-jb" rel="noopener noreferrer">Eduer Jaramillo</a>. Claude Code, Codex, Antigravity, Copilot, OpenCode, Whisper, Parakeet and Chrome are trademarks of their respective owners. Meet in Tune names them only to say which tools it works with: it is not affiliated with those companies nor sponsored or endorsed by them. This page uses no cookies, no analytics and no scripts.</p>
+      <p class="legal">Made by <a href="https://github.com/eduer-jb" rel="noopener noreferrer">Eduer Jaramillo</a>. Claude Code, Codex, Antigravity, Copilot, OpenCode, Whisper, Parakeet, Chrome, Edge, Brave, Firefox, Safari, BlackHole and VB-CABLE are trademarks of their respective owners. Meet in Tune names them only to say which tools it works with: it is not affiliated with those companies nor sponsored or endorsed by them. This page uses no cookies, no analytics and no scripts.</p>
     </div>
   </footer>
 </body>

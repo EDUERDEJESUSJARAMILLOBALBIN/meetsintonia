@@ -1,4 +1,5 @@
-// Captures the microphone and, in meeting mode, also the audio shared by the tab or screen of the call.
+// Captures the microphone and, in meeting mode, also the audio of the call: shared from a tab or screen, or read from
+// an audio input that carries it (a virtual device such as BlackHole or VB-CABLE), which works in any browser.
 class LocalMicrophone {
   constructor(onStatus, onText, transcribe, onDisconnect) {
     this.onStatus = onStatus;
@@ -18,6 +19,7 @@ class LocalMicrophone {
     this.lastFrame = 0;
     this.reportedQuiet = false;
     this.monitor = null;
+    this.meetingInput = '';  // Empty: share a tab or screen. Otherwise, the id of the input that carries the call.
   }
 
   get active() {
@@ -34,9 +36,6 @@ class LocalMicrophone {
     const media = navigator.mediaDevices;
     if (!media?.getUserMedia || !window.AudioContext) {
       throw new Error(t('Open the local panel in a browser with microphone access.'));
-    }
-    if (mode === 'meeting' && !media.getDisplayMedia) {
-      throw new Error(t('This browser cannot share meeting audio. Use Chrome.'));
     }
     this.mode = mode;
     try {
@@ -78,13 +77,29 @@ class LocalMicrophone {
       this.onStatus(this.waiting);
     } catch (error) {
       this.stop();
-      if (error.name === 'NotAllowedError') throw new Error(t('Allow the microphone in Chrome and try again.'));
-      if (error.name === 'NotFoundError') throw new Error(t('Chrome found no available microphone.'));
+      if (error.name === 'NotAllowedError') throw new Error(t('Allow the microphone in your browser and try again.'));
+      if (error.name === 'NotFoundError') throw new Error(t('The browser found no available microphone.'));
       throw error;
     }
   }
 
   async shareMeeting(media) {
+    if (this.meetingInput) {
+      this.onStatus(t('Opening the meeting audio input.'));
+      try {
+        // As it comes: the call is already clean, and echo cancellation would erase the voices it carries.
+        this.shared = await media.getUserMedia({ audio: { deviceId: { exact: this.meetingInput },
+          echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+      } catch (error) {
+        if (error.name === 'NotAllowedError') throw new Error(t('Allow the microphone in your browser and try again.'));
+        throw new Error(t('The meeting audio input is not available. Choose another one in Meeting audio.'));
+      }
+      return;
+    }
+    // Only Chromium browsers include the audio when sharing; Firefox and Safari share the image alone.
+    if (!media.getDisplayMedia || !sharesTabAudio()) {
+      throw new Error(t('This browser does not share the audio of a tab. In Meeting audio, choose an input that carries the call, or use Chrome, Edge or another Chromium-based browser.'));
+    }
     this.onStatus(t('Choose the meeting tab or screen and turn on the option to share audio.'));
     try {
       this.shared = await media.getDisplayMedia({
@@ -96,7 +111,7 @@ class LocalMicrophone {
     } catch {
       throw new Error(t('The meeting was not shared. Choose the tab or screen of the call to listen to it.'));
     }
-    // The video track stays open unused: Chrome requires it to share the audio.
+    // The video track stays open unused: Chromium requires it to share the audio.
     if (!this.shared.getAudioTracks().length) {
       this.shared.getTracks().forEach((track) => track.stop());
       throw new Error(t('The meeting was shared without audio. Try again and turn on the option to also share audio.'));
@@ -126,7 +141,7 @@ class LocalMicrophone {
     const now = performance.now();
     const tracks = [this.stream, this.shared].flatMap((source) => source?.getAudioTracks() || []);
     if (tracks.every((track) => track.muted) || this.audio.state !== 'running' || now - this.lastFrame > 3000) {
-      this.onStatus(t('Chrome stopped delivering audio. Stop and start listening again.'));
+      this.onStatus(t('The browser stopped delivering audio. Stop and start listening again.'));
       this.reportedQuiet = true;
     } else if (!this.reportedQuiet && now - this.lastSignal > 8000) {
       this.onStatus(t('Listening. No voice with enough signal yet.'));
@@ -180,6 +195,11 @@ class LocalMicrophone {
     this.mode = null;
     this.listening = false;
   }
+}
+
+// Chromium browsers say so: Firefox and Safari do not expose these brands, and they do not share tab audio either.
+function sharesTabAudio() {
+  return Boolean(navigator.userAgentData?.brands?.some(({ brand }) => brand === 'Chromium'));
 }
 
 function encodeWav(samples) {

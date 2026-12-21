@@ -2,6 +2,15 @@
 
 Versions follow [SemVer](https://semver.org/). While it is 0.x, a minor version may change behavior.
 
+## Unreleased
+
+- **Meeting audio** chooses where the call comes from: a shared tab or screen (Chrome, Edge, Brave and other Chromium-based browsers), or an audio input that carries it. With a virtual audio device (BlackHole on macOS, VB-CABLE on Windows, the output monitor on Linux) the meeting is heard in any browser, Firefox and Safari included, and from desktop Zoom or Teams. The panel shows the steps for each system.
+- In a browser that does not share tab audio, the panel says so before opening the share picker, instead of failing after it.
+- The texts no longer ask for Chrome: the panel works in any current browser.
+- On Linux, Whisper is now installed from the official whisper.cpp build into the data folder, with `sudo apt install libgomp1` as its only system step. The guide used to ask for Homebrew, which most Linux systems do not have.
+- The setup guides are now tested: every change checks their commands, and every week a workflow runs them on Linux, Windows and macOS and transcribes a spoken question with each engine.
+- New logos: the waves symbol in its square and the wordmark, for dark and light backgrounds, with favicon and phone icon. The README shows the version that matches the GitHub theme.
+
 ## 0.4.0 — 2026-12-21
 
 The project is now called **Meet in Tune** (it was Meet Sintonía): the name says what it is for, a meeting in tune with the code.

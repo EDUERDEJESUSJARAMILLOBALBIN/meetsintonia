@@ -1,4 +1,4 @@
-<p align="center"><img src="meetintune/panel/brand/meet-in-tune.svg" alt="Meet in Tune" width="520"></p>
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="meetintune/panel/brand/logo-on-dark.svg"><img src="meetintune/panel/brand/logo-on-light.svg" alt="Meet in Tune" width="480"></picture></p>
 
 <p align="center"><em>Tu agente de IA, en sintonía con la reunión.</em></p>
 
@@ -40,7 +40,7 @@ Cómo protege tus datos y qué límites tiene está en [SECURITY.md](SECURITY.md
 
 ## Abrir el panel
 
-Ejecuta `python3 assistant.py --profile --open` en una terminal desde esta carpeta (en Windows, `python assistant.py --profile --open` en PowerShell). El panel se abre en `http://127.0.0.1:8767/`. Úsalo en Chrome. La terminal muestra un enlace de entrada: la primera vez entra con él (`--open` lo hace por ti) y Chrome guarda la clave de acceso de tu equipo. El enlace sirve una sola vez; al usarlo, la terminal muestra otro por si quieres entrar desde otro navegador.
+Ejecuta `python3 assistant.py --profile --open` en una terminal desde esta carpeta (en Windows, `python assistant.py --profile --open` en PowerShell). El panel se abre en `http://127.0.0.1:8767/`. Úsalo en cualquier navegador actual; para compartir el audio de una pestaña, en Chrome, Edge u otro navegador basado en Chromium. La terminal muestra un enlace de entrada: la primera vez entra con él (`--open` lo hace por ti) y Chrome guarda la clave de acceso de tu equipo. El enlace sirve una sola vez; al usarlo, la terminal muestra otro por si quieres entrar desde otro navegador.
 
 ### Instalarlo como orden
 
@@ -109,7 +109,12 @@ Cada consulta usa la CLI del agente con tu autenticación, en modo de solo lectu
 
 ## Escuchar
 
-**Escuchar reunión** capta el audio de la llamada y tu micrófono. Chrome pide elegir qué compartir. Para Meet, Zoom o Teams en el navegador, elige la pestaña de la llamada y deja activado «Compartir también el audio de la pestaña». Para una aplicación de escritorio, elige la pantalla completa y activa el audio del sistema si Chrome lo ofrece. Si no compartes audio, Meet in Tune avisa y no inicia la escucha. Usa auriculares para que tu micrófono no repita la voz de los demás.
+**Escuchar reunión** capta el audio de la llamada y tu micrófono. **Audio de la reunión** dice de dónde sale la llamada:
+
+- **Compartir una pestaña o pantalla** (Chrome, Edge, Brave y otros navegadores basados en Chromium). El navegador pide elegir qué compartir. Para Meet, Zoom o Teams en el navegador, elige la pestaña de la llamada y deja activado «Compartir también el audio de la pestaña». Para una aplicación de escritorio, elige la pantalla completa y activa el audio del sistema si el navegador lo ofrece. Si no compartes audio, Meet in Tune avisa y no inicia la escucha.
+- **Una entrada que trae la llamada** (cualquier navegador, incluidos Firefox y Safari, y apps de escritorio). Un dispositivo de audio virtual recibe el sonido de la llamada: BlackHole en macOS, VB-CABLE en Windows o el monitor de la salida en Linux. Elígelo en **Audio de la reunión**; el panel muestra los pasos para tu sistema en **Cómo activarlo**.
+
+Usa auriculares para que tu micrófono no repita la voz de los demás.
 
 **Escuchar micrófono** capta solo tu voz. Sirve para probar o para hacer preguntas propias.
 
@@ -129,7 +134,7 @@ El agente relee su contexto completo en cada paso de cada consulta, así que el 
 
 ## Meeting Transcriber
 
-Solo en macOS. Como alternativa a compartir el audio en Chrome, Meet in Tune puede leer la transcripción en vivo de Meeting Transcriber. Inicia el panel con `--auto-capture`, o con `--transcript /ruta/al/archivo_live.jsonl` si la grabación ya está en marcha, y usa **Usar Meeting Transcriber**. [Exportación de transcripción](https://github.com/pasrom/meeting-transcriber/blob/main/docs/live-transcript.md), [API local](https://github.com/pasrom/meeting-transcriber/blob/main/docs/automation-api.md)
+Solo en macOS. Como alternativa a compartir el audio desde el navegador, Meet in Tune puede leer la transcripción en vivo de Meeting Transcriber. Inicia el panel con `--auto-capture`, o con `--transcript /ruta/al/archivo_live.jsonl` si la grabación ya está en marcha, y usa **Usar Meeting Transcriber**. [Exportación de transcripción](https://github.com/pasrom/meeting-transcriber/blob/main/docs/live-transcript.md), [API local](https://github.com/pasrom/meeting-transcriber/blob/main/docs/automation-api.md)
 
 ## Código y pruebas
 
@@ -151,4 +156,4 @@ Los logos están en `meetintune/panel/brand/` con su guía de uso y colores (`GU
 
 ## Marcas de terceros
 
-Claude Code, Codex, Antigravity, Copilot, OpenCode, Whisper, Parakeet y Chrome son marcas de sus respectivos dueños. Meet in Tune los nombra solo para indicar con qué herramientas funciona: no está afiliado a esas empresas ni patrocinado o avalado por ellas, y no incluye ni distribuye sus logos ni su software.
+Claude Code, Codex, Antigravity, Copilot, OpenCode, Whisper, Parakeet, Chrome, Edge, Brave, Firefox, Safari, BlackHole y VB-CABLE son marcas de sus respectivos dueños. Meet in Tune los nombra solo para indicar con qué herramientas funciona: no está afiliado a esas empresas ni patrocinado o avalado por ellas, y no incluye ni distribuye sus logos ni su software.

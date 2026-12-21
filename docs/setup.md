@@ -4,13 +4,21 @@ Meet in Tune is a local panel that listens to a meeting, detects the questions a
 
 ## Requirements
 
-- macOS, Linux or Windows, with Google Chrome.
+- macOS, Linux or Windows, with a current browser. Sharing the audio of a tab needs Chrome, Edge or another Chromium-based browser; in Firefox or Safari, the meeting is heard through a virtual audio device (see **Listen to meeting**, below).
 - Python 3.9 or later. On macOS it comes with the Xcode command line tools (`xcode-select --install`). The project uses no pip packages.
 - At least one agent installed and signed in: Claude Code, Codex, Antigravity CLI, GitHub Copilot CLI or OpenCode. It was tested with Claude Code 2.1.347, Codex 0.177.4, Antigravity CLI 1.5.31, Copilot CLI 1.0.126 and OpenCode 2.5.1; an older version may not accept the options the panel uses.
 
 ## Installation
 
 These steps are the ones for macOS. On Linux and Windows, open the panel and follow **How to set it up**, under **Transcription**: it shows the same commands adapted to your system, ready to copy.
+
+On Debian or Ubuntu, Whisper is the official whisper.cpp build unpacked in the data folder; only its system library needs `sudo` (use `whisper-bin-ubuntu-arm64` on ARM):
+
+```sh
+sudo apt install -y libgomp1
+mkdir -p "${XDG_DATA_HOME:-$HOME/.local/share}/MeetInTune/whisper" && cd "$_"
+curl -fL https://github.com/ggml-org/whisper.cpp/releases/download/b5907/whisper-bin-ubuntu-x64.tar.gz | tar -xz
+```
 
 1. Install Whisper with [Homebrew](https://brew.sh):
 
@@ -42,7 +50,7 @@ On Windows, from PowerShell, the command is `python assistant.py --profile --ope
 
 If you installed it with `pipx` or `uvx` (see the [README](../README.md)), the command is `meetintune --profile --open` from any folder.
 
-The panel is at `http://127.0.0.1:8767/`. The first time, open it with the full link that Terminal shows: it gives Chrome your machine's access key. Each link works only once; if it was opened in another browser, copy into Chrome the new link that Terminal shows below it. To close it, press Ctrl+C in Terminal.
+The panel is at `http://127.0.0.1:8767/`. The first time, open it with the full link that Terminal shows: it gives your browser your machine's access key. Each link works only once; if it was opened in another browser, copy the new link that Terminal shows below it. To close it, press Ctrl+C in Terminal.
 
 On macOS you can also double-click `Open Meet in Tune.command`. If macOS blocks it because it comes from a downloaded file, use the Terminal command.
 
@@ -51,8 +59,18 @@ On macOS you can also double-click `Open Meet in Tune.command`. If macOS blocks 
 1. In **Sessions**, press **New** and give it a name, for example that of the meeting or the project.
 2. Press **Choose folder** and select the repository you will be asked about. A folder with a single repository gives faster and more precise answers than a folder with many projects.
 3. Choose the answering agent among the ones you have installed. In **Vocabulary** type the project's proper names (products, modules, acronyms), separated by commas. Choose the **Meeting language** (Spanish, English or automatic). Save the context.
-4. Press **Listen to microphone**, accept Chrome's permission and ask a question out loud to test. The question appears as a card and the answer arrives when the agent finishes.
+4. Press **Listen to microphone**, accept the browser's permission and ask a question out loud to test. The question appears as a card and the answer arrives when the agent finishes.
 5. In a call, press **Listen to meeting**, choose the Meet, Zoom or Teams tab and leave "Also share tab audio" turned on. Use headphones so that your microphone does not repeat the voices of the others.
+
+### Listen to meeting in any browser, or to a desktop app
+
+Firefox and Safari share a tab without its audio, and a desktop Zoom or Teams has no tab to share. In those cases a virtual audio device receives the sound of the call, and the panel reads it like a microphone:
+
+- **macOS:** `brew install --cask blackhole-2ch`. In Audio MIDI Setup, create a Multi-Output Device with your speakers or headphones and BlackHole 2ch, and choose it as the output in System Settings, Sound.
+- **Windows:** install [VB-CABLE](https://vb-audio.com/Cable/) and choose CABLE Input as the speaker of the meeting. To keep hearing it, turn on "Listen to this device" in the properties of CABLE Output.
+- **Linux:** PipeWire and PulseAudio already offer each output as an input named "Monitor of …".
+
+Then choose that input in **Meeting audio** (BlackHole 2ch, CABLE Output or the monitor) and press **Listen to meeting**.
 
 Each card can be collapsed, copied, deleted or continued in Terminal with **Go deeper**. The arrow on each session downloads a Markdown summary with its questions and answers.
 

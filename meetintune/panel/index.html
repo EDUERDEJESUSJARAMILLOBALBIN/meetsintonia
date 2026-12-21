@@ -15,7 +15,7 @@
 <body>
   <header class="topbar">
     <div class="shell topbar-inner">
-      <h1 class="brand"><picture><source media="(max-width: 380px)" srcset="brand/icon.svg"><img src="brand/logo-on-dark.svg" alt="Meet in Tune" width="166" height="36"></picture></h1>
+      <h1 class="brand"><picture><source media="(max-width: 380px)" srcset="brand/icon.svg"><img src="brand/logo-on-dark.svg" alt="Meet in Tune" width="192" height="36"></picture></h1>
       <span class="preview"><span class="preview-dot" aria-hidden="true"></span><span id="preview-label" data-i18n>Microphone off</span></span>
     </div>
   </header>
@@ -196,7 +196,10 @@
               <p data-i18n>Light Whisper model (487 MB): it transcribes on your computer in under a second per sentence, without sending the audio to any service.</p>
               <ol>
                 <li data-needs="program"><span data-os="macos linux" data-i18n>Install the program from the terminal:</span><span data-os="windows" data-i18n>Install the program from PowerShell:</span>
-                  <span class="command" data-os="macos linux"><code>brew install whisper-cpp</code><button type="button" class="button secondary" data-copy data-i18n>Copy</button></span>
+                  <span class="command" data-os="macos"><code>brew install whisper-cpp</code><button type="button" class="button secondary" data-copy data-i18n>Copy</button></span>
+                  <span class="command" data-os="linux" data-arch="x64"><code>sudo apt install -y libgomp1 &amp;&amp; mkdir -p "${XDG_DATA_HOME:-$HOME/.local/share}/MeetInTune/whisper" &amp;&amp; cd "${XDG_DATA_HOME:-$HOME/.local/share}/MeetInTune/whisper" &amp;&amp; curl -fL https://github.com/ggml-org/whisper.cpp/releases/download/b5907/whisper-bin-ubuntu-x64.tar.gz | tar -xz</code><button type="button" class="button secondary" data-copy data-i18n>Copy</button></span>
+                  <span class="command" data-os="linux" data-arch="arm64"><code>sudo apt install -y libgomp1 &amp;&amp; mkdir -p "${XDG_DATA_HOME:-$HOME/.local/share}/MeetInTune/whisper" &amp;&amp; cd "${XDG_DATA_HOME:-$HOME/.local/share}/MeetInTune/whisper" &amp;&amp; curl -fL https://github.com/ggml-org/whisper.cpp/releases/download/b5907/whisper-bin-ubuntu-arm64.tar.gz | tar -xz</code><button type="button" class="button secondary" data-copy data-i18n>Copy</button></span>
+                  <span class="note" data-os="linux" data-i18n>The official whisper.cpp build, in your data folder. Only its system library, libgomp1, needs sudo; on Fedora it is sudo dnf install libgomp.</span>
                   <span class="command" data-os="windows"><code>mkdir -Force "$env:LOCALAPPDATA\MeetInTune\whisper" | Out-Null; cd "$env:LOCALAPPDATA\MeetInTune\whisper"; curl.exe -L -o whisper.zip https://github.com/ggml-org/whisper.cpp/releases/download/b5907/whisper-bin-x64.zip; Expand-Archive -Force whisper.zip .</code><button type="button" class="button secondary" data-copy data-i18n>Copy</button></span></li>
                 <li data-needs="modelFile"><span data-i18n>Download the model:</span>
                   <span class="command" data-os="macos"><code>mkdir -p ~/Library/Application\ Support/MeetInTune/models &amp;&amp; cd ~/Library/Application\ Support/MeetInTune/models &amp;&amp; curl -fL -O https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.bin -O https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v5.1.2.bin</code><button type="button" class="button secondary" data-copy data-i18n>Copy</button></span>
@@ -211,7 +214,10 @@
               <p data-i18n>Large Whisper model (574 MB): it gets more technical terms and proper names right, and takes about a second per sentence. It also runs on your computer.</p>
               <ol>
                 <li data-needs="program"><span data-os="macos linux" data-i18n>Install the program from the terminal:</span><span data-os="windows" data-i18n>Install the program from PowerShell:</span>
-                  <span class="command" data-os="macos linux"><code>brew install whisper-cpp</code><button type="button" class="button secondary" data-copy data-i18n>Copy</button></span>
+                  <span class="command" data-os="macos"><code>brew install whisper-cpp</code><button type="button" class="button secondary" data-copy data-i18n>Copy</button></span>
+                  <span class="command" data-os="linux" data-arch="x64"><code>sudo apt install -y libgomp1 &amp;&amp; mkdir -p "${XDG_DATA_HOME:-$HOME/.local/share}/MeetInTune/whisper" &amp;&amp; cd "${XDG_DATA_HOME:-$HOME/.local/share}/MeetInTune/whisper" &amp;&amp; curl -fL https://github.com/ggml-org/whisper.cpp/releases/download/b5907/whisper-bin-ubuntu-x64.tar.gz | tar -xz</code><button type="button" class="button secondary" data-copy data-i18n>Copy</button></span>
+                  <span class="command" data-os="linux" data-arch="arm64"><code>sudo apt install -y libgomp1 &amp;&amp; mkdir -p "${XDG_DATA_HOME:-$HOME/.local/share}/MeetInTune/whisper" &amp;&amp; cd "${XDG_DATA_HOME:-$HOME/.local/share}/MeetInTune/whisper" &amp;&amp; curl -fL https://github.com/ggml-org/whisper.cpp/releases/download/b5907/whisper-bin-ubuntu-arm64.tar.gz | tar -xz</code><button type="button" class="button secondary" data-copy data-i18n>Copy</button></span>
+                  <span class="note" data-os="linux" data-i18n>The official whisper.cpp build, in your data folder. Only its system library, libgomp1, needs sudo; on Fedora it is sudo dnf install libgomp.</span>
                   <span class="command" data-os="windows"><code>mkdir -Force "$env:LOCALAPPDATA\MeetInTune\whisper" | Out-Null; cd "$env:LOCALAPPDATA\MeetInTune\whisper"; curl.exe -L -o whisper.zip https://github.com/ggml-org/whisper.cpp/releases/download/b5907/whisper-bin-x64.zip; Expand-Archive -Force whisper.zip .</code><button type="button" class="button secondary" data-copy data-i18n>Copy</button></span></li>
                 <li data-needs="modelFile"><span data-i18n>Download the model:</span>
                   <span class="command" data-os="macos"><code>mkdir -p ~/Library/Application\ Support/MeetInTune/models &amp;&amp; cd ~/Library/Application\ Support/MeetInTune/models &amp;&amp; curl -fL -O https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin -O https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v5.1.2.bin</code><button type="button" class="button secondary" data-copy data-i18n>Copy</button></span>
@@ -240,6 +246,32 @@
                 <a href="https://github.com/k2-fsa/sherpa-onnx" target="_blank" rel="noopener noreferrer" data-i18n>sherpa-onnx project</a></p>
             </details>
             <p class="engine-message" id="engine-message" role="status"></p>
+            <div class="meeting-source">
+              <label class="meeting-source-label" for="meeting-input" data-i18n>Meeting audio</label>
+              <select id="meeting-input"><option value="" data-i18n>Share a tab or screen</option></select>
+              <p class="meeting-source-hint" id="meeting-input-hint" role="status"></p>
+              <details class="setup" id="meeting-input-setup">
+                <summary><span data-i18n>Listen to the meeting in any browser, or to Zoom and Teams on the desktop.</span> <span data-i18n>How to set it up</span></summary>
+                <p data-i18n>A virtual audio device receives the sound of the call and offers it as an input that every browser can read. Use headphones, so your microphone hears only you.</p>
+                <ol data-os="macos">
+                <li><span data-i18n>Install BlackHole from the terminal (it asks for your password):</span>
+                  <span class="command"><code>brew install --cask blackhole-2ch</code><button type="button" class="button secondary" data-copy data-i18n>Copy</button></span></li>
+                <li data-i18n>In Audio MIDI Setup, press + and create a Multi-Output Device with your speakers or headphones and BlackHole 2ch.</li>
+                <li data-i18n>In System Settings, Sound, choose that Multi-Output Device as the output: you keep hearing the call and BlackHole receives it.</li>
+                <li data-i18n>Here, choose BlackHole 2ch in Meeting audio.</li>
+                </ol>
+                <ol data-os="windows">
+                <li><span data-i18n>Install VB-CABLE from its site and restart.</span> <a href="https://vb-audio.com/Cable/" target="_blank" rel="noopener noreferrer">vb-audio.com/Cable</a></li>
+                <li data-i18n>In the meeting app or in the Windows sound settings, choose CABLE Input as the speaker.</li>
+                <li data-i18n>To keep hearing the call: Sound settings, More sound settings, Recording, CABLE Output, Properties, Listen, and turn on "Listen to this device" with your headphones.</li>
+                <li data-i18n>Here, choose CABLE Output in Meeting audio.</li>
+                </ol>
+                <ol data-os="linux">
+                <li data-i18n>PipeWire and PulseAudio already offer the sound of each output as an input, named "Monitor of" and the output.</li>
+                <li data-i18n>Here, choose that monitor in Meeting audio. If your browser does not list it, start listening and, in pavucontrol, Recording, set this browser to the monitor.</li>
+                </ol>
+              </details>
+            </div>
           </div>
           <div class="speech" id="speech" hidden>
             <p id="speech-status" role="status"></p>
