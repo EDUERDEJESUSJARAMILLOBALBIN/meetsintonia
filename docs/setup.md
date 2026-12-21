@@ -23,8 +23,8 @@ These steps are the ones for macOS. On Linux and Windows, open the panel and fol
    ```sh
    mkdir -p ~/Library/Application\ Support/Sintonia/models
    cd ~/Library/Application\ Support/Sintonia/models
-   curl -L -O https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.bin
-   curl -L -O https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v5.1.2.bin
+   curl -fL -O https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.bin
+   curl -fL -O https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v5.1.2.bin
    ```
 
 3. Check that the agent answers in the terminal. If it is not signed in, run `claude auth login`, `codex login`, `agy login`, `copilot login` or `opencode auth login`.

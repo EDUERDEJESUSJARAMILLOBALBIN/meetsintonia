@@ -129,5 +129,6 @@
   "The audio chunk is not a valid WAV.": "El fragmento de audio no es un WAV válido.",
   "Whisper could not transcribe the last audio chunk.": "Whisper no pudo transcribir el último fragmento de audio.",
   "Invalid audio format. Mono WAV at 16 kHz is required.": "Formato de audio inválido. Se requiere WAV mono a 16 kHz.",
-  "The audio chunk is empty or incomplete.": "El fragmento de audio está vacío o incompleto."
+  "The audio chunk is empty or incomplete.": "El fragmento de audio está vacío o incompleto.",
+  "Copilot did not run the query: the folder brings hooks or MCP servers in \"{found}\" and Copilot could run them. To allow it, turn on \"Hooks and MCP servers\" in Session permissions, or choose another agent.": "Copilot no consultó: la carpeta trae hooks o servidores MCP en «{found}» y Copilot podría ejecutarlos. Para permitirlo, activa «Hooks y servidores MCP» en Permisos de la sesión, o elige otro agente."
 }

@@ -2,6 +2,17 @@
 
 Versions follow [SemVer](https://semver.org/). While it is 0.x, a minor version may change behavior.
 
+## 0.3.1 — 2026-12-21
+
+After a security review for the public release.
+
+- New session permission **Hooks and MCP servers**. Without it, Copilot is not queried in a folder that brings hooks or MCP servers (the panel says which file), and OpenCode runs without the MCP servers and plugins of your configuration.
+- More files count as secret files: `.envrc`, `.dev.vars`, `.git-credentials`, `id_ecdsa*`, `*.jks`, Terraform state and variables, `kubeconfig` and service-account keys.
+- The Markdown summary leaves images in an answer as text.
+- The data folder is closed to other accounts from the first start.
+- README: new section "What leaves your computer"; the read-only claim no longer says more than each agent enforces. SECURITY: corrected what Codex, Go deeper and the access key do, and listed what secret redaction misses.
+- The install command pins the version.
+
 ## 0.3.0 — 2026-12-17
 
 - English is now the source language of the code, the docs and the file names. The Spanish README is in `README.es.md`.

@@ -145,6 +145,8 @@ def access_key(folder=None):
         pass
     key = secrets.token_urlsafe(32)
     folder.mkdir(parents=True, exist_ok=True)
+    if folder == SUPPORT:
+        folder.chmod(0o700)  # It will hold the key and the questions of the meetings: closed from the first start.
     with open(os.open(file, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), 'w') as handle:
         handle.write(key)
     file.chmod(0o600)

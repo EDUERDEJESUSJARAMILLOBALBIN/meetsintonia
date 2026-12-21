@@ -55,7 +55,9 @@ NO_SECRETS = ('Never write the value of a key, token, password, certificate or c
 # Files an agent must not open. Each adapter denies them with the mechanism of its CLI when there is one.
 SECRET_FILES = ('**/.env', '**/.env.*', '**/*.pem', '**/*.key', '**/*.p12', '**/*.pfx', '**/*.keystore',
                 '**/credentials*', '**/secrets*', '**/id_rsa*', '**/id_ed25519*', '**/.netrc', '**/.npmrc',
-                '**/.pypirc', '**/.aws/**', '**/.ssh/**')
+                '**/.pypirc', '**/.aws/**', '**/.ssh/**', '**/.envrc', '**/.dev.vars', '**/.git-credentials',
+                '**/id_ecdsa*', '**/*.jks', '**/*.tfstate', '**/*.tfstate.*', '**/*.tfvars', '**/kubeconfig',
+                '**/.kube/config', '**/service-account*.json')
 # Second barrier, the same for every agent: whatever looks like a credential is hidden before it is shown.
 SECRET = re.compile(
     r'-----BEGIN [A-Z ]*PRIVATE KEY(?: BLOCK)?-----.*?(?:-----END [A-Z ]*PRIVATE KEY(?: BLOCK)?-----|$)'

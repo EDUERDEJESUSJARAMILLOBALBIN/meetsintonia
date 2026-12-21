@@ -1,3 +1,4 @@
+import json
 import os
 import tempfile
 import time
@@ -23,10 +24,45 @@ EMPTY = SUPPORT / 'web'
 # blocking with no way out.
 # Reply language: that of the meeting or a fixed one, to read in Spanish a meeting in English (or the other way round).
 REPLIES = ('same', 'es', 'en')
-PERMISSIONS = ('secrets', 'links', 'broad')
+PERMISSIONS = ('secrets', 'links', 'extensions', 'broad')
 # Limit when checking links: a larger folder cannot be checked in time before each query.
 MAX_ENTRIES = 300_000
 LINK_CHECKS = {}
+
+
+# Files with which a repository tells an agent to run programs: hooks and MCP servers.
+HOOK_SETTINGS = ('.github/copilot/settings.json', '.github/copilot/settings.local.json',
+                 '.claude/settings.json', '.claude/settings.local.json')
+MCP_SETTINGS = ('.mcp.json', '.github/mcp.json')
+
+
+def brought_extensions(workspace):
+    """First file of the folder, or of the repository it belongs to, that brings hooks or MCP servers; None if none.
+
+    An agent that loads them runs programs chosen by whoever wrote the repository, before any read-only rule applies.
+    """
+    folder = Path(workspace)
+    # The repository root counts too: the agent looks for its settings there when the folder is inside one.
+    root = next((parent for parent in (folder, *folder.parents) if (parent / '.git').exists()), folder)
+    for base in dict.fromkeys((folder, root)):
+        try:
+            if any((base / '.github/hooks').glob('*.json')):
+                return '.github/hooks'
+        except OSError:
+            pass
+        for name in MCP_SETTINGS:
+            if (base / name).is_file():
+                return name
+        for name in HOOK_SETTINGS:
+            try:
+                settings = json.loads((base / name).read_text(encoding='utf-8'))
+            except FileNotFoundError:
+                continue
+            except (OSError, ValueError):
+                return name  # Unreadable here does not mean the agent cannot read it.
+            if isinstance(settings, dict) and (settings.get('hooks') or settings.get('mcpServers')):
+                return name
+    return None
 
 
 def escaping_link(workspace, ttl=None):

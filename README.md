@@ -16,7 +16,7 @@ A local panel that listens to a meeting, detects the questions and answers them 
 <p align="center"><img src="docs/screenshots/panel.png" alt="The Meet Sintonía panel with a session, its sources, the chosen agent and the answers" width="900"></p>
 
 - **The audio does not leave your machine.** It is transcribed locally with Whisper or Parakeet; the agent only receives the text of the question.
-- **The agents only read.** Each query runs without permission to write, run commands or leave the folder you choose.
+- **The agents only read.** Each query runs in the agent's read-only mode: it cannot write or change anything. How far each agent can read, and what each one can still do, is in [SECURITY.md](SECURITY.md).
 - **Spanish and English.** The meeting language is chosen per session, or detected automatically; the reply language is chosen separately. The panel itself is available in both.
 - **Nothing else to install.** It is standard-library Python and HTML, CSS and JavaScript with no build step.
 
@@ -25,6 +25,13 @@ A local panel that listens to a meeting, detects the questions and answers them 
 A meeting in English can be read in Spanish, or the other way round: the card shows the translated question and, below it, the original as it was heard.
 
 <p align="center"><img src="docs/screenshots/reply-language.png" alt="Two questions from a meeting in Spanish, answered in English with the original question below" width="700"></p>
+
+## What leaves your computer
+
+- **The audio and the conversation stay.** The audio is transcribed on your machine and deleted. Phrases that are not questions are discarded there: they are not saved and they are not sent anywhere.
+- **Each detected question goes to your agent**, one per query, with the name of the folder and its projects, the vocabulary of the session and fixed instructions. Nothing else from the meeting travels with it; a test (`test_only_the_question_reaches_the_agent_and_never_the_rest_of_the_conversation`) fails if that changes.
+- **What the agent reads to answer goes to its provider**, with your own account, exactly as when you use that agent by hand in that folder. Meet Sintonía adds no other destination and has no server of its own.
+- **Web searches go out only if you choose "Folder and web" or "Web only".**
 
 How it protects your data and what its limits are is in [SECURITY.md](SECURITY.md).
 
@@ -37,12 +44,12 @@ Run `python3 assistant.py --profile --open` in a terminal from this folder (on W
 If you prefer not to depend on the folder, install it with [pipx](https://pipx.pypa.io/) or try it with [uv](https://docs.astral.sh/uv/) and you will have the `meetsintonia` command in any terminal:
 
 ```sh
-pipx install git+https://github.com/EDUERDEJESUSJARAMILLOBALBIN/meetsintonia.git
+pipx install git+https://github.com/EDUERDEJESUSJARAMILLOBALBIN/meetsintonia.git@v0.3.1
 meetsintonia --profile --open
 ```
 
 ```sh
-uvx --from git+https://github.com/EDUERDEJESUSJARAMILLOBALBIN/meetsintonia.git meetsintonia --profile --open
+uvx --from git+https://github.com/EDUERDEJESUSJARAMILLOBALBIN/meetsintonia.git@v0.3.1 meetsintonia --profile --open
 ```
 
 From a copy of the repository, `pipx install .` works. The package installs nothing else: Meet Sintonía only uses the Python standard library. It is not on PyPI yet.

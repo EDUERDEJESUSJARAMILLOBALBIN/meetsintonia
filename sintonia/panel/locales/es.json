@@ -204,5 +204,7 @@
   "Panel language": "Idioma del panel",
   "Open source under the MIT license": "Código abierto con licencia MIT",
   "View on GitHub": "Ver en GitHub",
-  "Security": "Seguridad"
+  "Security": "Seguridad",
+  "Hooks and MCP servers": "Hooks y servidores MCP",
+  "Lets Copilot load the hooks and MCP servers the folder brings, and OpenCode use your own MCP servers and plugins.": "Permite que Copilot cargue los hooks y servidores MCP que trae la carpeta, y que OpenCode use tus propios servidores MCP y plugins."
 }

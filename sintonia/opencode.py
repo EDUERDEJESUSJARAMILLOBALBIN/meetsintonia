@@ -21,7 +21,11 @@ CONFIG = Path.home() / '.config/opencode'
 # OpenCode looks at the new name of the variable first and then at the old one: both are set.
 WITHOUT_PROJECT_SETTINGS = {'OPENCODE_CONFIG_PROJECT_DISABLE': '1', 'OPENCODE_DISABLE_PROJECT_CONFIG': '1'}
 # Variables that would replace the read-only settings with others.
-OVERRIDES = ('OPENCODE_CONFIG', 'OPENCODE_CONFIG_CONTENT', 'OPENCODE_CONFIG_DIR')
+OVERRIDES = ('OPENCODE_CONFIG', 'OPENCODE_CONFIG_CONTENT', 'OPENCODE_CLI_CONFIG_CONTENT', 'OPENCODE_CONFIG_DIR')
+# What adds tools of the person to OpenCode. OpenCode runs them without asking, so a query only has them with the
+# "Hooks and MCP servers" permission of the session.
+EXTENSION_KEYS = ('mcp', 'plugin')
+EXTENSION_FOLDERS = ('plugin', 'plugins')
 
 
 def environment(home, inherited=None):
@@ -47,20 +51,26 @@ def without_comments(text):
     return JSONC.sub(lambda found: found.group(0) if found.group(0).startswith('"') else '', text)
 
 
-def prepare(home, source=CONFIG):
-    """Leaves in `home` the settings of the user (providers, model) with the read-only rules."""
+def prepare(home, source=CONFIG, extensions=False):
+    """Leaves in `home` the settings of the user (providers, model) with the read-only rules.
+
+    Their MCP servers and plugins come along only with `extensions`.
+    """
     folder = Path(home) / 'opencode'
     folder.mkdir()
     settings = {}
     try:
         for entry in source.iterdir():
-            if entry.name not in ('opencode.json', 'opencode.jsonc'):
+            if entry.name not in ('opencode.json', 'opencode.jsonc') and (extensions or entry.name not in EXTENSION_FOLDERS):
                 (folder / entry.name).symlink_to(entry)
         written = next(file for file in (source / 'opencode.json', source / 'opencode.jsonc') if file.is_file())
         settings = json.loads(without_comments(written.read_text()))
     except (OSError, ValueError, StopIteration):
         pass  # Without readable global settings, the query uses the OpenCode defaults.
-    (folder / 'opencode.json').write_text(json.dumps(read_only(settings if isinstance(settings, dict) else {})))
+    settings = settings if isinstance(settings, dict) else {}
+    if not extensions:
+        settings = {key: value for key, value in settings.items() if key not in EXTENSION_KEYS}
+    (folder / 'opencode.json').write_text(json.dumps(read_only(settings)))
 
 
 class OpenCode:
@@ -88,7 +98,7 @@ class OpenCode:
             raise NeedsPermission(t('OpenCode did not run the query: {found} and OpenCode would follow it. To allow it, turn on '
                                     '"Links that leave the folder" in Session permissions, or choose another agent.', found=found))
         with tempfile.TemporaryDirectory(prefix='sintonia-opencode-') as home:
-            prepare(home)
+            prepare(home, extensions='extensions' in context.allow)
             # --standalone: the background service of OpenCode would not see these settings.
             command = [self.executable, 'run', '--standalone', '--format', 'json', '--archived']
             if self.model:

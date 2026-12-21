@@ -16,7 +16,7 @@ Panel local que escucha una reunión, detecta las preguntas y las responde en se
 <p align="center"><img src="docs/screenshots/panel.png" alt="El panel de Meet Sintonía con una sesión, sus fuentes, el agente elegido y las respuestas" width="900"></p>
 
 - **El audio no sale de tu equipo.** Se transcribe en local con Whisper o Parakeet; al agente solo llega el texto de la pregunta.
-- **Los agentes solo leen.** Cada consulta corre sin permiso para escribir, ejecutar comandos ni salir de la carpeta que elijas.
+- **Los agentes solo leen.** Cada consulta corre en el modo de solo lectura del agente: no puede escribir ni cambiar nada. Hasta dónde puede leer cada agente, y qué puede hacer todavía cada uno, está en [SECURITY.md](SECURITY.md).
 - **Español e inglés.** El idioma de la reunión se elige por sesión, o se detecta solo; el de las respuestas se elige aparte.
 - **Sin instalar nada más.** Es Python de la biblioteca estándar y HTML, CSS y JavaScript sin compilar.
 
@@ -25,6 +25,14 @@ Panel local que escucha una reunión, detecta las preguntas y las responde en se
 Una reunión en inglés se puede leer en español, o al revés: la tarjeta muestra la pregunta traducida y, debajo, la original tal como se oyó.
 
 <p align="center"><img src="docs/screenshots/reply-language.png" alt="Dos preguntas de una reunión en español, respondidas en inglés con la pregunta original debajo" width="700"></p>
+
+
+## Qué sale de tu equipo
+
+- **El audio y la conversación se quedan.** El audio se transcribe en tu equipo y se borra. Las frases que no son preguntas se descartan ahí: no se guardan ni se envían a ningún sitio.
+- **Cada pregunta detectada va a tu agente**, una por consulta, con el nombre de la carpeta y de sus proyectos, el vocabulario de la sesión e instrucciones fijas. Nada más de la reunión viaja con ella; una prueba falla si eso cambia.
+- **Lo que el agente lee para responder va a su proveedor**, con tu propia cuenta, igual que cuando usas ese agente a mano en esa carpeta. Meet Sintonía no añade ningún otro destino ni tiene servidor propio.
+- **Las búsquedas web solo salen si eliges «Carpeta y web» o «Solo web».**
 
 Cómo protege tus datos y qué límites tiene está en [SECURITY.md](SECURITY.md).
 
@@ -37,12 +45,12 @@ Ejecuta `python3 assistant.py --profile --open` en una terminal desde esta carpe
 Si prefieres no depender de la carpeta, instálalo con [pipx](https://pipx.pypa.io/) o pruébalo con [uv](https://docs.astral.sh/uv/) y tendrás la orden `meetsintonia` en cualquier terminal:
 
 ```sh
-pipx install git+https://github.com/EDUERDEJESUSJARAMILLOBALBIN/meetsintonia.git
+pipx install git+https://github.com/EDUERDEJESUSJARAMILLOBALBIN/meetsintonia.git@v0.3.1
 meetsintonia --profile --open
 ```
 
 ```sh
-uvx --from git+https://github.com/EDUERDEJESUSJARAMILLOBALBIN/meetsintonia.git meetsintonia --profile --open
+uvx --from git+https://github.com/EDUERDEJESUSJARAMILLOBALBIN/meetsintonia.git@v0.3.1 meetsintonia --profile --open
 ```
 
 Desde una copia del repositorio sirve `pipx install .`. El paquete no instala nada más: Meet Sintonía solo usa la biblioteca estándar de Python. Aún no está en PyPI.

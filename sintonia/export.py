@@ -62,7 +62,7 @@ def entry(number, question):
     if answer.get('original'):
         # The answer was asked for in another language: the heading is the question heard and the translated one goes here.
         parts.append(t('Translated question: {question}', question=one_line(answer['question'])))
-    parts.append(answer['answer'].strip())
+    parts.append(without_images(answer['answer'].strip()))
     if answer.get('source'):
         parts.append(t('Source: {source}', source=code(answer['source'])))
     excerpt = (answer.get('excerpt') or '').strip('\n')
@@ -75,6 +75,11 @@ def entry(number, question):
 
 def moment(seconds):
     return time.strftime(t(MOMENT), time.localtime(seconds))
+
+
+def without_images(text):
+    """Leaves `![…](…)` as text: a viewer would fetch the image, and tell its address, when the summary is opened."""
+    return text.replace('![', '!\\[')
 
 
 def one_line(text):

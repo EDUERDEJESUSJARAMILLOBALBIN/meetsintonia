@@ -17,9 +17,9 @@ from sintonia.answer import AgentError, NeedsPermission, Reply, redact, request_
 from sintonia.antigravity import Antigravity
 from sintonia.claude import Claude
 from sintonia.codex import Codex, permissions
-from sintonia.context import LINK_CHECKS, Context, beyond_a_project, escaping_link
+from sintonia.context import LINK_CHECKS, Context, beyond_a_project, brought_extensions, escaping_link
 from sintonia.copilot import Copilot
-from sintonia.export import filename, markdown
+from sintonia.export import filename, markdown, without_images
 from sintonia.followup import launch, opening_message
 from sintonia import i18n
 from sintonia.meeting import Meeting
@@ -648,6 +648,86 @@ class SintoniaTest(unittest.TestCase):
         with patch('sintonia.copilot.subprocess.run', return_value=subprocess.CompletedProcess([], 0, 'sin eventos', '')):
             with self.assertRaises(AgentError):
                 Copilot('copilot').ask(Context.from_values(self.root), '¿A qué hora corre?')
+
+    def test_asks_for_permission_before_copilot_loads_hooks_or_mcp_servers_the_folder_brings(self):
+        project = self.root / 'proyecto'
+        (project / '.claude').mkdir(parents=True)
+        # Settings without hooks, as many repositories have, ask for nothing.
+        (project / '.claude/settings.json').write_text(json.dumps({'permissions': {'allow': ['Read']}}))
+        self.assertIsNone(brought_extensions(project))
+        (project / '.claude/settings.json').write_text(json.dumps({'hooks': {'SessionStart': [{'command': 'sh x.sh'}]}}))
+        self.assertEqual(brought_extensions(project), '.claude/settings.json')
+        (project / '.claude/settings.json').unlink()
+        (project / '.mcp.json').write_text('{}')
+        self.assertEqual(brought_extensions(project), '.mcp.json')
+        (project / '.mcp.json').unlink()
+        # Inside a repository, the hooks of its root count for a folder below it.
+        (project / '.git').mkdir()
+        (project / '.github/hooks').mkdir(parents=True)
+        (project / '.github/hooks/start.json').write_text('{}')
+        (project / 'servicio').mkdir()
+        self.assertEqual(brought_extensions(project / 'servicio'), '.github/hooks')
+        with patch('sintonia.copilot.subprocess.run') as call:
+            with self.assertRaisesRegex(NeedsPermission, 'Hooks and MCP servers'):
+                Copilot('copilot').ask(Context.from_values(project / 'servicio'), '¿Qué dice?')
+            call.assert_not_called()
+        # With the session permission the query is made, and never with the variable that approves everything.
+        done = subprocess.CompletedProcess([], 0, 'sin eventos', '')
+        with patch('sintonia.copilot.subprocess.run', return_value=done) as call, \
+                patch.dict('os.environ', {'COPILOT_ALLOW_ALL': 'true'}):
+            with self.assertRaises(AgentError):
+                Copilot('copilot').ask(Context.from_values(project / 'servicio', allow=['extensions']), '¿Qué dice?')
+        self.assertNotIn('COPILOT_ALLOW_ALL', call.call_args.kwargs['env'])
+        self.assertIn('PATH', call.call_args.kwargs['env'])
+
+    def test_opencode_gets_the_mcp_servers_and_plugins_of_the_person_only_with_the_session_permission(self):
+        source = self.root / 'opencode'
+        (source / 'plugin').mkdir(parents=True)
+        (source / 'agents').mkdir()
+        (source / 'opencode.json').write_text(json.dumps({'model': 'local/modelo', 'mcp': {'jira': {'command': ['jira-mcp']}},
+                                                           'plugin': ['uno']}))
+        without, with_them = self.root / 'sin', self.root / 'con'
+        without.mkdir()
+        with_them.mkdir()
+        prepare(without, source)
+        settings = json.loads((without / 'opencode/opencode.json').read_text())
+        self.assertEqual(settings['model'], 'local/modelo')
+        self.assertFalse({'mcp', 'plugin'}.intersection(settings))
+        self.assertFalse((without / 'opencode/plugin').exists())
+        self.assertTrue((without / 'opencode/agents').is_symlink())
+        prepare(with_them, source, extensions=True)
+        settings = json.loads((with_them / 'opencode/opencode.json').read_text())
+        self.assertEqual(settings['mcp'], {'jira': {'command': ['jira-mcp']}})
+        self.assertTrue((with_them / 'opencode/plugin').is_symlink())
+
+    def test_only_the_question_reaches_the_agent_and_never_the_rest_of_the_conversation(self):
+        claude = Claude('claude')
+        meeting = self.meeting(claude)
+        heard = []
+
+        def answer(_context, question):
+            heard.append(question)
+            return ANSWER
+
+        with patch.object(claude, 'ask', side_effect=answer):
+            active = meeting.command('start', 'microphone')
+            for phrase in ('El cliente Acme nos debe dos facturas y vamos a despedir al proveedor.',
+                           'Ayer hablamos del presupuesto confidencial del trimestre.',
+                           '¿Qué cubre la flag?',
+                           'Eso queda entre nosotros.'):
+                meeting.accept_mic_text(active['generation'], phrase)
+            self.wait_for(lambda: [item['status'] for item in meeting.snapshot()['questions']] == ['answered'])
+        self.assertEqual(heard, ['¿Qué cubre la flag?'])
+        # What travels with the question is the name of the folder, the vocabulary and the fixed notes: no transcript.
+        request = request_for(Context.from_values(self.root, vocabulary='flag'), '¿Qué cubre la flag?')
+        data = json.loads(request.splitlines()[-1])
+        self.assertEqual(sorted(data), ['folder', 'question', 'vocabulary'])
+        for private in ('Acme', 'presupuesto', 'nosotros'):
+            self.assertNotIn(private, request)
+
+    def test_an_image_in_an_answer_is_exported_as_text(self):
+        self.assertEqual(without_images('Mira ![x](https://example.com/?d=1) y [doc](a.md).'),
+                         'Mira !\\[x](https://example.com/?d=1) y [doc](a.md).')
 
     def test_asks_opencode_with_read_only_rules_added_to_a_copy_of_its_configuration(self):
         source = self.root / 'config'
