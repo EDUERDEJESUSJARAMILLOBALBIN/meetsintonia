@@ -75,7 +75,7 @@ class Capture:
                 return False, t('Meeting Transcriber did not start detecting meetings.')
             return True, t('Waiting for the transcript from Meeting Transcriber.')
         except (OSError, ValueError, subprocess.SubprocessError):
-            return False, t('Meeting Transcriber is not available. You can use the Chrome microphone to try your voice.')
+            return False, t('Meeting Transcriber is not available. You can use the browser microphone to try your voice.')
 
     def stop(self):
         if self.owned:

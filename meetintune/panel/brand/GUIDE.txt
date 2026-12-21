@@ -2,18 +2,17 @@ Meet in Tune
 
 meet-in-tune includes the night blue background.
 logo-on-light and logo-on-dark have a transparent background. Choose the file according to the background where you are going to place the logo.
-icon contains only the symbol. Use it as an avatar or when there is little space.
+logo-plain-on-light and logo-plain-on-dark carry the waves without their square, for places where the square would be too heavy.
+icon contains only the symbol in its square. Use it as an avatar or when there is little space; waves is the symbol alone.
+favicon.ico and apple-touch-icon.png are the icon for browsers and phones.
 
 The SVG can be enlarged without losing sharpness. The letters are outlines and do not require installing a font.
-The PNG is for presentations, documents and applications that do not support SVG.
 
 Colors
 Night blue   #0C1524
-Petrol       #103546
-Mint         #54EAD1
-Ice white    #F1F6FF
-Green for the dot of the i on light backgrounds  #008670
+Petrol       #0F3444
+Mint         #52E6CF
+Ice white    #EEF6FF
 
 Design process
-The symbol was drawn in vectors from an initial proposal generated with an image tool, for the project's first name.
-The wordmark "Meet in Tune" is set in Red Hat Display Bold, the typeface of the panel, converted to outlines; the dot of the i carries the mint accent.
+The symbol is five rounded bars, a voice wave that also draws an M. The wordmark "Meet in Tune" is drawn as outlines; the dot of the i carries the mint of the waves.

@@ -122,7 +122,6 @@
   "Waiting for the transcript from Meeting Transcriber.": "Esperando la transcripción de Meeting Transcriber.",
   "Check the audio permissions of Meeting Transcriber.": "Revisa los permisos de audio de Meeting Transcriber.",
   "Meeting Transcriber did not start detecting meetings.": "Meeting Transcriber no inició la detección de reuniones.",
-  "Meeting Transcriber is not available. You can use the Chrome microphone to try your voice.": "Meeting Transcriber no está disponible. Puedes usar el micrófono de Chrome para probar tu voz.",
   "The audio chunk exceeds the allowed size.": "El fragmento de audio supera el tamaño admitido.",
   "Local Whisper needs the executable and the multilingual model.": "Whisper local necesita el ejecutable y el modelo multilingüe.",
   "Whisper is still processing the previous phrase.": "Whisper sigue procesando la frase anterior.",
@@ -130,5 +129,6 @@
   "Whisper could not transcribe the last audio chunk.": "Whisper no pudo transcribir el último fragmento de audio.",
   "Invalid audio format. Mono WAV at 16 kHz is required.": "Formato de audio inválido. Se requiere WAV mono a 16 kHz.",
   "The audio chunk is empty or incomplete.": "El fragmento de audio está vacío o incompleto.",
-  "Copilot did not run the query: the folder brings hooks or MCP servers in \"{found}\" and Copilot could run them. To allow it, turn on \"Hooks and MCP servers\" in Session permissions, or choose another agent.": "Copilot no consultó: la carpeta trae hooks o servidores MCP en «{found}» y Copilot podría ejecutarlos. Para permitirlo, activa «Hooks y servidores MCP» en Permisos de la sesión, o elige otro agente."
+  "Copilot did not run the query: the folder brings hooks or MCP servers in \"{found}\" and Copilot could run them. To allow it, turn on \"Hooks and MCP servers\" in Session permissions, or choose another agent.": "Copilot no consultó: la carpeta trae hooks o servidores MCP en «{found}» y Copilot podría ejecutarlos. Para permitirlo, activa «Hooks y servidores MCP» en Permisos de la sesión, o elige otro agente.",
+  "Meeting Transcriber is not available. You can use the browser microphone to try your voice.": "Meeting Transcriber no está disponible. Puedes usar el micrófono del navegador para probar tu voz."
 }

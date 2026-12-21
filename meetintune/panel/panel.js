@@ -329,6 +329,7 @@ function render() {
   write('meeting-start', inMeeting ? t('Stop meeting') : t('Listen to meeting'));
   $('meeting-start').hidden = !connected;
   $('meeting-start').disabled = busy || (active && !inMeeting);
+  meetingInput.disabled = busy || mic.active;
   $('stop').disabled = busy || !active;
   $('pause').hidden = !configured || state.input !== 'meeting' || !active || mic.active;
   $('pause').disabled = busy;
@@ -489,6 +490,7 @@ function listen(mode) {
     state = await api('/api/listen', { action: 'start', source: 'microphone' });
     micGeneration = state.generation;
     try {
+      mic.meetingInput = meetingInput.value === ASK_INPUTS ? '' : meetingInput.value;
       await mic.start(mode);
     } catch (error) {
       micGeneration = null;
@@ -668,6 +670,71 @@ $('panel-language').addEventListener('change', (event) => {
   // Without storage the choice cannot be kept: the selector goes back to the language in use.
   event.target.value = i18n.language;
 });
+// Where the meeting audio comes from: shared from a tab (Chromium browsers only), or read from an input of this
+// computer that carries the call, which works in any browser and also hears Zoom or Teams on the desktop.
+const meetingInput = $('meeting-input');
+const ASK_INPUTS = 'ask';
+const INPUT_KEY = 'meetintune-meeting-input';
+
+function savedInput() {
+  try {
+    return localStorage.getItem(INPUT_KEY) || '';
+  } catch {
+    return '';
+  }
+}
+
+// The names of the inputs appear once the browser allows the microphone; before that, one option asks for it.
+async function listInputs(ask = false) {
+  const media = navigator.mediaDevices;
+  if (!media?.enumerateDevices) return renderMeetingInput();
+  if (ask) {
+    try {
+      (await media.getUserMedia({ audio: true })).getTracks().forEach((track) => track.stop());
+    } catch {
+      // Without the permission the list stays as it was, and the option keeps asking.
+    }
+  }
+  const inputs = (await media.enumerateDevices().catch(() => []))
+    // "default" and "communications" are aliases of another input on the list.
+    .filter((device) => device.kind === 'audioinput' && device.deviceId && !['default', 'communications'].includes(device.deviceId));
+  const named = inputs.some((device) => device.label);
+  const saved = savedInput();
+  const options = [new Option(t('Share a tab or screen'), '')];
+  if (named) {
+    for (const device of inputs) options.push(new Option(device.label || t('Unnamed input'), device.deviceId));
+  } else {
+    if (saved) options.push(new Option(t('The input chosen before'), saved));
+    options.push(new Option(t('Show the audio inputs of this computer…'), ASK_INPUTS));
+  }
+  meetingInput.replaceChildren(...options);
+  meetingInput.value = options.some((option) => option.value === saved) ? saved : '';
+  renderMeetingInput();
+}
+
+function renderMeetingInput() {
+  const chosen = Boolean(meetingInput.value) && meetingInput.value !== ASK_INPUTS;
+  const warning = !chosen && !sharesTabAudio();
+  $('meeting-input-hint').toggleAttribute('data-warning', warning);
+  write('meeting-input-hint', chosen ? t('Listen to meeting reads this input and your microphone.')
+    : warning ? t('This browser does not share the audio of a tab. Choose an input that carries the call, or use Chrome, Edge or another Chromium-based browser.')
+      : t('Listen to meeting asks which tab or screen to share: turn on the option to also share its audio.'));
+}
+
+meetingInput.addEventListener('change', () => {
+  if (meetingInput.value === ASK_INPUTS) {
+    listInputs(true);
+    return;
+  }
+  try {
+    localStorage.setItem(INPUT_KEY, meetingInput.value);
+  } catch {
+    // Without storage the choice lasts until the page is reloaded.
+  }
+  renderMeetingInput();
+});
+navigator.mediaDevices?.addEventListener?.('devicechange', () => listInputs());
+
 $('toggle').addEventListener('click', () => listen('microphone'));
 $('meeting-start').addEventListener('click', () => listen('meeting'));
 $('transcriber-start').addEventListener('click', () => control('start'));
@@ -690,6 +757,7 @@ window.addEventListener('pagehide', () => {
 const started = i18n.start().then(() => {
   $('panel-language').value = i18n.language;
   render();
+  listInputs();
   new ResizeObserver(drawSignal).observe(canvas.parentElement);
 });
 if (location.protocol === 'http:' || location.protocol === 'https:') {

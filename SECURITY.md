@@ -2,7 +2,7 @@
 
 ## Reporting a vulnerability
 
-Do not open a public issue. Use **Security → Report a vulnerability** in this GitHub repository to send a private report. Include the steps to reproduce it and the operating system and its version, the version of Chrome and of the agent you use.
+Do not open a public issue. Use **Security → Report a vulnerability** in this GitHub repository to send a private report. Include the steps to reproduce it and the operating system and its version, the browser and its version, and the version of the agent you use.
 
 ## What Meet in Tune protects
 
