@@ -66,6 +66,42 @@ def install_folders(name=NAME, home=None, environ=None):
             Path('/home/linuxbrew/.linuxbrew/bin'))
 
 
+def saved_path(name=NAME, read=None):
+    """Folders of the PATH that Windows keeps in the registry, absolute ones only.
+
+    An installer that adds its folder there (an MSI such as the one of Copilot, winget, Codex) changes only the PATH
+    of the terminals opened afterwards, not that of the panel. Reading it again finds the program without restarting.
+    """
+    if name != 'windows':
+        return ()
+    if read is None:
+        read = read_registry_path
+    folders = []
+    for value in read():
+        for entry in os.path.expandvars(value or '').split(';'):
+            entry = entry.strip().strip('"')
+            if entry and os.path.isabs(entry):
+                folders.append(Path(entry))
+    return tuple(folders)
+
+
+def read_registry_path():
+    """The PATH of the user and that of the computer, as the registry holds them."""
+    try:
+        import winreg
+    except ImportError:
+        return []
+    values = []
+    for root, key in ((winreg.HKEY_CURRENT_USER, 'Environment'),
+                      (winreg.HKEY_LOCAL_MACHINE, r'SYSTEM\CurrentControlSet\Control\Session Manager\Environment')):
+        try:
+            with winreg.OpenKey(root, key) as opened:
+                values.append(str(winreg.QueryValueEx(opened, 'Path')[0]))
+        except OSError:
+            continue
+    return values
+
+
 def find_program(program, name=NAME, which=shutil.which, folders=None):
     """Path of an installed program, or None.
 
@@ -77,7 +113,7 @@ def find_program(program, name=NAME, which=shutil.which, folders=None):
     # On Windows the search starts in the folder the panel was opened from: someone else's program may be there.
     if found and os.path.isabs(found):
         return found
-    folders = install_folders(name) if folders is None else folders
+    folders = (*install_folders(name), *saved_path(name)) if folders is None else folders
     return next((str(folder / file) for folder in folders if (folder / file).is_file()), None)
 
 

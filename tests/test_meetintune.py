@@ -405,6 +405,11 @@ class MeetInTuneTest(unittest.TestCase):
         if system.NAME != 'windows':
             self.assertEqual((self.root / 'datos/access-key').stat().st_mode & 0o777, 0o600)
 
+        # What an installer added to the PATH in the registry counts at once; relative entries do not.
+        saved = lambda: [r'C:\\Program Files\\GitHub Copilot CLI;.;%NOT_DEFINED_HERE%\\x;', '']
+        self.assertEqual(system.saved_path('windows', saved), (Path(r'C:\\Program Files\\GitHub Copilot CLI'),)
+                         if os.name == 'nt' else ())
+        self.assertEqual(system.saved_path('linux', saved), ())
         # A program found in the folder the panel was opened from does not count: Windows looks there first.
         self.assertIsNone(system.find_program('codex', 'windows', lambda file: f'.\\{file}', []))
         self.assertEqual(system.find_program('codex', 'linux', lambda file: str(self.root / file), []), str(self.root / 'codex'))

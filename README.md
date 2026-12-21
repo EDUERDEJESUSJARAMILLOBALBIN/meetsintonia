@@ -48,12 +48,12 @@ Run `python3 assistant.py --profile --open` in a terminal from this folder (on W
 If you prefer not to depend on the folder, install it with [pipx](https://pipx.pypa.io/) or try it with [uv](https://docs.astral.sh/uv/) and you will have the `meetintune` command in any terminal:
 
 ```sh
-pipx install git+https://github.com/eduer-jb/meetintune.git@v0.4.0
+pipx install git+https://github.com/eduer-jb/meetintune.git@v0.5.0
 meetintune --profile --open
 ```
 
 ```sh
-uvx --from git+https://github.com/eduer-jb/meetintune.git@v0.4.0 meetintune --profile --open
+uvx --from git+https://github.com/eduer-jb/meetintune.git@v0.5.0 meetintune --profile --open
 ```
 
 From a copy of the repository, `pipx install .` works. The package installs nothing else: Meet in Tune only uses the Python standard library. It is not on PyPI yet.
@@ -70,9 +70,9 @@ It works on macOS, Linux and Windows with Python 3.9 or later and without instal
 
 On Windows the panel only uses agents installed as an `.exe` program, which is what the installers in the guides leave. An `npm` install leaves a `.cmd` shim that the panel does not use, because it would pass the text of the question through `cmd.exe`.
 
-macOS is the system where the panel is used daily. On Linux and Windows it is backed by the automated tests of every change; if something fails there, open an issue.
+macOS is the system where the panel is used daily. On Linux and Windows, the tests of every change run there, and every week a workflow follows the setup guides on each system and transcribes a spoken question; if something fails there, open an issue.
 
-Listening requires `whisper.cpp` and a multilingual model in the `models` subfolder of the data folder. In **Transcription**, under the listening buttons, you choose the engine the same way you choose the agent: **Whisper small** (`ggml-small.bin`, about 0.6 s per phrase) or **Whisper turbo** (`ggml-large-v3-turbo-q5_0.bin`, about 1 s per phrase, gets more technical terms right) or **Parakeet v3**, by NVIDIA (about 0.7 s per phrase with [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx), only on Macs with Apple Silicon). All three run on your machine. Parakeet recognizes on its own whether English or Spanish is being spoken and returns noise as empty, but it does not use the session's **Vocabulary**: the agent corrects misheard proper names afterwards. An engine that is not downloaded appears disabled with its guide, and the choice is remembered when the panel is opened again. To change it, stop listening first. With `--whisper-model` the panel uses only the model you indicate. [Homebrew formula](https://formulae.brew.sh/formula/whisper.cpp), [Whisper models](https://github.com/ggml-org/whisper.cpp/tree/master/models)
+Listening requires `whisper.cpp` and a multilingual model in the `models` subfolder of the data folder. In **Transcription**, under the listening buttons, you choose the engine the same way you choose the agent: **Whisper small** (`ggml-small.bin`, about 0.6 s per phrase) or **Whisper turbo** (`ggml-large-v3-turbo-q5_0.bin`, about 1 s per phrase, gets more technical terms right) or **Parakeet v3**, by NVIDIA (about 0.7 s per phrase with [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx)). All three run on your machine. Parakeet recognizes on its own whether English or Spanish is being spoken and returns noise as empty, but it does not use the session's **Vocabulary**: the agent corrects misheard proper names afterwards. An engine that is not downloaded appears disabled with its guide, and the choice is remembered when the panel is opened again. To change it, stop listening first. With `--whisper-model` the panel uses only the model you indicate. [Homebrew formula](https://formulae.brew.sh/formula/whisper.cpp), [Whisper models](https://github.com/ggml-org/whisper.cpp/tree/master/models)
 
 Under the listening buttons, the panel says what it transcribes with, which model it uses and whether the voice detector is active. If the program or the model is missing, it says so right there and opens **How to set it up** with the commands; when the installation finishes, it recognizes it on its own.
 

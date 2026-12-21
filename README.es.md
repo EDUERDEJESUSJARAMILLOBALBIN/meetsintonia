@@ -49,12 +49,12 @@ Ejecuta `python3 assistant.py --profile --open` en una terminal desde esta carpe
 Si prefieres no depender de la carpeta, instálalo con [pipx](https://pipx.pypa.io/) o pruébalo con [uv](https://docs.astral.sh/uv/) y tendrás la orden `meetintune` en cualquier terminal:
 
 ```sh
-pipx install git+https://github.com/eduer-jb/meetintune.git@v0.4.0
+pipx install git+https://github.com/eduer-jb/meetintune.git@v0.5.0
 meetintune --profile --open
 ```
 
 ```sh
-uvx --from git+https://github.com/eduer-jb/meetintune.git@v0.4.0 meetintune --profile --open
+uvx --from git+https://github.com/eduer-jb/meetintune.git@v0.5.0 meetintune --profile --open
 ```
 
 Desde una copia del repositorio sirve `pipx install .`. El paquete no instala nada más: Meet in Tune solo usa la biblioteca estándar de Python. Aún no está en PyPI.
@@ -71,9 +71,9 @@ Funciona en macOS, Linux y Windows con Python 3.9 o posterior y sin instalar dep
 
 En Windows el panel solo usa agentes instalados como programa `.exe`, que es lo que dejan los instaladores de las guías. Una instalación con `npm` deja un atajo `.cmd` que el panel no usa, porque pasaría el texto de la pregunta por `cmd.exe`.
 
-macOS es el sistema donde el panel se usa a diario. En Linux y Windows lo respaldan las pruebas automáticas de cada cambio; si algo falla ahí, abre un issue.
+macOS es el sistema donde el panel se usa a diario. En Linux y Windows corren las pruebas de cada cambio, y cada semana un flujo sigue las guías de instalación en cada sistema y transcribe una pregunta hablada; si algo falla ahí, abre un issue.
 
-La escucha requiere `whisper.cpp` y un modelo multilingüe en la subcarpeta `models` de la carpeta de datos. En **Transcripción**, bajo los botones de escucha, eliges el motor igual que eliges el agente: **Whisper small** (`ggml-small.bin`, cerca de 0,6 s por frase) o **Whisper turbo** (`ggml-large-v3-turbo-q5_0.bin`, cerca de 1 s por frase, acierta más términos técnicos) o **Parakeet v3**, de NVIDIA (cerca de 0,7 s por frase con [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx), solo en Mac con Apple Silicon). Los tres corren en tu equipo. Parakeet reconoce por sí solo si se habla en inglés o en español y devuelve vacío el ruido, pero no usa el **Vocabulario** de la sesión: los nombres propios mal oídos los corrige después el agente. El que no esté descargado aparece apagado con su guía, y la elección se recuerda al volver a abrir el panel. Para cambiarla, detén primero la escucha. Con `--whisper-model` el panel usa solo el modelo que indiques. [Fórmula de Homebrew](https://formulae.brew.sh/formula/whisper.cpp), [modelos de Whisper](https://github.com/ggml-org/whisper.cpp/tree/master/models)
+La escucha requiere `whisper.cpp` y un modelo multilingüe en la subcarpeta `models` de la carpeta de datos. En **Transcripción**, bajo los botones de escucha, eliges el motor igual que eliges el agente: **Whisper small** (`ggml-small.bin`, cerca de 0,6 s por frase) o **Whisper turbo** (`ggml-large-v3-turbo-q5_0.bin`, cerca de 1 s por frase, acierta más términos técnicos) o **Parakeet v3**, de NVIDIA (cerca de 0,7 s por frase con [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx)). Los tres corren en tu equipo. Parakeet reconoce por sí solo si se habla en inglés o en español y devuelve vacío el ruido, pero no usa el **Vocabulario** de la sesión: los nombres propios mal oídos los corrige después el agente. El que no esté descargado aparece apagado con su guía, y la elección se recuerda al volver a abrir el panel. Para cambiarla, detén primero la escucha. Con `--whisper-model` el panel usa solo el modelo que indiques. [Fórmula de Homebrew](https://formulae.brew.sh/formula/whisper.cpp), [modelos de Whisper](https://github.com/ggml-org/whisper.cpp/tree/master/models)
 
 Debajo de los botones de escucha, el panel dice con qué transcribe, qué modelo usa y si el detector de voz está activo. Si falta el programa o el modelo, lo indica ahí mismo y abre **Cómo activarlo** con los comandos; al terminar la instalación lo reconoce solo.
 
