@@ -206,5 +206,7 @@
   "View on GitHub": "Ver en GitHub",
   "Security": "Seguridad",
   "Hooks and MCP servers": "Hooks y servidores MCP",
-  "Lets Copilot load the hooks and MCP servers the folder brings, and OpenCode use your own MCP servers and plugins.": "Permite que Copilot cargue los hooks y servidores MCP que trae la carpeta, y que OpenCode use tus propios servidores MCP y plugins."
+  "Lets Copilot load the hooks and MCP servers the folder brings, and OpenCode use your own MCP servers and plugins.": "Permite que Copilot cargue los hooks y servidores MCP que trae la carpeta, y que OpenCode use tus propios servidores MCP y plugins.",
+  "No access key": "Sin clave de acceso",
+  "Access key needed": "Falta la clave de acceso"
 }

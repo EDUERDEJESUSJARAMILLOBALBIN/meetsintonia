@@ -318,13 +318,14 @@ function render() {
   const questions = state.questions || [];
   document.querySelector('.signal').dataset.state = mic.active || running ? 'running' : state.state;
   write('preview-label', inMeeting ? t('Listening to the meeting') : onMicrophone ? t('Microphone on')
-    : configured ? t('{agent} linked', { agent: agentName }) : t('No context folder'));
+    : needsKey ? t('No access key') : configured ? t('{agent} linked', { agent: agentName }) : t('No context folder'));
   write('state', inMeeting ? t('Listening to the meeting') : onMicrophone ? t('Listening to the microphone')
     : paused ? t('Paused')
       : running ? (state.lastText ? t('Question detected') : t('Waiting for questions')) : t('Listening stopped'));
-  write('toggle-label', onMicrophone ? t('Stop microphone') : !connected ? t('Open local panel')
+  // Without the key this browser cannot use the panel: reloading it, which is what that button does, changes nothing.
+  write('toggle-label', onMicrophone ? t('Stop microphone') : needsKey ? t('Access key needed') : !connected ? t('Open local panel')
     : configured ? t('Listen to microphone') : t('Test microphone'));
-  $('toggle').disabled = busy || (active && !onMicrophone);
+  $('toggle').disabled = busy || (active && !onMicrophone) || Boolean(needsKey && !onMicrophone);
   write('meeting-start', inMeeting ? t('Stop meeting') : t('Listen to meeting'));
   $('meeting-start').hidden = !connected;
   $('meeting-start').disabled = busy || (active && !inMeeting);
@@ -352,7 +353,7 @@ function render() {
   if (state.system) Object.assign(document.documentElement.dataset, { os: state.system, arch: state.arch });
   questionHistory.render(questions);
   $('empty').hidden = questions.length > 0;
-  write('empty', state.message || (configured
+  write('empty', needsKey || state.message || (configured
     ? t('Questions left open in the call appear here, each with a suggested answer. The newest comes first.')
     : t('Choose a folder or "Web only" so {agent} can answer. Meanwhile you can test the detection.', { agent: agentName })));
   $('connection-message').hidden = !state.message || !questions.length;
@@ -418,7 +419,7 @@ async function refresh() {
     }
     render();
   } catch {
-    if (needsKey) write('notice', needsKey);
+    if (needsKey) render();
     if (connected && snapshotRevision === revision) {
       connected = false;
       if (micGeneration !== null) {

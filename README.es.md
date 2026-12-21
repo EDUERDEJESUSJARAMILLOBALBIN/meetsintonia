@@ -45,12 +45,12 @@ Ejecuta `python3 assistant.py --profile --open` en una terminal desde esta carpe
 Si prefieres no depender de la carpeta, instálalo con [pipx](https://pipx.pypa.io/) o pruébalo con [uv](https://docs.astral.sh/uv/) y tendrás la orden `meetsintonia` en cualquier terminal:
 
 ```sh
-pipx install git+https://github.com/EDUERDEJESUSJARAMILLOBALBIN/meetsintonia.git@v0.3.1
+pipx install git+https://github.com/EDUERDEJESUSJARAMILLOBALBIN/meetsintonia.git@v0.3.2
 meetsintonia --profile --open
 ```
 
 ```sh
-uvx --from git+https://github.com/EDUERDEJESUSJARAMILLOBALBIN/meetsintonia.git@v0.3.1 meetsintonia --profile --open
+uvx --from git+https://github.com/EDUERDEJESUSJARAMILLOBALBIN/meetsintonia.git@v0.3.2 meetsintonia --profile --open
 ```
 
 Desde una copia del repositorio sirve `pipx install .`. El paquete no instala nada más: Meet Sintonía solo usa la biblioteca estándar de Python. Aún no está en PyPI.

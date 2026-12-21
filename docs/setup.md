@@ -63,7 +63,7 @@ Listening and transcribing spend no tokens. Each detected question, however, is 
 ## If something fails
 
 - **The panel says local Whisper is not available yet:** `whisper-cpp` is missing or the file `ggml-small.bin` is not in the `models` subfolder of the data folder (on macOS, `~/Library/Application Support/Sintonia/models/`). The panel says so under **Transcription**, with the steps for your system.
-- **The panel asks for the entry link:** that browser does not have the key yet. Copy into Chrome the most recent link that Terminal shows; if it was already used, restart the panel to get another one.
+- **The panel says "Access key needed":** that browser does not have the key yet. It happens in another browser, in a private window and after clearing the site's data. Copy into it the most recent link that Terminal shows: after each use Terminal prints a new one under "Link for another browser". A private window forgets the key when it closes.
 - **Port 8767 is in use:** open the panel on another port, for example `python3 assistant.py --profile --open --port 8770`.
 - **A query error on every card:** the agent is not signed in or its version is old. Try it in Terminal inside the context folder.
 - **It does not detect the questions:** open the panel with `--log-phrases` and look in Terminal at which phrases it is transcribing.

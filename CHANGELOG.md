@@ -2,6 +2,11 @@
 
 Versions follow [SemVer](https://semver.org/). While it is 0.x, a minor version may change behavior.
 
+## 0.3.2 — 2026-12-21
+
+- A browser without the access key now says so where you look: "Access key needed" on the main button and the steps in the questions area, instead of an "Open local panel" button that only reloaded the page.
+- The setup guide names that message and says where the new link appears.
+
 ## 0.3.1 — 2026-12-21
 
 After a security review for the public release.
