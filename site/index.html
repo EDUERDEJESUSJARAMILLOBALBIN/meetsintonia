@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <!-- The page loads only its own files and runs no scripts. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>Meet Sintonía · Questions asked in the meeting, answered from your code</title>
+  <meta name="description" content="A local, open source panel that listens to your meeting, detects the questions and answers them with the coding agent you already use, in read-only mode. The audio stays on your machine.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Meet Sintonía · Questions asked in the meeting, answered from your code">
+  <meta property="og:description" content="Local, open source and read-only. The audio stays on your machine; only each question goes to the coding agent you already use.">
+  <meta property="og:url" content="https://eduer-jb.github.io/meetsintonia/">
+  <meta property="og:image" content="https://eduer-jb.github.io/meetsintonia/assets/screenshots/social-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="627">
+  <meta property="og:image:alt" content="The Meet Sintonía panel listening to a meeting, with a question answered from the code">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="alternate" hreflang="es" href="es/">
+  <link rel="icon" href="assets/brand/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="site.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar">
+    <div class="shell">
+      <a class="brand" href="./"><img src="assets/brand/logo-on-dark.svg" alt="Meet Sintonía" width="184" height="36"></a>
+      <nav class="nav" aria-label="Sections">
+        <a href="#how">How it works</a>
+        <a href="#privacy">What leaves your computer</a>
+        <a href="#start">Get started</a>
+        <a href="https://github.com/eduer-jb/meetsintonia" rel="noopener noreferrer">GitHub</a>
+        <a href="es/" lang="es" hreflang="es">Español</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="hero">
+      <div class="shell">
+        <div>
+          <h1>Questions asked in the meeting, answered from your code</h1>
+          <p class="lead">Meet Sintonía transcribes the call on your machine, keeps only the questions and asks the coding agent you already use, in its read-only mode. <strong>Each answer shows its source: file and line, or the web page.</strong></p>
+          <div class="actions">
+            <a class="button primary" href="#start">Get started</a>
+            <a class="button" href="https://github.com/eduer-jb/meetsintonia" rel="noopener noreferrer">View the code on GitHub</a>
+          </div>
+          <p class="fine">Open source, MIT license. macOS, Linux and Windows. Runs with Python 3.9+, Chrome and the coding-agent CLI you already have.</p>
+        </div>
+
+        <figure class="moment" aria-label="Example: of everything said in a meeting, only the question goes to the agent and comes back answered">
+          <div class="heard">
+            <p class="caption">Said in the meeting. It stays on your machine.</p>
+            <p class="line">So the release moves to Thursday.</p>
+            <p class="line">I will send the notes after this call.</p>
+            <p class="line question">Which job retries the failed webhooks?</p>
+            <p class="line">Okay, next topic.</p>
+          </div>
+          <p class="travel">Only the question goes to your agent</p>
+          <div class="answer">
+            <p class="answer-meta"><span>Claude Code</span><span>Answered</span></p>
+            <p class="answer-q">Which job retries the failed webhooks?</p>
+            <p class="reply">RetryWebhookJob retries them with exponential backoff, up to five attempts. After the fifth it marks the delivery as failed.</p>
+            <p class="source">app/jobs/retry_webhook_job.rb:12-31</p>
+          </div>
+        </figure>
+      </div>
+    </div>
+
+    <section id="how">
+      <div class="shell">
+        <h2 class="title">From a spoken question to an answer with its source</h2>
+        <p class="intro">It runs as a small panel in Chrome, next to your call. You choose a folder and an agent once per session, and the panel does the rest while the meeting goes on.</p>
+        <figure class="shot">
+          <picture>
+            <source media="(max-width: 600px)" srcset="assets/screenshots/answers.png" width="1612" height="1914">
+            <img src="assets/screenshots/panel.png" alt="The Meet Sintonía panel listening to a meeting: sessions on the left, the live audio signal, and the latest answers with the file and line they come from" width="2400" height="1600" loading="lazy">
+          </picture>
+        </figure>
+        <ol class="steps">
+          <li><h3>Listen</h3><p>Chrome shares the tab of the call or your microphone. Whisper or Parakeet transcribe the audio on your machine and the audio is deleted.</p></li>
+          <li><h3>Detect</h3><p>Rules, not a model, pick out the phrases that are questions. Everything else is discarded and never saved.</p></li>
+          <li><h3>Ask</h3><p>Each question is one read-only query to your agent, in the folder you chose, on the web, or both.</p></li>
+          <li><h3>Answer</h3><p>A card shows a short answer with its source: file and line, or web page. With no evidence, it says so. Copy it, or open the agent with your own settings to go further.</p></li>
+        </ol>
+      </div>
+    </section>
+
+    <section id="privacy">
+      <div class="shell">
+        <h2 class="title">What leaves your computer, and what does not</h2>
+        <p class="intro">It is not a note-taker: it does not record the meeting or keep a transcript. There is no Meet Sintonía server, so your data can only go where your agent already sends it.</p>
+        <div class="ledger">
+          <div class="stays">
+            <h3>Stays on your machine</h3>
+            <ul>
+              <li><strong>The audio.</strong> Transcribed locally and deleted after each phrase.</li>
+              <li><strong>The conversation.</strong> Phrases that are not questions are discarded on the spot.</li>
+              <li><strong>Your sessions.</strong> Questions and answers are saved in a folder only your user can read.</li>
+            </ul>
+          </div>
+          <div class="goes">
+            <h3>Goes out</h3>
+            <ul>
+              <li><strong>Each detected question,</strong> to the agent you chose, with the name of the folder and the vocabulary of the session.</li>
+              <li><strong>What the agent reads to answer,</strong> to its provider and with your own account, exactly as when you use that agent by hand.</li>
+              <li><strong>Web searches,</strong> only in the sessions where you turn the web on.</li>
+            </ul>
+          </div>
+        </div>
+        <p class="note">Reading secret files (.env, keys), following symbolic links out of the folder, running hooks and MCP servers, and using very broad folders are off by default. When a query needs one, the panel says which, and you turn it on for that session.</p>
+        <p class="note">Read-only is enforced with each agent's own mode, so it is as strong as that agent makes it. What each one can still do, and the known limits, are in <a href="https://github.com/eduer-jb/meetsintonia/blob/main/SECURITY.md" rel="noopener noreferrer">SECURITY.md</a>. Anyone in the call can ask a question that the agent will answer from the folder: choose a folder without secrets, and do not share the panel's screen if answers may cite private code.</p>
+      </div>
+    </section>
+
+    <section id="agents">
+      <div class="shell">
+        <h2 class="title">Works with the agent you already have</h2>
+        <p class="intro">Meet Sintonía brings no model of its own. It uses the command-line agent installed and signed in on your machine, with your plan, and this is what holds each one to reading.</p>
+        <dl class="agents">
+          <dt>Claude Code</dt><dd>Only the Read, Glob and Grep tools.</dd>
+          <dt>Codex</dt><dd>Its read-only sandbox, plus a profile that denies your home folder except the context folder.</dd>
+          <dt>Antigravity</dt><dd>Rules on each query that deny writing, running commands, MCP and the web.</dd>
+          <dt>Copilot</dt><dd>Rules that deny the terminal, writing, memory and the web.</dd>
+          <dt>OpenCode</dt><dd>A temporary configuration that denies editing, running, the web and reading outside the folder.</dd>
+        </dl>
+        <p class="note">Tested with Claude Code 2.1, Codex CLI 0.177, Copilot CLI 1.0, OpenCode 2.5 and Antigravity CLI 1.5.</p>
+        <div class="languages">
+          <div>
+            <h3>Spanish and English</h3>
+            <p>The meeting language and the reply language are chosen separately: follow a meeting in Spanish and read the answers in English, or the other way round. The card keeps the question as it was heard.</p>
+          </div>
+          <figure class="shot">
+            <img src="assets/screenshots/reply-language.png" alt="Two questions from a meeting in Spanish, answered in English with the original question below each one" width="1612" height="1150" loading="lazy">
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section id="start">
+      <div class="shell start">
+        <div>
+          <h2 class="title">Get started</h2>
+          <p class="intro">You need four things. The panel checks them and shows the steps for your system when one is missing.</p>
+          <ul class="needs">
+            <li><strong>Python 3.9 or later</strong> and <strong>Chrome</strong>.</li>
+            <li><strong>One agent</strong> installed and signed in.</li>
+            <li><strong>A transcription engine:</strong> whisper.cpp or sherpa-onnx, with its model.</li>
+            <li><strong>A folder</strong> with the project the meeting is about, or web only.</li>
+            <li><strong>On Windows,</strong> the agent installed as an .exe; agents installed with npm are not used.</li>
+          </ul>
+        </div>
+        <div class="commands">
+          <div class="command">
+            <p>From the repository</p>
+<pre tabindex="0"><code>git clone https://github.com/eduer-jb/meetsintonia.git
+cd meetsintonia
+python3 assistant.py --profile --open
+# Windows (PowerShell): python assistant.py --profile --open</code></pre>
+          </div>
+          <div class="command">
+            <p>Or as a command, with pipx</p>
+<pre tabindex="0"><code>pipx install git+https://github.com/eduer-jb/meetsintonia.git@v0.3.2
+meetsintonia --profile --open</code></pre>
+          </div>
+          <p class="note">The panel opens in Chrome at http://127.0.0.1:8767/. It is standard-library Python and plain HTML, CSS and JavaScript: no pip packages and nothing loaded from the internet. The only outside pieces are the transcription engine and your agent. The full guide is in <a href="https://github.com/eduer-jb/meetsintonia/blob/main/docs/setup.md" rel="noopener noreferrer">docs/setup.md</a>.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="shell">
+      <div class="footer-row">
+        <p class="footer-brand"><img src="assets/brand/icon.svg" alt="" width="28" height="28">Meet Sintonía</p>
+        <p class="footer-links">
+          <a href="https://github.com/eduer-jb/meetsintonia" rel="noopener noreferrer">GitHub</a>
+          <a href="https://github.com/eduer-jb/meetsintonia/blob/main/SECURITY.md" rel="noopener noreferrer">Security</a>
+          <a href="https://github.com/eduer-jb/meetsintonia/blob/main/CHANGELOG.md" rel="noopener noreferrer">Changelog</a>
+          <a href="https://github.com/eduer-jb/meetsintonia/blob/main/LICENSE" rel="noopener noreferrer">MIT license</a>
+          <a href="es/" lang="es" hreflang="es">Español</a>
+        </p>
+      </div>
+      <p class="legal">Made by <a href="https://github.com/eduer-jb" rel="noopener noreferrer">Eduer Jaramillo</a>. Claude Code, Codex, Antigravity, Copilot, OpenCode, Whisper, Parakeet and Chrome are trademarks of their respective owners. Meet Sintonía names them only to say which tools it works with: it is not affiliated with those companies nor sponsored or endorsed by them. This page uses no cookies, no analytics and no scripts.</p>
+    </div>
+  </footer>
+</body>
+</html>
