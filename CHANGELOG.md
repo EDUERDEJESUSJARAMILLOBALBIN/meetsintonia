@@ -2,7 +2,7 @@
 
 Versions follow [SemVer](https://semver.org/). While it is 0.x, a minor version may change behavior.
 
-## Unreleased
+## 0.5.0 — 2026-12-21
 
 - **Meeting audio** chooses where the call comes from: a shared tab or screen (Chrome, Edge, Brave and other Chromium-based browsers), or an audio input that carries it. With a virtual audio device (BlackHole on macOS, VB-CABLE on Windows, the output monitor on Linux) the meeting is heard in any browser, Firefox and Safari included, and from desktop Zoom or Teams. The panel shows the steps for each system.
 - In a browser that does not share tab audio, the panel says so before opening the share picker, instead of failing after it.

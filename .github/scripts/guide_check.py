@@ -44,7 +44,8 @@ if state['ready'] and len(sys.argv) > 2:
         cause = error.__cause__
         detail = getattr(cause, 'stderr', None) or str(cause)
         detail = detail.decode(errors='replace') if isinstance(detail, bytes) else str(detail)
-        raise SystemExit(f'{error} {detail.strip()[-600:]}')
+        kind = f'{type(cause).__name__} {getattr(cause, "returncode", "")}'.strip()
+        raise SystemExit(f'{error} [{kind}] {detail.strip()[-400:]}')
     state.update(text=text, questions=list(extract_questions(text, 'en')))
 print(json.dumps(state))
 '''
