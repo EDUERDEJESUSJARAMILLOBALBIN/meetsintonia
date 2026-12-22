@@ -74,7 +74,7 @@ def probe(engine, wav=None):
     arguments = [sys.executable, '-B', '-c', PROBE, engine] + ([str(wav)] if wav else [])
     done = subprocess.run(arguments, cwd=ROOT, capture_output=True, text=True, errors='replace', timeout=300)
     if done.returncode:
-        return {'ready': False, 'error': (done.stderr.strip().splitlines() or ['no output'])[-1]}
+        return {'ready': False, 'error': ' / '.join(done.stderr.strip().splitlines())[-700:] or 'no output'}
     return json.loads(done.stdout)
 
 
