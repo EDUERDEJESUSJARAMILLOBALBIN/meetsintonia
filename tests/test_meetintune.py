@@ -558,7 +558,7 @@ class MeetInTuneTest(unittest.TestCase):
                 with self.assertRaises(HTTPError) as refused:
                     urlopen(attempt)
                 self.assertEqual(refused.exception.code, 401)
-                self.assertIn('with the link', json.load(refused.exception)['error'])
+                self.assertIn('copy the last link', json.load(refused.exception)['error'])
             self.assertEqual(len(meeting.snapshot()['sessions']), 1)
 
             with urlopen(f'http://{host}/') as page:  # The page carries no data: it is served without the key.

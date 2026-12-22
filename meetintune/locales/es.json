@@ -102,7 +102,6 @@
   "Parakeet needs the sherpa-onnx program and its model.": "Parakeet necesita el programa sherpa-onnx y su modelo.",
   "Parakeet is still processing the previous phrase.": "Parakeet sigue procesando la frase anterior.",
   "Parakeet could not transcribe the last audio chunk.": "Parakeet no pudo transcribir el último fragmento de audio.",
-  "Open the panel with the link Meet in Tune shows when it starts: it gives this browser the access key of this computer, which it does not have yet.": "Abre el panel con el enlace que muestra Meet in Tune al arrancar: da a este navegador la clave de acceso de este equipo, que todavía no tiene.",
   "That link was already used or comes from an earlier start. Copy the most recent link Meet in Tune shows in the terminal.": "Ese enlace ya se usó o es de un arranque anterior. Copia el enlace más reciente que muestra Meet in Tune en la terminal.",
   "Invalid request.": "Solicitud inválida.",
   "Invalid audio chunk.": "Fragmento de audio inválido.",
@@ -130,5 +129,6 @@
   "Invalid audio format. Mono WAV at 16 kHz is required.": "Formato de audio inválido. Se requiere WAV mono a 16 kHz.",
   "The audio chunk is empty or incomplete.": "El fragmento de audio está vacío o incompleto.",
   "Copilot did not run the query: the folder brings hooks or MCP servers in \"{found}\" and Copilot could run them. To allow it, turn on \"Hooks and MCP servers\" in Session permissions, or choose another agent.": "Copilot no consultó: la carpeta trae hooks o servidores MCP en «{found}» y Copilot podría ejecutarlos. Para permitirlo, activa «Hooks y servidores MCP» en Permisos de la sesión, o elige otro agente.",
-  "Meeting Transcriber is not available. You can use the browser microphone to try your voice.": "Meeting Transcriber no está disponible. Puedes usar el micrófono del navegador para probar tu voz."
+  "Meeting Transcriber is not available. You can use the browser microphone to try your voice.": "Meeting Transcriber no está disponible. Puedes usar el micrófono del navegador para probar tu voz.",
+  "This browser does not have the access key of this computer yet. In the terminal where Meet in Tune is running, copy the last link, the one that starts with http://127.0.0.1, and open it here. Each link works once: after it is used, the terminal shows a new one for the next browser. If you closed that terminal, start Meet in Tune again with --open and it opens with the key.": "Este navegador todavía no tiene la clave de acceso de este equipo. En la terminal donde está corriendo Meet in Tune, copia el último enlace, el que empieza por http://127.0.0.1, y ábrelo aquí. Cada enlace sirve una vez: al usarlo, la terminal muestra otro para el siguiente navegador. Si cerraste esa terminal, vuelve a arrancar Meet in Tune con --open y se abrirá con la clave."
 }

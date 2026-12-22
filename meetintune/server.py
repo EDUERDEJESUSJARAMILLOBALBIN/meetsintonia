@@ -61,8 +61,10 @@ def number(value):
         raise ValueError(t('Invalid request.')) from None
 
 
-NO_KEY = N_('Open the panel with the link Meet in Tune shows when it starts: it gives this browser the access '
-            'key of this computer, which it does not have yet.')
+NO_KEY = N_('This browser does not have the access key of this computer yet. In the terminal where Meet in Tune is '
+            'running, copy the last link, the one that starts with http://127.0.0.1, and open it here. Each link works '
+            'once: after it is used, the terminal shows a new one for the next browser. If you closed that terminal, '
+            'start Meet in Tune again with --open and it opens with the key.')
 SPENT = N_('That link was already used or comes from an earlier start. Copy the most recent link Meet in Tune '
            'shows in the terminal.')
 
