@@ -36,6 +36,7 @@ from meetintune.questions import extract_questions
 engine = transcriber.Transcriber.local(path=None).engines[sys.argv[1]][1]
 state = transcriber.missing(engine)
 state['executable'] = engine.executable or ''
+state['model'] = str(getattr(engine, 'model', ''))
 state['inside'] = bool(engine.executable) and Path(engine.executable).resolve().is_relative_to(system.SUPPORT.resolve())
 if state['ready'] and len(sys.argv) > 2:
     try:
@@ -78,6 +79,17 @@ def probe(engine, wav=None):
     return json.loads(done.stdout)
 
 
+def without_gpu(engine):
+    state = probe(engine)
+    done = subprocess.run([state['executable'], '-m', state['model'], '-f', str(WAV), '-l', 'en', '-nt', '-np', '-ng'],
+                          capture_output=True, text=True, errors='replace', timeout=300)
+    text = done.stdout.strip()
+    sys.path.insert(0, str(ROOT))
+    from meetintune.questions import extract_questions
+    state.update(text=text, questions=list(extract_questions(text, 'en')), note='without the GPU of the virtual Mac')
+    return state
+
+
 def reachable(url):
     request = urllib.request.Request(url, method='HEAD', headers={'User-Agent': 'meetintune-guide-check'})
     try:
@@ -109,10 +121,16 @@ def check_engine(engine, found, head_only, log):
             code = run(command, log)  # Once more, as a person would after a dropped download.
         result['notes'].append(f'{step}: exit {code}')
     state = probe(engine, WAV)
+    if system.NAME == 'macos' and engine.startswith('whisper') and 'TimeoutExpired' in state.get('error', ''):
+        # The Macs of GitHub are virtual machines without a graphics card, and Whisper uses it on a Mac: it does not
+        # finish in the 25 s of the panel. Without it, on the processor, it shows that the program and model work.
+        state = without_gpu(engine)
     result.update(state=state)
     inside = system.NAME == 'macos' and engine.startswith('whisper') or state.get('inside')
     heard = state.get('questions') and 'fail' in state.get('text', '').lower()
     result['ok'] = bool(state.get('ready') and inside and heard)
+    if state.get('note'):
+        result['notes'].append(state['note'])
     result['notes'] += [f"ready: {state.get('ready')}", f"program in the data folder: {bool(inside)}",
                         f"heard: {state.get('text', '')!r}", f"questions: {state.get('questions')}"]
     if state.get('error'):
