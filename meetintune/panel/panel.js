@@ -330,6 +330,7 @@ function render() {
   $('meeting-start').hidden = !connected;
   $('meeting-start').disabled = busy || (active && !inMeeting);
   meetingInput.disabled = busy || mic.active;
+  for (const option of meetingSources) option.disabled = busy || mic.active;
   $('stop').disabled = busy || !active;
   $('pause').hidden = !configured || state.input !== 'meeting' || !active || mic.active;
   $('pause').disabled = busy;
@@ -490,7 +491,7 @@ function listen(mode) {
     state = await api('/api/listen', { action: 'start', source: 'microphone' });
     micGeneration = state.generation;
     try {
-      mic.meetingInput = meetingInput.value === ASK_INPUTS ? '' : meetingInput.value;
+      mic.meetingInput = chosenInput();
       await mic.start(mode);
     } catch (error) {
       micGeneration = null;
@@ -670,11 +671,14 @@ $('panel-language').addEventListener('change', (event) => {
   // Without storage the choice cannot be kept: the selector goes back to the language in use.
   event.target.value = i18n.language;
 });
-// Where the meeting audio comes from: shared from a tab (Chromium browsers only), or read from an input of this
-// computer that carries the call, which works in any browser and also hears Zoom or Teams on the desktop.
+// Where the meeting audio comes from: shared from a browser tab (Chromium browsers only), or read from an audio device
+// of this computer that carries the call, which works in any browser and also hears Zoom or Teams on the desktop.
 const meetingInput = $('meeting-input');
+const meetingSources = document.querySelectorAll('input[name="meeting-source"]');
 const ASK_INPUTS = 'ask';
 const INPUT_KEY = 'meetintune-meeting-input';
+// Names of the virtual devices of each system: they go first, and one is chosen if nothing was chosen before.
+const VIRTUAL = /blackhole|vb-audio|cable output|monitor of|loopback|soundflower|virtual/i;
 
 function savedInput() {
   try {
@@ -682,6 +686,23 @@ function savedInput() {
   } catch {
     return '';
   }
+}
+
+function saveInput(value) {
+  try {
+    localStorage.setItem(INPUT_KEY, value);
+  } catch {
+    // Without storage the choice lasts until the page is reloaded.
+  }
+}
+
+function fromDevice() {
+  return document.querySelector('input[name="meeting-source"]:checked')?.value === 'device';
+}
+
+// The input that Listen to meeting reads, or '' to share a tab.
+function chosenInput() {
+  return fromDevice() && meetingInput.value !== ASK_INPUTS ? meetingInput.value : '';
 }
 
 // The names of the inputs appear once the browser allows the microphone; before that, one option asks for it.
@@ -697,10 +718,11 @@ async function listInputs(ask = false) {
   }
   const inputs = (await media.enumerateDevices().catch(() => []))
     // "default" and "communications" are aliases of another input on the list.
-    .filter((device) => device.kind === 'audioinput' && device.deviceId && !['default', 'communications'].includes(device.deviceId));
+    .filter((device) => device.kind === 'audioinput' && device.deviceId && !['default', 'communications'].includes(device.deviceId))
+    .sort((a, b) => Number(VIRTUAL.test(b.label)) - Number(VIRTUAL.test(a.label)));
   const named = inputs.some((device) => device.label);
   const saved = savedInput();
-  const options = [new Option(t('Share a tab or screen'), '')];
+  const options = [];
   if (named) {
     for (const device of inputs) options.push(new Option(device.label || t('Unnamed input'), device.deviceId));
   } else {
@@ -708,17 +730,35 @@ async function listInputs(ask = false) {
     options.push(new Option(t('Show the audio inputs of this computer…'), ASK_INPUTS));
   }
   meetingInput.replaceChildren(...options);
-  meetingInput.value = options.some((option) => option.value === saved) ? saved : '';
+  const virtual = inputs.find((device) => VIRTUAL.test(device.label));
+  meetingInput.value = options.some((option) => option.value === saved) ? saved
+    : virtual ? virtual.deviceId : options[0]?.value ?? '';
+  if (fromDevice()) saveInput(chosenInput());
   renderMeetingInput();
 }
 
 function renderMeetingInput() {
-  const chosen = Boolean(meetingInput.value) && meetingInput.value !== ASK_INPUTS;
-  const warning = !chosen && !sharesTabAudio();
+  const device = fromDevice();
+  const chosen = Boolean(chosenInput());
+  const warning = !device && !sharesTabAudio();
+  meetingInput.hidden = !device;
+  $('meeting-input-setup').hidden = !device && !warning;
   $('meeting-input-hint').toggleAttribute('data-warning', warning);
-  write('meeting-input-hint', chosen ? t('Listen to meeting reads this input and your microphone.')
-    : warning ? t('This browser does not share the audio of a tab. Choose an input that carries the call, or use Chrome, Edge or another Chromium-based browser.')
-      : t('Listen to meeting asks which tab or screen to share: turn on the option to also share its audio.'));
+  write('meeting-input-hint', device
+    ? chosen ? t('Listen to meeting reads this device and your microphone.')
+      : t('Choose the device that carries the call. Your microphone is added on its own.')
+    : warning ? t('This browser does not share the audio of a tab. Choose Audio device, or use Chrome, Edge or another Chromium-based browser.')
+      : t('Listen to meeting asks which tab to share: choose the one with the call and turn on the option to also share its audio.'));
+}
+
+for (const option of meetingSources) {
+  option.addEventListener('change', () => {
+    if (!fromDevice()) saveInput('');
+    // Asking for the microphone here shows the names of the devices, so the right one can be recognized.
+    else if (meetingInput.value === ASK_INPUTS || !meetingInput.options.length) listInputs(true);
+    else saveInput(chosenInput());
+    renderMeetingInput();
+  });
 }
 
 meetingInput.addEventListener('change', () => {
@@ -726,13 +766,12 @@ meetingInput.addEventListener('change', () => {
     listInputs(true);
     return;
   }
-  try {
-    localStorage.setItem(INPUT_KEY, meetingInput.value);
-  } catch {
-    // Without storage the choice lasts until the page is reloaded.
-  }
+  saveInput(meetingInput.value);
   renderMeetingInput();
 });
+
+if (savedInput()) document.querySelector('input[name="meeting-source"][value="device"]').checked = true;
+
 navigator.mediaDevices?.addEventListener?.('devicechange', () => listInputs());
 
 $('toggle').addEventListener('click', () => listen('microphone'));

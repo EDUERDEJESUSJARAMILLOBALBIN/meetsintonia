@@ -4,7 +4,7 @@ Versions follow [SemVer](https://semver.org/). While it is 0.x, a minor version 
 
 ## 0.5.0 — 2026-12-21
 
-- **Meeting audio** chooses where the call comes from: a shared tab or screen (Chrome, Edge, Brave and other Chromium-based browsers), or an audio input that carries it. With a virtual audio device (BlackHole on macOS, VB-CABLE on Windows, the output monitor on Linux) the meeting is heard in any browser, Firefox and Safari included, and from desktop Zoom or Teams. The panel shows the steps for each system.
+- **Meeting audio** chooses where the call comes from: **Browser tab** (Chrome, Edge, Brave and other Chromium-based browsers), or **Audio device**, a device that carries the call. With a virtual audio device (BlackHole on macOS, VB-CABLE on Windows, the output monitor on Linux) the meeting is heard in any browser, Firefox and Safari included, and from desktop Zoom or Teams. The device list puts the virtual ones first and chooses one on its own; the panel shows the steps for each system.
 - In a browser that does not share tab audio, the panel says so before opening the share picker, instead of failing after it.
 - The texts no longer ask for Chrome: the panel works in any current browser.
 - On Linux, Whisper is now installed from the official whisper.cpp build into the data folder, with `sudo apt install libgomp1` as its only system step. The guide used to ask for Homebrew, which most Linux systems do not have.

@@ -113,8 +113,8 @@ Cada consulta usa la CLI del agente con tu autenticación, en modo de solo lectu
 
 **Escuchar reunión** capta el audio de la llamada y tu micrófono. **Audio de la reunión** dice de dónde sale la llamada:
 
-- **Compartir una pestaña o pantalla** (Chrome, Edge, Brave y otros navegadores basados en Chromium). El navegador pide elegir qué compartir. Para Meet, Zoom o Teams en el navegador, elige la pestaña de la llamada y deja activado «Compartir también el audio de la pestaña». Para una aplicación de escritorio, elige la pantalla completa y activa el audio del sistema si el navegador lo ofrece. Si no compartes audio, Meet in Tune avisa y no inicia la escucha.
-- **Una entrada que trae la llamada** (cualquier navegador, incluidos Firefox y Safari, y apps de escritorio). Un dispositivo de audio virtual recibe el sonido de la llamada: BlackHole en macOS, VB-CABLE en Windows o el monitor de la salida en Linux. Elígelo en **Audio de la reunión**; el panel muestra los pasos para tu sistema en **Cómo activarlo**.
+- **Pestaña del navegador** (Chrome, Edge, Brave y otros navegadores basados en Chromium). El navegador pide elegir qué compartir. Para Meet, Zoom o Teams en el navegador, elige la pestaña de la llamada y deja activado «Compartir también el audio de la pestaña». Para una aplicación de escritorio, elige la pantalla completa y activa el audio del sistema si el navegador lo ofrece. Si no compartes audio, Meet in Tune avisa y no inicia la escucha.
+- **Dispositivo de audio** (cualquier navegador, incluidos Firefox y Safari, y apps de escritorio). Un dispositivo de audio virtual recibe el sonido de la llamada: BlackHole en macOS, VB-CABLE en Windows o el monitor de la salida en Linux. Elígelo en **Audio de la reunión**; el panel muestra los pasos para tu sistema en **Cómo activarlo**.
 
 Usa auriculares para que tu micrófono no repita la voz de los demás.
 
