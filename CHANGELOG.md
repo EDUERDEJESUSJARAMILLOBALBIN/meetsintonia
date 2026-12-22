@@ -11,6 +11,7 @@ Versions follow [SemVer](https://semver.org/). While it is 0.x, a minor version 
 - The setup guides are now tested: every change checks their commands, and every week a workflow runs them on Linux, Windows and macOS and transcribes a spoken question with each engine.
 - The panel, the README and the site remind you to tell the people in the call that Meet in Tune transcribes what they say. The site footer says that GitHub Pages logs visitors' IP addresses and that the software comes without warranty.
 - Without the access key, the panel says where the link is (the last one in the terminal where Meet in Tune runs) and what to do if that terminal was closed.
+- The logo of the panel opens the project site, in the language of the panel.
 - New logos: the waves symbol in its square and the wordmark, for dark and light backgrounds, with favicon and phone icon. The README shows the version that matches the GitHub theme.
 
 ## 0.4.0 — 2026-12-21
