@@ -235,5 +235,7 @@
   "This browser does not share the audio of a tab. Choose Audio device, or use Chrome, Edge or another Chromium-based browser.": "Este navegador no comparte el audio de una pestaña. Elige Dispositivo de audio, o usa Chrome, Edge u otro navegador basado en Chromium.",
   "Listen to meeting asks which tab to share: choose the one with the call and turn on the option to also share its audio.": "Escuchar reunión pregunta qué pestaña compartir: elige la de la llamada y activa la opción de compartir también su audio.",
   "The audio device of the meeting is not available. Choose another one in Meeting audio.": "El dispositivo de audio de la reunión no está disponible. Elige otro en Audio de la reunión.",
-  "This browser does not share the audio of a tab. In Meeting audio, choose Audio device, or use Chrome, Edge or another Chromium-based browser.": "Este navegador no comparte el audio de una pestaña. En Audio de la reunión, elige Dispositivo de audio, o usa Chrome, Edge u otro navegador basado en Chromium."
+  "This browser does not share the audio of a tab. In Meeting audio, choose Audio device, or use Chrome, Edge or another Chromium-based browser.": "Este navegador no comparte el audio de una pestaña. En Audio de la reunión, elige Dispositivo de audio, o usa Chrome, Edge u otro navegador basado en Chromium.",
+  "https://eduer-jb.github.io/meetintune/": "https://eduer-jb.github.io/meetintune/es/",
+  "Meet in Tune website": "Sitio de Meet in Tune"
 }
