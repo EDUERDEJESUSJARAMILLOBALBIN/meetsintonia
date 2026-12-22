@@ -104,7 +104,10 @@ def check_engine(engine, found, head_only, log):
             result['ok'] = bool(urls) and answering == urls
             result['notes'].append(f'modelFile: {len(answering)} of {len(urls)} downloads answer')
             return result
-        result['notes'].append(f'{step}: exit {run(command, log)}')
+        code = run(command, log)
+        if code:
+            code = run(command, log)  # Once more, as a person would after a dropped download.
+        result['notes'].append(f'{step}: exit {code}')
     state = probe(engine, WAV)
     result.update(state=state)
     inside = system.NAME == 'macos' and engine.startswith('whisper') or state.get('inside')
