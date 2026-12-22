@@ -70,7 +70,7 @@ Firefox and Safari share a tab without its audio, and a desktop Zoom or Teams ha
 - **Windows:** install [VB-CABLE](https://vb-audio.com/Cable/) and choose CABLE Input as the speaker of the meeting. To keep hearing it, turn on "Listen to this device" in the properties of CABLE Output.
 - **Linux:** PipeWire and PulseAudio already offer each output as an input named "Monitor of …".
 
-Then choose that input in **Meeting audio** (BlackHole 2ch, CABLE Output or the monitor) and press **Listen to meeting**.
+Then choose **Audio device** in **Meeting audio**, pick that device (BlackHole 2ch, CABLE Output or the monitor) and press **Listen to meeting**.
 
 Each card can be collapsed, copied, deleted or continued in Terminal with **Go deeper**. The arrow on each session downloads a Markdown summary with its questions and answers.
 

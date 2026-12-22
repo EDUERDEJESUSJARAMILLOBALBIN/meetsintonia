@@ -92,13 +92,13 @@ class LocalMicrophone {
           echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
       } catch (error) {
         if (error.name === 'NotAllowedError') throw new Error(t('Allow the microphone in your browser and try again.'));
-        throw new Error(t('The meeting audio input is not available. Choose another one in Meeting audio.'));
+        throw new Error(t('The audio device of the meeting is not available. Choose another one in Meeting audio.'));
       }
       return;
     }
     // Only Chromium browsers include the audio when sharing; Firefox and Safari share the image alone.
     if (!media.getDisplayMedia || !sharesTabAudio()) {
-      throw new Error(t('This browser does not share the audio of a tab. In Meeting audio, choose an input that carries the call, or use Chrome, Edge or another Chromium-based browser.'));
+      throw new Error(t('This browser does not share the audio of a tab. In Meeting audio, choose Audio device, or use Chrome, Edge or another Chromium-based browser.'));
     }
     this.onStatus(t('Choose the meeting tab or screen and turn on the option to share audio.'));
     try {

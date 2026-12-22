@@ -112,8 +112,8 @@ Each query uses the agent's CLI with your authentication, in read-only mode and 
 
 **Listen to meeting** captures the audio of the call and your microphone. **Meeting audio** says where the call comes from:
 
-- **Share a tab or screen** (Chrome, Edge, Brave and other Chromium-based browsers). The browser asks what to share. For Meet, Zoom or Teams in the browser, choose the tab of the call and leave "Also share tab audio" turned on. For a desktop application, choose the entire screen and turn on system audio if the browser offers it. If you do not share audio, Meet in Tune warns you and does not start listening.
-- **An input that carries the call** (any browser, Firefox and Safari included, and desktop apps). A virtual audio device receives the sound of the call: BlackHole on macOS, VB-CABLE on Windows, or the monitor of the output on Linux. Choose it in **Meeting audio**; the panel shows the steps for your system under **How to set it up**.
+- **Browser tab** (Chrome, Edge, Brave and other Chromium-based browsers). The browser asks what to share. For Meet, Zoom or Teams in the browser, choose the tab of the call and leave "Also share tab audio" turned on. For a desktop application, choose the entire screen and turn on system audio if the browser offers it. If you do not share audio, Meet in Tune warns you and does not start listening.
+- **Audio device** (any browser, Firefox and Safari included, and desktop apps). A virtual audio device receives the sound of the call: BlackHole on macOS, VB-CABLE on Windows, or the monitor of the output on Linux. Choose it in **Meeting audio**; the panel shows the steps for your system under **How to set it up**.
 
 Use headphones so that your microphone does not repeat the voices of the others.
 
