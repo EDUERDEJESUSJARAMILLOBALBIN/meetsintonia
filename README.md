@@ -2,7 +2,7 @@
 
 <p align="center"><em>Your AI coding agent, in tune with the meeting.</em></p>
 
-<p align="center">English · <a href="README.es.md">Español</a></p>
+<p align="center"><a href="https://eduer-jb.github.io/meetintune/"><strong>Website</strong></a> · English · <a href="README.es.md">Español</a></p>
 
 <p align="center">
   <a href="https://github.com/eduer-jb/meetintune/actions/workflows/ci.yml"><img src="https://github.com/eduer-jb/meetintune/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>

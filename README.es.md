@@ -2,7 +2,7 @@
 
 <p align="center"><em>Tu agente de IA, en sintonía con la reunión.</em></p>
 
-<p align="center"><a href="README.md">English</a> · Español</p>
+<p align="center"><a href="https://eduer-jb.github.io/meetintune/es/"><strong>Sitio web</strong></a> · <a href="README.md">English</a> · Español</p>
 
 <p align="center">
   <a href="https://github.com/eduer-jb/meetintune/actions/workflows/ci.yml"><img src="https://github.com/eduer-jb/meetintune/actions/workflows/ci.yml/badge.svg" alt="Estado del CI"></a>
